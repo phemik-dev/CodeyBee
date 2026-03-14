@@ -1299,11 +1299,13 @@ function AssessmentsTab({ projectId }) {
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [viewId, setViewId] = useState(null);
+  const [summary, setSummary] = useState(null);
   const toast = useToast();
 
   const load = () => {
     setLoading(true);
     api.get('/assessments/project/' + projectId).then(d => setAssessments(d.assessments || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    api.get('/assessments/project/' + projectId + '/summary').then(d => setSummary(d.summary)).catch(() => {});
   };
 
   useEffect(load, [projectId]);
@@ -1318,6 +1320,39 @@ function AssessmentsTab({ projectId }) {
         <h3 style={{fontFamily:'var(--font-heading)',fontSize:16}}>Assessments</h3>
         <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>+ New Assessment</button>
       </div>
+
+      {summary && (
+        <div className="assessment-health-dashboard mb-4">
+          <div className="health-cards">
+            <div className="health-card">
+              <div className={`health-score ${summary.overall_health >= 70 ? 'pass' : summary.overall_health >= 50 ? 'warning' : 'fail'}`}>
+                {Math.round(summary.overall_health)}
+              </div>
+              <div className="health-label">Overall Health</div>
+            </div>
+            <div className="health-card">
+              <div className="health-metric">{summary.coverage_percent}%</div>
+              <div className="health-label">{summary.assessments_completed}/{summary.assessments_total} Assessments</div>
+            </div>
+            <div className="health-card">
+              <div className="health-metric">{summary.total_findings}</div>
+              <div className="health-label">Total Findings</div>
+            </div>
+            <div className="health-card">
+              <div className="health-metric" style={{color: summary.total_blockers > 0 ? 'var(--danger)' : 'var(--success)'}}>{summary.total_blockers}</div>
+              <div className="health-label">Blockers</div>
+            </div>
+          </div>
+          {summary.missing_assessments.length > 0 && (
+            <div className="health-missing">
+              <span className="text-sm text-muted">Missing: </span>
+              {summary.missing_assessments.map(t => (
+                <button key={t} className="badge badge-secondary" style={{cursor:'pointer',marginRight:4}} onClick={() => { setShowCreate(true); }}>{ASSESSMENT_LABELS[t] || t}</button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {assessments.length === 0 ? (
         <EmptyState icon={'\uD83D\uDCCA'} title="No assessments" description="Run code quality, security, or other assessments." action={<button className="btn btn-primary" onClick={() => setShowCreate(true)}>Create Assessment</button>} />
@@ -1405,6 +1440,7 @@ function AssessmentDetail({ assessmentId, onBack }) {
   const [recommendations, setRecommendations] = useState([]);
   const [blockers, setBlockers] = useState([]);
   const [newFinding, setNewFinding] = useState('');
+  const [newFindingSeverity, setNewFindingSeverity] = useState('medium');
   const [newRec, setNewRec] = useState('');
   const [newBlocker, setNewBlocker] = useState('');
   const [saving, setSaving] = useState(false);
@@ -1423,8 +1459,10 @@ function AssessmentDetail({ assessmentId, onBack }) {
 
   const overallScore = useMemo(() => {
     if (criteria.length === 0) return 0;
-    const total = criteria.reduce((sum, c) => sum + (c.score || 0), 0);
-    return Math.round(total / criteria.length);
+    const totalWeight = criteria.reduce((sum, c) => sum + (c.weight || 0), 0);
+    if (totalWeight === 0) return Math.round(criteria.reduce((sum, c) => sum + (c.score || 0), 0) / criteria.length);
+    const weightedScore = criteria.reduce((sum, c) => sum + ((c.score || 0) * (c.weight || 0) / 100), 0);
+    return Math.round((weightedScore / totalWeight) * 100);
   }, [criteria]);
 
   const updateCriteria = (idx, field, val) => {
@@ -1467,7 +1505,16 @@ function AssessmentDetail({ assessmentId, onBack }) {
             <><button className="btn btn-secondary btn-sm" onClick={() => setEditing(false)}>Cancel</button>
             <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save'}</button></>
           ) : (
-            <button className="btn btn-primary btn-sm" onClick={() => setEditing(true)}>Edit Scores</button>
+            <><button className="btn btn-primary btn-sm" onClick={() => setEditing(true)}>Edit Scores</button>
+            <button className="btn btn-ghost btn-sm" style={{color:'var(--danger)'}} onClick={async () => {
+              if (confirm('Delete this assessment? This cannot be undone.')) {
+                try {
+                  await api.del('/assessments/' + assessmentId);
+                  toast('Assessment deleted', 'success');
+                  onBack();
+                } catch (err) { toast(err.message, 'error'); }
+              }
+            }}>Delete</button></>
           )}
         </div>
       </div>
@@ -1491,7 +1538,13 @@ function AssessmentDetail({ assessmentId, onBack }) {
               <div className="criteria-list">
                 {criteria.map((c, idx) => (
                   <div key={idx} className="criteria-item">
-                    <div className="criteria-name">{c.name || c.title || 'Criterion ' + (idx + 1)}</div>
+                    <div className="criteria-header">
+                      <div className="criteria-name">
+                        {c.name || c.title || 'Criterion ' + (idx + 1)}
+                        {c.weight != null && <span className="criteria-weight">Weight: {c.weight}%</span>}
+                      </div>
+                      {c.description && <div className="criteria-description">{c.description}</div>}
+                    </div>
                     {editing ? (
                       <div className="criteria-input-group">
                         <input type="range" className="criteria-slider" min="0" max="100" value={c.score || 0}
@@ -1506,6 +1559,17 @@ function AssessmentDetail({ assessmentId, onBack }) {
                         </div>
                         <div className="criteria-score" style={{color: (c.score || 0) >= 70 ? 'var(--success)' : (c.score || 0) >= 50 ? 'var(--warning)' : 'var(--danger)'}}>{c.score || 0}%</div>
                       </>
+                    )}
+                    {!editing && (c.score || 0) < 70 && c.guidance && c.guidance.length > 0 && (
+                      <div className="criteria-guidance">
+                        <div className="criteria-guidance-label">How to improve:</div>
+                        {c.guidance.map((g, gi) => (
+                          <div key={gi} className="criteria-guidance-item">{g}</div>
+                        ))}
+                      </div>
+                    )}
+                    {c.notes && !editing && (
+                      <div className="criteria-notes">Note: {c.notes}</div>
                     )}
                   </div>
                 ))}
@@ -1532,8 +1596,8 @@ function AssessmentDetail({ assessmentId, onBack }) {
               <div className="findings-list">
                 {findings.map((f, i) => (
                   <div key={i} className="finding-item">
-                    <span className="finding-item-icon">{'\uD83D\uDD0D'}</span>
-                    <p>{typeof f === 'string' ? f : f.text || f.description}</p>
+                    <span className={`badge badge-${(f.severity || 'medium') === 'critical' ? 'danger' : (f.severity || 'medium') === 'high' ? 'warning' : (f.severity || 'medium') === 'low' ? 'secondary' : 'info'}`} style={{marginRight:8,fontSize:10}}>{(f.severity || 'medium').toUpperCase()}</span>
+                    <p style={{flex:1}}>{typeof f === 'string' ? f : f.text || f.description}</p>
                     {editing && <button className="btn-remove" onClick={() => setFindings(prev => prev.filter((_, j) => j !== i))}>&times;</button>}
                   </div>
                 ))}
@@ -1541,9 +1605,15 @@ function AssessmentDetail({ assessmentId, onBack }) {
               </div>
               {editing && (
                 <div style={{display:'flex',gap:8,marginTop:12}}>
+                  <select className="form-select" style={{width:120,flexShrink:0}} value={newFindingSeverity || 'medium'} onChange={e => setNewFindingSeverity(e.target.value)}>
+                    <option value="critical">Critical</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
                   <input className="form-input" placeholder="Add a finding..." value={newFinding} onChange={e => setNewFinding(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter' && newFinding.trim()) { setFindings(prev => [...prev, newFinding.trim()]); setNewFinding(''); }}} />
-                  <button className="btn btn-secondary btn-sm" onClick={() => { if (newFinding.trim()) { setFindings(prev => [...prev, newFinding.trim()]); setNewFinding(''); }}}>Add</button>
+                    onKeyDown={e => { if (e.key === 'Enter' && newFinding.trim()) { setFindings(prev => [...prev, { text: newFinding.trim(), severity: newFindingSeverity || 'medium' }]); setNewFinding(''); }}} />
+                  <button className="btn btn-secondary btn-sm" onClick={() => { if (newFinding.trim()) { setFindings(prev => [...prev, { text: newFinding.trim(), severity: newFindingSeverity || 'medium' }]); setNewFinding(''); }}}>Add</button>
                 </div>
               )}
             </div>

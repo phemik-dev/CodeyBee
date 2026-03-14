@@ -2372,3 +2372,304 @@ tbody tr:last-child td { border-bottom: none; }
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================
+   Assessment Health Dashboard
+   ============================================================ */
+
+.assessment-health-dashboard {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+}
+
+.health-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.health-card {
+  text-align: center;
+  padding: 16px 12px;
+  background: var(--light);
+  border-radius: var(--radius);
+}
+
+.health-score {
+  font-family: var(--font-heading);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.health-score.pass { color: var(--success); }
+.health-score.warning { color: var(--warning); }
+.health-score.fail { color: var(--danger); }
+
+.health-metric {
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.health-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.health-missing {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* ============================================================
+   Enhanced Criteria Display
+   ============================================================ */
+
+.criteria-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.criteria-item:last-child {
+  border-bottom: none;
+}
+
+.criteria-header {
+  margin-bottom: 8px;
+}
+
+.criteria-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.criteria-weight {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--light);
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-left: 8px;
+  flex-shrink: 0;
+}
+
+.criteria-description {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.criteria-guidance {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--warning-bg);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--warning);
+}
+
+.criteria-guidance-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--warning);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+
+.criteria-guidance-item {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 3px 0 3px 16px;
+  position: relative;
+  line-height: 1.4;
+}
+
+.criteria-guidance-item::before {
+  content: '\2192';
+  position: absolute;
+  left: 0;
+  color: var(--warning);
+}
+
+.criteria-notes {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.criteria-input-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.criteria-slider {
+  flex: 1;
+  height: 6px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--border);
+  border-radius: 3px;
+  outline: none;
+}
+
+.criteria-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--primary);
+  cursor: pointer;
+  border: 2px solid var(--white);
+  box-shadow: var(--shadow-sm);
+}
+
+.criteria-score-input {
+  width: 60px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  font-family: var(--font-body);
+}
+
+.criteria-bar-wrap {
+  flex: 1;
+  height: 8px;
+  background: var(--light);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 0 10px;
+}
+
+.criteria-bar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.criteria-bar.green { background: var(--success); }
+.criteria-bar.yellow { background: var(--warning); }
+.criteria-bar.red { background: var(--danger); }
+
+.criteria-score {
+  font-weight: 700;
+  font-size: 14px;
+  min-width: 42px;
+  text-align: right;
+}
+
+/* ============================================================
+   Score Circle Enhancement
+   ============================================================ */
+
+.scorecard-overall {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+}
+
+.score-circle {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.score-circle.score-pass {
+  background: var(--success-bg);
+  color: var(--success);
+  border: 3px solid var(--success);
+}
+
+.score-circle.score-warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border: 3px solid var(--warning);
+}
+
+.score-circle.score-fail {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 3px solid var(--danger);
+}
+
+.score-label {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Finding severity indicators */
+.finding-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.finding-item:last-child {
+  border-bottom: none;
+}
+
+.finding-item p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.btn-remove {
+  background: none;
+  border: none;
+  color: var(--danger);
+  cursor: pointer;
+  font-size: 18px;
+  padding: 0 4px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.btn-remove:hover {
+  opacity: 0.7;
+}
+
+@media (max-width: 640px) {
+  .health-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .scorecard-overall {
+    flex-direction: column;
+    text-align: center;
+  }
+}

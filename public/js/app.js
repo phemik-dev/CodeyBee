@@ -2581,6 +2581,10 @@ function AssessmentsTab(_ref20) {
     _useState84 = _slicedToArray(_useState83, 2),
     viewId = _useState84[0],
     setViewId = _useState84[1];
+  var _useState85 = useState(null),
+    _useState86 = _slicedToArray(_useState85, 2),
+    summary = _useState86[0],
+    setSummary = _useState86[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -2591,6 +2595,9 @@ function AssessmentsTab(_ref20) {
     })["finally"](function () {
       return setLoading(false);
     });
+    api.get('/assessments/project/' + projectId + '/summary').then(function (d) {
+      return setSummary(d.summary);
+    })["catch"](function () {});
   };
   useEffect(load, [projectId]);
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
@@ -2620,7 +2627,54 @@ function AssessmentsTab(_ref20) {
     onClick: function onClick() {
       return setShowCreate(true);
     }
-  }, "+ New Assessment")), assessments.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+  }, "+ New Assessment")), summary && /*#__PURE__*/React.createElement("div", {
+    className: "assessment-health-dashboard mb-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "health-cards"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "health-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "health-score ".concat(summary.overall_health >= 70 ? 'pass' : summary.overall_health >= 50 ? 'warning' : 'fail')
+  }, Math.round(summary.overall_health)), /*#__PURE__*/React.createElement("div", {
+    className: "health-label"
+  }, "Overall Health")), /*#__PURE__*/React.createElement("div", {
+    className: "health-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "health-metric"
+  }, summary.coverage_percent, "%"), /*#__PURE__*/React.createElement("div", {
+    className: "health-label"
+  }, summary.assessments_completed, "/", summary.assessments_total, " Assessments")), /*#__PURE__*/React.createElement("div", {
+    className: "health-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "health-metric"
+  }, summary.total_findings), /*#__PURE__*/React.createElement("div", {
+    className: "health-label"
+  }, "Total Findings")), /*#__PURE__*/React.createElement("div", {
+    className: "health-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "health-metric",
+    style: {
+      color: summary.total_blockers > 0 ? 'var(--danger)' : 'var(--success)'
+    }
+  }, summary.total_blockers), /*#__PURE__*/React.createElement("div", {
+    className: "health-label"
+  }, "Blockers"))), summary.missing_assessments.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "health-missing"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-sm text-muted"
+  }, "Missing: "), summary.missing_assessments.map(function (t) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: t,
+      className: "badge badge-secondary",
+      style: {
+        cursor: 'pointer',
+        marginRight: 4
+      },
+      onClick: function onClick() {
+        setShowCreate(true);
+      }
+    }, ASSESSMENT_LABELS[t] || t);
+  }))), assessments.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
     icon: "\uD83D\uDCCA",
     title: "No assessments",
     description: "Run code quality, security, or other assessments.",
@@ -2666,18 +2720,18 @@ function AssessmentsTab(_ref20) {
 function CreateAssessment(_ref21) {
   var projectId = _ref21.projectId,
     onBack = _ref21.onBack;
-  var _useState85 = useState('code_quality'),
-    _useState86 = _slicedToArray(_useState85, 2),
-    type = _useState86[0],
-    setType = _useState86[1];
-  var _useState87 = useState(''),
+  var _useState87 = useState('code_quality'),
     _useState88 = _slicedToArray(_useState87, 2),
-    title = _useState88[0],
-    setTitle = _useState88[1];
-  var _useState89 = useState(false),
+    type = _useState88[0],
+    setType = _useState88[1];
+  var _useState89 = useState(''),
     _useState90 = _slicedToArray(_useState89, 2),
-    saving = _useState90[0],
-    setSaving = _useState90[1];
+    title = _useState90[0],
+    setTitle = _useState90[1];
+  var _useState91 = useState(false),
+    _useState92 = _slicedToArray(_useState91, 2),
+    saving = _useState92[0],
+    setSaving = _useState92[1];
   var toast = useToast();
   var handleCreate = /*#__PURE__*/function () {
     var _ref22 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9() {
@@ -2791,50 +2845,54 @@ function CreateAssessment(_ref21) {
 function AssessmentDetail(_ref23) {
   var assessmentId = _ref23.assessmentId,
     onBack = _ref23.onBack;
-  var _useState91 = useState(null),
-    _useState92 = _slicedToArray(_useState91, 2),
-    assessment = _useState92[0],
-    setAssessment = _useState92[1];
-  var _useState93 = useState(true),
+  var _useState93 = useState(null),
     _useState94 = _slicedToArray(_useState93, 2),
-    loading = _useState94[0],
-    setLoading = _useState94[1];
-  var _useState95 = useState(false),
+    assessment = _useState94[0],
+    setAssessment = _useState94[1];
+  var _useState95 = useState(true),
     _useState96 = _slicedToArray(_useState95, 2),
-    editing = _useState96[0],
-    setEditing = _useState96[1];
-  var _useState97 = useState([]),
+    loading = _useState96[0],
+    setLoading = _useState96[1];
+  var _useState97 = useState(false),
     _useState98 = _slicedToArray(_useState97, 2),
-    criteria = _useState98[0],
-    setCriteria = _useState98[1];
+    editing = _useState98[0],
+    setEditing = _useState98[1];
   var _useState99 = useState([]),
     _useState100 = _slicedToArray(_useState99, 2),
-    findings = _useState100[0],
-    setFindings = _useState100[1];
+    criteria = _useState100[0],
+    setCriteria = _useState100[1];
   var _useState101 = useState([]),
     _useState102 = _slicedToArray(_useState101, 2),
-    recommendations = _useState102[0],
-    setRecommendations = _useState102[1];
+    findings = _useState102[0],
+    setFindings = _useState102[1];
   var _useState103 = useState([]),
     _useState104 = _slicedToArray(_useState103, 2),
-    blockers = _useState104[0],
-    setBlockers = _useState104[1];
-  var _useState105 = useState(''),
+    recommendations = _useState104[0],
+    setRecommendations = _useState104[1];
+  var _useState105 = useState([]),
     _useState106 = _slicedToArray(_useState105, 2),
-    newFinding = _useState106[0],
-    setNewFinding = _useState106[1];
+    blockers = _useState106[0],
+    setBlockers = _useState106[1];
   var _useState107 = useState(''),
     _useState108 = _slicedToArray(_useState107, 2),
-    newRec = _useState108[0],
-    setNewRec = _useState108[1];
-  var _useState109 = useState(''),
+    newFinding = _useState108[0],
+    setNewFinding = _useState108[1];
+  var _useState109 = useState('medium'),
     _useState110 = _slicedToArray(_useState109, 2),
-    newBlocker = _useState110[0],
-    setNewBlocker = _useState110[1];
-  var _useState111 = useState(false),
+    newFindingSeverity = _useState110[0],
+    setNewFindingSeverity = _useState110[1];
+  var _useState111 = useState(''),
     _useState112 = _slicedToArray(_useState111, 2),
-    saving = _useState112[0],
-    setSaving = _useState112[1];
+    newRec = _useState112[0],
+    setNewRec = _useState112[1];
+  var _useState113 = useState(''),
+    _useState114 = _slicedToArray(_useState113, 2),
+    newBlocker = _useState114[0],
+    setNewBlocker = _useState114[1];
+  var _useState115 = useState(false),
+    _useState116 = _slicedToArray(_useState115, 2),
+    saving = _useState116[0],
+    setSaving = _useState116[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/assessments/' + assessmentId).then(function (d) {
@@ -2852,10 +2910,16 @@ function AssessmentDetail(_ref23) {
   }, [assessmentId]);
   var overallScore = useMemo(function () {
     if (criteria.length === 0) return 0;
-    var total = criteria.reduce(function (sum, c) {
-      return sum + (c.score || 0);
+    var totalWeight = criteria.reduce(function (sum, c) {
+      return sum + (c.weight || 0);
     }, 0);
-    return Math.round(total / criteria.length);
+    if (totalWeight === 0) return Math.round(criteria.reduce(function (sum, c) {
+      return sum + (c.score || 0);
+    }, 0) / criteria.length);
+    var weightedScore = criteria.reduce(function (sum, c) {
+      return sum + (c.score || 0) * (c.weight || 0) / 100;
+    }, 0);
+    return Math.round(weightedScore / totalWeight * 100);
   }, [criteria]);
   var updateCriteria = function updateCriteria(idx, field, val) {
     var updated = _toConsumableArray(criteria);
@@ -2941,12 +3005,43 @@ function AssessmentDetail(_ref23) {
     className: "btn btn-primary btn-sm",
     onClick: handleSave,
     disabled: saving
-  }, saving ? 'Saving...' : 'Save')) : /*#__PURE__*/React.createElement("button", {
+  }, saving ? 'Saving...' : 'Save')) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-sm",
     onClick: function onClick() {
       return setEditing(true);
     }
-  }, "Edit Scores"))), /*#__PURE__*/React.createElement("div", {
+  }, "Edit Scores"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-ghost btn-sm",
+    style: {
+      color: 'var(--danger)'
+    },
+    onClick: /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1() {
+      var _t8;
+      return _regenerator().w(function (_context1) {
+        while (1) switch (_context1.p = _context1.n) {
+          case 0:
+            if (!confirm('Delete this assessment? This cannot be undone.')) {
+              _context1.n = 4;
+              break;
+            }
+            _context1.p = 1;
+            _context1.n = 2;
+            return api.del('/assessments/' + assessmentId);
+          case 2:
+            toast('Assessment deleted', 'success');
+            onBack();
+            _context1.n = 4;
+            break;
+          case 3:
+            _context1.p = 3;
+            _t8 = _context1.v;
+            toast(_t8.message, 'error');
+          case 4:
+            return _context1.a(2);
+        }
+      }, _callee1, null, [[1, 3]]);
+    }))
+  }, "Delete")))), /*#__PURE__*/React.createElement("div", {
     className: "scorecard"
   }, /*#__PURE__*/React.createElement("div", {
     className: "card mb-4"
@@ -2971,8 +3066,14 @@ function AssessmentDetail(_ref23) {
       key: idx,
       className: "criteria-item"
     }, /*#__PURE__*/React.createElement("div", {
+      className: "criteria-header"
+    }, /*#__PURE__*/React.createElement("div", {
       className: "criteria-name"
-    }, c.name || c.title || 'Criterion ' + (idx + 1)), editing ? /*#__PURE__*/React.createElement("div", {
+    }, c.name || c.title || 'Criterion ' + (idx + 1), c.weight != null && /*#__PURE__*/React.createElement("span", {
+      className: "criteria-weight"
+    }, "Weight: ", c.weight, "%")), c.description && /*#__PURE__*/React.createElement("div", {
+      className: "criteria-description"
+    }, c.description)), editing ? /*#__PURE__*/React.createElement("div", {
       className: "criteria-input-group"
     }, /*#__PURE__*/React.createElement("input", {
       type: "range",
@@ -3004,7 +3105,18 @@ function AssessmentDetail(_ref23) {
       style: {
         color: (c.score || 0) >= 70 ? 'var(--success)' : (c.score || 0) >= 50 ? 'var(--warning)' : 'var(--danger)'
       }
-    }, c.score || 0, "%")));
+    }, c.score || 0, "%")), !editing && (c.score || 0) < 70 && c.guidance && c.guidance.length > 0 && /*#__PURE__*/React.createElement("div", {
+      className: "criteria-guidance"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "criteria-guidance-label"
+    }, "How to improve:"), c.guidance.map(function (g, gi) {
+      return /*#__PURE__*/React.createElement("div", {
+        key: gi,
+        className: "criteria-guidance-item"
+      }, g);
+    })), c.notes && !editing && /*#__PURE__*/React.createElement("div", {
+      className: "criteria-notes"
+    }, "Note: ", c.notes));
   })), editing && /*#__PURE__*/React.createElement("div", {
     className: "form-group mt-4"
   }, /*#__PURE__*/React.createElement("label", {
@@ -3040,8 +3152,16 @@ function AssessmentDetail(_ref23) {
       key: i,
       className: "finding-item"
     }, /*#__PURE__*/React.createElement("span", {
-      className: "finding-item-icon"
-    }, "\uD83D\uDD0D"), /*#__PURE__*/React.createElement("p", null, typeof f === 'string' ? f : f.text || f.description), editing && /*#__PURE__*/React.createElement("button", {
+      className: "badge badge-".concat((f.severity || 'medium') === 'critical' ? 'danger' : (f.severity || 'medium') === 'high' ? 'warning' : (f.severity || 'medium') === 'low' ? 'secondary' : 'info'),
+      style: {
+        marginRight: 8,
+        fontSize: 10
+      }
+    }, (f.severity || 'medium').toUpperCase()), /*#__PURE__*/React.createElement("p", {
+      style: {
+        flex: 1
+      }
+    }, typeof f === 'string' ? f : f.text || f.description), editing && /*#__PURE__*/React.createElement("button", {
       className: "btn-remove",
       onClick: function onClick() {
         return setFindings(function (prev) {
@@ -3059,7 +3179,25 @@ function AssessmentDetail(_ref23) {
       gap: 8,
       marginTop: 12
     }
-  }, /*#__PURE__*/React.createElement("input", {
+  }, /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    style: {
+      width: 120,
+      flexShrink: 0
+    },
+    value: newFindingSeverity || 'medium',
+    onChange: function onChange(e) {
+      return setNewFindingSeverity(e.target.value);
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: "critical"
+  }, "Critical"), /*#__PURE__*/React.createElement("option", {
+    value: "high"
+  }, "High"), /*#__PURE__*/React.createElement("option", {
+    value: "medium"
+  }, "Medium"), /*#__PURE__*/React.createElement("option", {
+    value: "low"
+  }, "Low")), /*#__PURE__*/React.createElement("input", {
     className: "form-input",
     placeholder: "Add a finding...",
     value: newFinding,
@@ -3069,7 +3207,10 @@ function AssessmentDetail(_ref23) {
     onKeyDown: function onKeyDown(e) {
       if (e.key === 'Enter' && newFinding.trim()) {
         setFindings(function (prev) {
-          return [].concat(_toConsumableArray(prev), [newFinding.trim()]);
+          return [].concat(_toConsumableArray(prev), [{
+            text: newFinding.trim(),
+            severity: newFindingSeverity || 'medium'
+          }]);
         });
         setNewFinding('');
       }
@@ -3079,7 +3220,10 @@ function AssessmentDetail(_ref23) {
     onClick: function onClick() {
       if (newFinding.trim()) {
         setFindings(function (prev) {
-          return [].concat(_toConsumableArray(prev), [newFinding.trim()]);
+          return [].concat(_toConsumableArray(prev), [{
+            text: newFinding.trim(),
+            severity: newFindingSeverity || 'medium'
+          }]);
         });
         setNewFinding('');
       }
@@ -3208,44 +3352,44 @@ function AssessmentDetail(_ref23) {
 // Tasks Tab
 // ============================================================
 
-function TasksTab(_ref25) {
-  var projectId = _ref25.projectId;
-  var _useState113 = useState('board'),
-    _useState114 = _slicedToArray(_useState113, 2),
-    view = _useState114[0],
-    setView = _useState114[1];
-  var _useState115 = useState('all'),
-    _useState116 = _slicedToArray(_useState115, 2),
-    division = _useState116[0],
-    setDivision = _useState116[1];
-  var _useState117 = useState([]),
+function TasksTab(_ref26) {
+  var projectId = _ref26.projectId;
+  var _useState117 = useState('board'),
     _useState118 = _slicedToArray(_useState117, 2),
-    tasks = _useState118[0],
-    setTasks = _useState118[1];
-  var _useState119 = useState(null),
+    view = _useState118[0],
+    setView = _useState118[1];
+  var _useState119 = useState('all'),
     _useState120 = _slicedToArray(_useState119, 2),
-    boardData = _useState120[0],
-    setBoardData = _useState120[1];
-  var _useState121 = useState(true),
+    division = _useState120[0],
+    setDivision = _useState120[1];
+  var _useState121 = useState([]),
     _useState122 = _slicedToArray(_useState121, 2),
-    loading = _useState122[0],
-    setLoading = _useState122[1];
-  var _useState123 = useState(false),
+    tasks = _useState122[0],
+    setTasks = _useState122[1];
+  var _useState123 = useState(null),
     _useState124 = _slicedToArray(_useState123, 2),
-    showCreate = _useState124[0],
-    setShowCreate = _useState124[1];
-  var _useState125 = useState(null),
+    boardData = _useState124[0],
+    setBoardData = _useState124[1];
+  var _useState125 = useState(true),
     _useState126 = _slicedToArray(_useState125, 2),
-    viewTask = _useState126[0],
-    setViewTask = _useState126[1];
-  var _useState127 = useState(''),
+    loading = _useState126[0],
+    setLoading = _useState126[1];
+  var _useState127 = useState(false),
     _useState128 = _slicedToArray(_useState127, 2),
-    statusFilter = _useState128[0],
-    setStatusFilter = _useState128[1];
-  var _useState129 = useState([]),
+    showCreate = _useState128[0],
+    setShowCreate = _useState128[1];
+  var _useState129 = useState(null),
     _useState130 = _slicedToArray(_useState129, 2),
-    users = _useState130[0],
-    setUsers = _useState130[1];
+    viewTask = _useState130[0],
+    setViewTask = _useState130[1];
+  var _useState131 = useState(''),
+    _useState132 = _slicedToArray(_useState131, 2),
+    statusFilter = _useState132[0],
+    setStatusFilter = _useState132[1];
+  var _useState133 = useState([]),
+    _useState134 = _slicedToArray(_useState133, 2),
+    users = _useState134[0],
+    setUsers = _useState134[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -3290,31 +3434,31 @@ function TasksTab(_ref25) {
     })["catch"](function () {});
   }, []);
   var moveTask = /*#__PURE__*/function () {
-    var _ref26 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1(taskId, newStatus) {
-      var _t8;
-      return _regenerator().w(function (_context1) {
-        while (1) switch (_context1.p = _context1.n) {
+    var _ref27 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10(taskId, newStatus) {
+      var _t9;
+      return _regenerator().w(function (_context10) {
+        while (1) switch (_context10.p = _context10.n) {
           case 0:
-            _context1.p = 0;
-            _context1.n = 1;
+            _context10.p = 0;
+            _context10.n = 1;
             return api.put('/tasks/' + taskId, {
               status: newStatus
             });
           case 1:
             load();
-            _context1.n = 3;
+            _context10.n = 3;
             break;
           case 2:
-            _context1.p = 2;
-            _t8 = _context1.v;
-            toast(_t8.message, 'error');
+            _context10.p = 2;
+            _t9 = _context10.v;
+            toast(_t9.message, 'error');
           case 3:
-            return _context1.a(2);
+            return _context10.a(2);
         }
-      }, _callee1, null, [[0, 2]]);
+      }, _callee10, null, [[0, 2]]);
     }));
     return function moveTask(_x7, _x8) {
-      return _ref26.apply(this, arguments);
+      return _ref27.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
@@ -3473,12 +3617,12 @@ function TasksTab(_ref25) {
     }
   }));
 }
-function CreateTaskModal(_ref27) {
-  var projectId = _ref27.projectId,
-    users = _ref27.users,
-    onClose = _ref27.onClose,
-    onCreated = _ref27.onCreated;
-  var _useState131 = useState({
+function CreateTaskModal(_ref28) {
+  var projectId = _ref28.projectId,
+    users = _ref28.users,
+    onClose = _ref28.onClose,
+    onCreated = _ref28.onCreated;
+  var _useState135 = useState({
       project_id: projectId,
       title: '',
       description: '',
@@ -3487,13 +3631,13 @@ function CreateTaskModal(_ref27) {
       assigned_to: '',
       due_date: ''
     }),
-    _useState132 = _slicedToArray(_useState131, 2),
-    form = _useState132[0],
-    setForm = _useState132[1];
-  var _useState133 = useState(false),
-    _useState134 = _slicedToArray(_useState133, 2),
-    saving = _useState134[0],
-    setSaving = _useState134[1];
+    _useState136 = _slicedToArray(_useState135, 2),
+    form = _useState136[0],
+    setForm = _useState136[1];
+  var _useState137 = useState(false),
+    _useState138 = _slicedToArray(_useState137, 2),
+    saving = _useState138[0],
+    setSaving = _useState138[1];
   var toast = useToast();
   var set = function set(k, v) {
     return setForm(function (prev) {
@@ -3501,47 +3645,47 @@ function CreateTaskModal(_ref27) {
     });
   };
   var handleSubmit = /*#__PURE__*/function () {
-    var _ref28 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10(e) {
-      var payload, _t9;
-      return _regenerator().w(function (_context10) {
-        while (1) switch (_context10.p = _context10.n) {
+    var _ref29 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11(e) {
+      var payload, _t0;
+      return _regenerator().w(function (_context11) {
+        while (1) switch (_context11.p = _context11.n) {
           case 0:
             e.preventDefault();
             if (form.title) {
-              _context10.n = 1;
+              _context11.n = 1;
               break;
             }
-            return _context10.a(2, toast('Title is required', 'warning'));
+            return _context11.a(2, toast('Title is required', 'warning'));
           case 1:
             setSaving(true);
-            _context10.p = 2;
+            _context11.p = 2;
             payload = _objectSpread(_objectSpread({}, form), {}, {
               priority: Number(form.priority)
             });
             if (!payload.assigned_to) delete payload.assigned_to;
             if (!payload.due_date) delete payload.due_date;
-            _context10.n = 3;
+            _context11.n = 3;
             return api.post('/tasks', payload);
           case 3:
             toast('Task created!', 'success');
             onCreated();
-            _context10.n = 5;
+            _context11.n = 5;
             break;
           case 4:
-            _context10.p = 4;
-            _t9 = _context10.v;
-            toast(_t9.message, 'error');
+            _context11.p = 4;
+            _t0 = _context11.v;
+            toast(_t0.message, 'error');
           case 5:
-            _context10.p = 5;
+            _context11.p = 5;
             setSaving(false);
-            return _context10.f(5);
+            return _context11.f(5);
           case 6:
-            return _context10.a(2);
+            return _context11.a(2);
         }
-      }, _callee10, null, [[2, 4, 5, 6]]);
+      }, _callee11, null, [[2, 4, 5, 6]]);
     }));
     return function handleSubmit(_x9) {
-      return _ref28.apply(this, arguments);
+      return _ref29.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement(Modal, {
@@ -3645,38 +3789,38 @@ function CreateTaskModal(_ref27) {
     }
   })))));
 }
-function TaskDetailModal(_ref29) {
-  var taskId = _ref29.taskId,
-    users = _ref29.users,
-    onClose = _ref29.onClose;
-  var _useState135 = useState(null),
-    _useState136 = _slicedToArray(_useState135, 2),
-    task = _useState136[0],
-    setTask = _useState136[1];
-  var _useState137 = useState([]),
-    _useState138 = _slicedToArray(_useState137, 2),
-    comments = _useState138[0],
-    setComments = _useState138[1];
-  var _useState139 = useState(true),
+function TaskDetailModal(_ref30) {
+  var taskId = _ref30.taskId,
+    users = _ref30.users,
+    onClose = _ref30.onClose;
+  var _useState139 = useState(null),
     _useState140 = _slicedToArray(_useState139, 2),
-    loading = _useState140[0],
-    setLoading = _useState140[1];
-  var _useState141 = useState(''),
+    task = _useState140[0],
+    setTask = _useState140[1];
+  var _useState141 = useState([]),
     _useState142 = _slicedToArray(_useState141, 2),
-    newComment = _useState142[0],
-    setNewComment = _useState142[1];
-  var _useState143 = useState(false),
+    comments = _useState142[0],
+    setComments = _useState142[1];
+  var _useState143 = useState(true),
     _useState144 = _slicedToArray(_useState143, 2),
-    posting = _useState144[0],
-    setPosting = _useState144[1];
-  var _useState145 = useState(false),
+    loading = _useState144[0],
+    setLoading = _useState144[1];
+  var _useState145 = useState(''),
     _useState146 = _slicedToArray(_useState145, 2),
-    editing = _useState146[0],
-    setEditing = _useState146[1];
-  var _useState147 = useState({}),
+    newComment = _useState146[0],
+    setNewComment = _useState146[1];
+  var _useState147 = useState(false),
     _useState148 = _slicedToArray(_useState147, 2),
-    editForm = _useState148[0],
-    setEditForm = _useState148[1];
+    posting = _useState148[0],
+    setPosting = _useState148[1];
+  var _useState149 = useState(false),
+    _useState150 = _slicedToArray(_useState149, 2),
+    editing = _useState150[0],
+    setEditing = _useState150[1];
+  var _useState151 = useState({}),
+    _useState152 = _slicedToArray(_useState151, 2),
+    editForm = _useState152[0],
+    setEditForm = _useState152[1];
   var toast = useToast();
   useEffect(function () {
     Promise.all([api.get('/tasks/' + taskId)["catch"](function () {
@@ -3685,10 +3829,10 @@ function TaskDetailModal(_ref29) {
       return {
         comments: []
       };
-    })]).then(function (_ref30) {
-      var _ref31 = _slicedToArray(_ref30, 2),
-        t = _ref31[0],
-        c = _ref31[1];
+    })]).then(function (_ref31) {
+      var _ref32 = _slicedToArray(_ref31, 2),
+        t = _ref32[0],
+        c = _ref32[1];
       var taskData = (t === null || t === void 0 ? void 0 : t.task) || t;
       setTask(taskData);
       setEditForm({
@@ -3702,86 +3846,86 @@ function TaskDetailModal(_ref29) {
     });
   }, [taskId]);
   var postComment = /*#__PURE__*/function () {
-    var _ref32 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11() {
-      var c, _t0;
-      return _regenerator().w(function (_context11) {
-        while (1) switch (_context11.p = _context11.n) {
+    var _ref33 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12() {
+      var c, _t1;
+      return _regenerator().w(function (_context12) {
+        while (1) switch (_context12.p = _context12.n) {
           case 0:
             if (newComment.trim()) {
-              _context11.n = 1;
+              _context12.n = 1;
               break;
             }
-            return _context11.a(2);
+            return _context12.a(2);
           case 1:
             setPosting(true);
-            _context11.p = 2;
-            _context11.n = 3;
+            _context12.p = 2;
+            _context12.n = 3;
             return api.post('/tasks/' + taskId + '/comments', {
               content: newComment
             });
           case 3:
             setNewComment('');
-            _context11.n = 4;
+            _context12.n = 4;
             return api.get('/tasks/' + taskId + '/comments')["catch"](function () {
               return {
                 comments: []
               };
             });
           case 4:
-            c = _context11.v;
+            c = _context12.v;
             setComments(c.comments || []);
             toast('Comment added', 'success');
-            _context11.n = 6;
+            _context12.n = 6;
             break;
           case 5:
-            _context11.p = 5;
-            _t0 = _context11.v;
-            toast(_t0.message, 'error');
+            _context12.p = 5;
+            _t1 = _context12.v;
+            toast(_t1.message, 'error');
           case 6:
-            _context11.p = 6;
+            _context12.p = 6;
             setPosting(false);
-            return _context11.f(6);
+            return _context12.f(6);
           case 7:
-            return _context11.a(2);
+            return _context12.a(2);
         }
-      }, _callee11, null, [[2, 5, 6, 7]]);
+      }, _callee12, null, [[2, 5, 6, 7]]);
     }));
     return function postComment() {
-      return _ref32.apply(this, arguments);
+      return _ref33.apply(this, arguments);
     };
   }();
   var saveEdit = /*#__PURE__*/function () {
-    var _ref33 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12() {
-      var t, _t1;
-      return _regenerator().w(function (_context12) {
-        while (1) switch (_context12.p = _context12.n) {
+    var _ref34 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13() {
+      var t, _t10;
+      return _regenerator().w(function (_context13) {
+        while (1) switch (_context13.p = _context13.n) {
           case 0:
-            _context12.p = 0;
-            _context12.n = 1;
+            _context13.p = 0;
+            _context13.n = 1;
             return api.put('/tasks/' + taskId, editForm);
           case 1:
             toast('Task updated!', 'success');
             setEditing(false);
-            _context12.n = 2;
+            _context13.n = 2;
             return api.get('/tasks/' + taskId)["catch"](function () {
               return null;
             });
           case 2:
-            t = _context12.v;
+            t = _context13.v;
             if (t) setTask(t.task || t);
-            _context12.n = 4;
+            _context13.n = 4;
             break;
           case 3:
-            _context12.p = 3;
-            _t1 = _context12.v;
-            toast(_t1.message, 'error');
+            _context13.p = 3;
+            _t10 = _context13.v;
+            toast(_t10.message, 'error');
           case 4:
-            return _context12.a(2);
+            return _context13.a(2);
         }
-      }, _callee12, null, [[0, 3]]);
+      }, _callee13, null, [[0, 3]]);
     }));
     return function saveEdit() {
-      return _ref33.apply(this, arguments);
+      return _ref34.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Modal, {
@@ -3968,32 +4112,32 @@ function TaskDetailModal(_ref29) {
 // Knowledge Base Tab
 // ============================================================
 
-function KnowledgeTab(_ref34) {
-  var projectId = _ref34.projectId;
-  var _useState149 = useState([]),
-    _useState150 = _slicedToArray(_useState149, 2),
-    files = _useState150[0],
-    setFiles = _useState150[1];
-  var _useState151 = useState(true),
-    _useState152 = _slicedToArray(_useState151, 2),
-    loading = _useState152[0],
-    setLoading = _useState152[1];
-  var _useState153 = useState(''),
+function KnowledgeTab(_ref35) {
+  var projectId = _ref35.projectId;
+  var _useState153 = useState([]),
     _useState154 = _slicedToArray(_useState153, 2),
-    category = _useState154[0],
-    setCategory = _useState154[1];
-  var _useState155 = useState(false),
+    files = _useState154[0],
+    setFiles = _useState154[1];
+  var _useState155 = useState(true),
     _useState156 = _slicedToArray(_useState155, 2),
-    showUpload = _useState156[0],
-    setShowUpload = _useState156[1];
-  var _useState157 = useState(false),
+    loading = _useState156[0],
+    setLoading = _useState156[1];
+  var _useState157 = useState(''),
     _useState158 = _slicedToArray(_useState157, 2),
-    showInline = _useState158[0],
-    setShowInline = _useState158[1];
-  var _useState159 = useState(null),
+    category = _useState158[0],
+    setCategory = _useState158[1];
+  var _useState159 = useState(false),
     _useState160 = _slicedToArray(_useState159, 2),
-    viewFile = _useState160[0],
-    setViewFile = _useState160[1];
+    showUpload = _useState160[0],
+    setShowUpload = _useState160[1];
+  var _useState161 = useState(false),
+    _useState162 = _slicedToArray(_useState161, 2),
+    showInline = _useState162[0],
+    setShowInline = _useState162[1];
+  var _useState163 = useState(null),
+    _useState164 = _slicedToArray(_useState163, 2),
+    viewFile = _useState164[0],
+    setViewFile = _useState164[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -4110,30 +4254,30 @@ function KnowledgeTab(_ref34) {
     }
   }));
 }
-function UploadFileModal(_ref35) {
-  var projectId = _ref35.projectId,
-    onClose = _ref35.onClose,
-    onDone = _ref35.onDone;
-  var _useState161 = useState(null),
-    _useState162 = _slicedToArray(_useState161, 2),
-    file = _useState162[0],
-    setFile = _useState162[1];
-  var _useState163 = useState('reference'),
-    _useState164 = _slicedToArray(_useState163, 2),
-    cat = _useState164[0],
-    setCat = _useState164[1];
-  var _useState165 = useState(''),
+function UploadFileModal(_ref36) {
+  var projectId = _ref36.projectId,
+    onClose = _ref36.onClose,
+    onDone = _ref36.onDone;
+  var _useState165 = useState(null),
     _useState166 = _slicedToArray(_useState165, 2),
-    tags = _useState166[0],
-    setTags = _useState166[1];
-  var _useState167 = useState(false),
+    file = _useState166[0],
+    setFile = _useState166[1];
+  var _useState167 = useState('reference'),
     _useState168 = _slicedToArray(_useState167, 2),
-    dragOver = _useState168[0],
-    setDragOver = _useState168[1];
-  var _useState169 = useState(false),
+    cat = _useState168[0],
+    setCat = _useState168[1];
+  var _useState169 = useState(''),
     _useState170 = _slicedToArray(_useState169, 2),
-    uploading = _useState170[0],
-    setUploading = _useState170[1];
+    tags = _useState170[0],
+    setTags = _useState170[1];
+  var _useState171 = useState(false),
+    _useState172 = _slicedToArray(_useState171, 2),
+    dragOver = _useState172[0],
+    setDragOver = _useState172[1];
+  var _useState173 = useState(false),
+    _useState174 = _slicedToArray(_useState173, 2),
+    uploading = _useState174[0],
+    setUploading = _useState174[1];
   var fileRef = useRef();
   var toast = useToast();
   var handleDrop = function handleDrop(e) {
@@ -4142,46 +4286,46 @@ function UploadFileModal(_ref35) {
     if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
   };
   var handleUpload = /*#__PURE__*/function () {
-    var _ref36 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13() {
-      var fd, _t10;
-      return _regenerator().w(function (_context13) {
-        while (1) switch (_context13.p = _context13.n) {
+    var _ref37 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14() {
+      var fd, _t11;
+      return _regenerator().w(function (_context14) {
+        while (1) switch (_context14.p = _context14.n) {
           case 0:
             if (file) {
-              _context13.n = 1;
+              _context14.n = 1;
               break;
             }
-            return _context13.a(2, toast('Please select a file', 'warning'));
+            return _context14.a(2, toast('Please select a file', 'warning'));
           case 1:
             setUploading(true);
-            _context13.p = 2;
+            _context14.p = 2;
             fd = new FormData();
             fd.append('file', file);
             fd.append('project_id', projectId);
             fd.append('category', cat);
             fd.append('tags', tags);
-            _context13.n = 3;
+            _context14.n = 3;
             return api.upload('/knowledge/upload', fd);
           case 3:
             toast('File uploaded!', 'success');
             onDone();
-            _context13.n = 5;
+            _context14.n = 5;
             break;
           case 4:
-            _context13.p = 4;
-            _t10 = _context13.v;
-            toast(_t10.message, 'error');
+            _context14.p = 4;
+            _t11 = _context14.v;
+            toast(_t11.message, 'error');
           case 5:
-            _context13.p = 5;
+            _context14.p = 5;
             setUploading(false);
-            return _context13.f(5);
+            return _context14.f(5);
           case 6:
-            return _context13.a(2);
+            return _context14.a(2);
         }
-      }, _callee13, null, [[2, 4, 5, 6]]);
+      }, _callee14, null, [[2, 4, 5, 6]]);
     }));
     return function handleUpload() {
-      return _ref36.apply(this, arguments);
+      return _ref37.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement(Modal, {
@@ -4253,53 +4397,53 @@ function UploadFileModal(_ref35) {
     }
   }))));
 }
-function InlineCreateModal(_ref37) {
-  var projectId = _ref37.projectId,
-    onClose = _ref37.onClose,
-    onDone = _ref37.onDone;
-  var _useState171 = useState(''),
-    _useState172 = _slicedToArray(_useState171, 2),
-    name = _useState172[0],
-    setName = _useState172[1];
-  var _useState173 = useState(''),
-    _useState174 = _slicedToArray(_useState173, 2),
-    content = _useState174[0],
-    setContent = _useState174[1];
-  var _useState175 = useState('guideline'),
+function InlineCreateModal(_ref38) {
+  var projectId = _ref38.projectId,
+    onClose = _ref38.onClose,
+    onDone = _ref38.onDone;
+  var _useState175 = useState(''),
     _useState176 = _slicedToArray(_useState175, 2),
-    cat = _useState176[0],
-    setCat = _useState176[1];
+    name = _useState176[0],
+    setName = _useState176[1];
   var _useState177 = useState(''),
     _useState178 = _slicedToArray(_useState177, 2),
-    tags = _useState178[0],
-    setTags = _useState178[1];
-  var _useState179 = useState(false),
+    content = _useState178[0],
+    setContent = _useState178[1];
+  var _useState179 = useState('guideline'),
     _useState180 = _slicedToArray(_useState179, 2),
-    previewMode = _useState180[0],
-    setPreviewMode = _useState180[1];
-  var _useState181 = useState(false),
+    cat = _useState180[0],
+    setCat = _useState180[1];
+  var _useState181 = useState(''),
     _useState182 = _slicedToArray(_useState181, 2),
-    saving = _useState182[0],
-    setSaving = _useState182[1];
+    tags = _useState182[0],
+    setTags = _useState182[1];
+  var _useState183 = useState(false),
+    _useState184 = _slicedToArray(_useState183, 2),
+    previewMode = _useState184[0],
+    setPreviewMode = _useState184[1];
+  var _useState185 = useState(false),
+    _useState186 = _slicedToArray(_useState185, 2),
+    saving = _useState186[0],
+    setSaving = _useState186[1];
   var toast = useToast();
   var handleSave = /*#__PURE__*/function () {
-    var _ref38 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14() {
-      var tagArr, _t11;
-      return _regenerator().w(function (_context14) {
-        while (1) switch (_context14.p = _context14.n) {
+    var _ref39 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15() {
+      var tagArr, _t12;
+      return _regenerator().w(function (_context15) {
+        while (1) switch (_context15.p = _context15.n) {
           case 0:
             if (!(!name || !content)) {
-              _context14.n = 1;
+              _context15.n = 1;
               break;
             }
-            return _context14.a(2, toast('Name and content are required', 'warning'));
+            return _context15.a(2, toast('Name and content are required', 'warning'));
           case 1:
             setSaving(true);
-            _context14.p = 2;
+            _context15.p = 2;
             tagArr = tags.split(',').map(function (t) {
               return t.trim();
             }).filter(Boolean);
-            _context14.n = 3;
+            _context15.n = 3;
             return api.post('/knowledge', {
               project_id: projectId,
               original_name: name,
@@ -4310,23 +4454,23 @@ function InlineCreateModal(_ref37) {
           case 3:
             toast('Knowledge entry created!', 'success');
             onDone();
-            _context14.n = 5;
+            _context15.n = 5;
             break;
           case 4:
-            _context14.p = 4;
-            _t11 = _context14.v;
-            toast(_t11.message, 'error');
+            _context15.p = 4;
+            _t12 = _context15.v;
+            toast(_t12.message, 'error');
           case 5:
-            _context14.p = 5;
+            _context15.p = 5;
             setSaving(false);
-            return _context14.f(5);
+            return _context15.f(5);
           case 6:
-            return _context14.a(2);
+            return _context15.a(2);
         }
-      }, _callee14, null, [[2, 4, 5, 6]]);
+      }, _callee15, null, [[2, 4, 5, 6]]);
     }));
     return function handleSave() {
-      return _ref38.apply(this, arguments);
+      return _ref39.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement(Modal, {
@@ -4429,30 +4573,30 @@ function InlineCreateModal(_ref37) {
     }
   }))));
 }
-function KnowledgeViewer(_ref39) {
-  var fileId = _ref39.fileId,
-    projectId = _ref39.projectId,
-    onBack = _ref39.onBack;
-  var _useState183 = useState(null),
-    _useState184 = _slicedToArray(_useState183, 2),
-    file = _useState184[0],
-    setFile = _useState184[1];
-  var _useState185 = useState(true),
-    _useState186 = _slicedToArray(_useState185, 2),
-    loading = _useState186[0],
-    setLoading = _useState186[1];
-  var _useState187 = useState(false),
+function KnowledgeViewer(_ref40) {
+  var fileId = _ref40.fileId,
+    projectId = _ref40.projectId,
+    onBack = _ref40.onBack;
+  var _useState187 = useState(null),
     _useState188 = _slicedToArray(_useState187, 2),
-    editing = _useState188[0],
-    setEditing = _useState188[1];
-  var _useState189 = useState(''),
+    file = _useState188[0],
+    setFile = _useState188[1];
+  var _useState189 = useState(true),
     _useState190 = _slicedToArray(_useState189, 2),
-    editContent = _useState190[0],
-    setEditContent = _useState190[1];
+    loading = _useState190[0],
+    setLoading = _useState190[1];
   var _useState191 = useState(false),
     _useState192 = _slicedToArray(_useState191, 2),
-    saving = _useState192[0],
-    setSaving = _useState192[1];
+    editing = _useState192[0],
+    setEditing = _useState192[1];
+  var _useState193 = useState(''),
+    _useState194 = _slicedToArray(_useState193, 2),
+    editContent = _useState194[0],
+    setEditContent = _useState194[1];
+  var _useState195 = useState(false),
+    _useState196 = _slicedToArray(_useState195, 2),
+    saving = _useState196[0],
+    setSaving = _useState196[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/knowledge/' + fileId).then(function (d) {
@@ -4466,14 +4610,14 @@ function KnowledgeViewer(_ref39) {
     });
   }, [fileId]);
   var handleSave = /*#__PURE__*/function () {
-    var _ref40 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15() {
-      var _t12;
-      return _regenerator().w(function (_context15) {
-        while (1) switch (_context15.p = _context15.n) {
+    var _ref41 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee16() {
+      var _t13;
+      return _regenerator().w(function (_context16) {
+        while (1) switch (_context16.p = _context16.n) {
           case 0:
             setSaving(true);
-            _context15.p = 1;
-            _context15.n = 2;
+            _context16.p = 1;
+            _context16.n = 2;
             return api.put('/knowledge/' + fileId, {
               content: editContent
             });
@@ -4485,43 +4629,6 @@ function KnowledgeViewer(_ref39) {
               });
             });
             setEditing(false);
-            _context15.n = 4;
-            break;
-          case 3:
-            _context15.p = 3;
-            _t12 = _context15.v;
-            toast(_t12.message, 'error');
-          case 4:
-            _context15.p = 4;
-            setSaving(false);
-            return _context15.f(4);
-          case 5:
-            return _context15.a(2);
-        }
-      }, _callee15, null, [[1, 3, 4, 5]]);
-    }));
-    return function handleSave() {
-      return _ref40.apply(this, arguments);
-    };
-  }();
-  var handleDelete = /*#__PURE__*/function () {
-    var _ref41 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee16() {
-      var _t13;
-      return _regenerator().w(function (_context16) {
-        while (1) switch (_context16.p = _context16.n) {
-          case 0:
-            if (confirm('Delete this knowledge entry?')) {
-              _context16.n = 1;
-              break;
-            }
-            return _context16.a(2);
-          case 1:
-            _context16.p = 1;
-            _context16.n = 2;
-            return api.del('/knowledge/' + fileId);
-          case 2:
-            toast('Entry deleted', 'success');
-            onBack();
             _context16.n = 4;
             break;
           case 3:
@@ -4529,12 +4636,49 @@ function KnowledgeViewer(_ref39) {
             _t13 = _context16.v;
             toast(_t13.message, 'error');
           case 4:
+            _context16.p = 4;
+            setSaving(false);
+            return _context16.f(4);
+          case 5:
             return _context16.a(2);
         }
-      }, _callee16, null, [[1, 3]]);
+      }, _callee16, null, [[1, 3, 4, 5]]);
+    }));
+    return function handleSave() {
+      return _ref41.apply(this, arguments);
+    };
+  }();
+  var handleDelete = /*#__PURE__*/function () {
+    var _ref42 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee17() {
+      var _t14;
+      return _regenerator().w(function (_context17) {
+        while (1) switch (_context17.p = _context17.n) {
+          case 0:
+            if (confirm('Delete this knowledge entry?')) {
+              _context17.n = 1;
+              break;
+            }
+            return _context17.a(2);
+          case 1:
+            _context17.p = 1;
+            _context17.n = 2;
+            return api.del('/knowledge/' + fileId);
+          case 2:
+            toast('Entry deleted', 'success');
+            onBack();
+            _context17.n = 4;
+            break;
+          case 3:
+            _context17.p = 3;
+            _t14 = _context17.v;
+            toast(_t14.message, 'error');
+          case 4:
+            return _context17.a(2);
+        }
+      }, _callee17, null, [[1, 3]]);
     }));
     return function handleDelete() {
-      return _ref41.apply(this, arguments);
+      return _ref42.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
@@ -4616,24 +4760,24 @@ function KnowledgeViewer(_ref39) {
 // Coaching Tab
 // ============================================================
 
-function CoachingTab(_ref42) {
-  var projectId = _ref42.projectId;
-  var _useState193 = useState([]),
-    _useState194 = _slicedToArray(_useState193, 2),
-    sessions = _useState194[0],
-    setSessions = _useState194[1];
-  var _useState195 = useState(true),
-    _useState196 = _slicedToArray(_useState195, 2),
-    loading = _useState196[0],
-    setLoading = _useState196[1];
-  var _useState197 = useState(false),
+function CoachingTab(_ref43) {
+  var projectId = _ref43.projectId;
+  var _useState197 = useState([]),
     _useState198 = _slicedToArray(_useState197, 2),
-    showCreate = _useState198[0],
-    setShowCreate = _useState198[1];
-  var _useState199 = useState(null),
+    sessions = _useState198[0],
+    setSessions = _useState198[1];
+  var _useState199 = useState(true),
     _useState200 = _slicedToArray(_useState199, 2),
-    viewSession = _useState200[0],
-    setViewSession = _useState200[1];
+    loading = _useState200[0],
+    setLoading = _useState200[1];
+  var _useState201 = useState(false),
+    _useState202 = _slicedToArray(_useState201, 2),
+    showCreate = _useState202[0],
+    setShowCreate = _useState202[1];
+  var _useState203 = useState(null),
+    _useState204 = _slicedToArray(_useState203, 2),
+    viewSession = _useState204[0],
+    setViewSession = _useState204[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -4704,38 +4848,38 @@ function CoachingTab(_ref42) {
     }
   }));
 }
-function CreateCoachingModal(_ref43) {
-  var projectId = _ref43.projectId,
-    onClose = _ref43.onClose,
-    onDone = _ref43.onDone;
-  var _useState201 = useState(''),
-    _useState202 = _slicedToArray(_useState201, 2),
-    title = _useState202[0],
-    setTitle = _useState202[1];
-  var _useState203 = useState(''),
-    _useState204 = _slicedToArray(_useState203, 2),
-    description = _useState204[0],
-    setDescription = _useState204[1];
-  var _useState205 = useState(false),
+function CreateCoachingModal(_ref44) {
+  var projectId = _ref44.projectId,
+    onClose = _ref44.onClose,
+    onDone = _ref44.onDone;
+  var _useState205 = useState(''),
     _useState206 = _slicedToArray(_useState205, 2),
-    saving = _useState206[0],
-    setSaving = _useState206[1];
+    title = _useState206[0],
+    setTitle = _useState206[1];
+  var _useState207 = useState(''),
+    _useState208 = _slicedToArray(_useState207, 2),
+    description = _useState208[0],
+    setDescription = _useState208[1];
+  var _useState209 = useState(false),
+    _useState210 = _slicedToArray(_useState209, 2),
+    saving = _useState210[0],
+    setSaving = _useState210[1];
   var toast = useToast();
   var handleCreate = /*#__PURE__*/function () {
-    var _ref44 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee17() {
-      var _t14;
-      return _regenerator().w(function (_context17) {
-        while (1) switch (_context17.p = _context17.n) {
+    var _ref45 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18() {
+      var _t15;
+      return _regenerator().w(function (_context18) {
+        while (1) switch (_context18.p = _context18.n) {
           case 0:
             if (title) {
-              _context17.n = 1;
+              _context18.n = 1;
               break;
             }
-            return _context17.a(2, toast('Title is required', 'warning'));
+            return _context18.a(2, toast('Title is required', 'warning'));
           case 1:
             setSaving(true);
-            _context17.p = 2;
-            _context17.n = 3;
+            _context18.p = 2;
+            _context18.n = 3;
             return api.post('/coaching', {
               project_id: projectId,
               title: title,
@@ -4744,23 +4888,23 @@ function CreateCoachingModal(_ref43) {
           case 3:
             toast('Coaching session created!', 'success');
             onDone();
-            _context17.n = 5;
+            _context18.n = 5;
             break;
           case 4:
-            _context17.p = 4;
-            _t14 = _context17.v;
-            toast(_t14.message, 'error');
+            _context18.p = 4;
+            _t15 = _context18.v;
+            toast(_t15.message, 'error');
           case 5:
-            _context17.p = 5;
+            _context18.p = 5;
             setSaving(false);
-            return _context17.f(5);
+            return _context18.f(5);
           case 6:
-            return _context17.a(2);
+            return _context18.a(2);
         }
-      }, _callee17, null, [[2, 4, 5, 6]]);
+      }, _callee18, null, [[2, 4, 5, 6]]);
     }));
     return function handleCreate() {
-      return _ref44.apply(this, arguments);
+      return _ref45.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement(Modal, {
@@ -4800,33 +4944,33 @@ function CreateCoachingModal(_ref43) {
     }
   })));
 }
-function CoachingDetail(_ref45) {
-  var sessionId = _ref45.sessionId,
-    onBack = _ref45.onBack;
-  var _useState207 = useState(null),
-    _useState208 = _slicedToArray(_useState207, 2),
-    session = _useState208[0],
-    setSession = _useState208[1];
-  var _useState209 = useState(true),
-    _useState210 = _slicedToArray(_useState209, 2),
-    loading = _useState210[0],
-    setLoading = _useState210[1];
-  var _useState211 = useState([]),
+function CoachingDetail(_ref46) {
+  var sessionId = _ref46.sessionId,
+    onBack = _ref46.onBack;
+  var _useState211 = useState(null),
     _useState212 = _slicedToArray(_useState211, 2),
-    actionItems = _useState212[0],
-    setActionItems = _useState212[1];
-  var _useState213 = useState(''),
+    session = _useState212[0],
+    setSession = _useState212[1];
+  var _useState213 = useState(true),
     _useState214 = _slicedToArray(_useState213, 2),
-    newAction = _useState214[0],
-    setNewAction = _useState214[1];
-  var _useState215 = useState(''),
+    loading = _useState214[0],
+    setLoading = _useState214[1];
+  var _useState215 = useState([]),
     _useState216 = _slicedToArray(_useState215, 2),
-    notes = _useState216[0],
-    setNotes = _useState216[1];
-  var _useState217 = useState(false),
+    actionItems = _useState216[0],
+    setActionItems = _useState216[1];
+  var _useState217 = useState(''),
     _useState218 = _slicedToArray(_useState217, 2),
-    saving = _useState218[0],
-    setSaving = _useState218[1];
+    newAction = _useState218[0],
+    setNewAction = _useState218[1];
+  var _useState219 = useState(''),
+    _useState220 = _slicedToArray(_useState219, 2),
+    notes = _useState220[0],
+    setNotes = _useState220[1];
+  var _useState221 = useState(false),
+    _useState222 = _slicedToArray(_useState221, 2),
+    saving = _useState222[0],
+    setSaving = _useState222[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/coaching/' + sessionId).then(function (d) {
@@ -4865,37 +5009,37 @@ function CoachingDetail(_ref45) {
     });
   };
   var handleSave = /*#__PURE__*/function () {
-    var _ref46 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18() {
-      var _t15;
-      return _regenerator().w(function (_context18) {
-        while (1) switch (_context18.p = _context18.n) {
+    var _ref47 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19() {
+      var _t16;
+      return _regenerator().w(function (_context19) {
+        while (1) switch (_context19.p = _context19.n) {
           case 0:
             setSaving(true);
-            _context18.p = 1;
-            _context18.n = 2;
+            _context19.p = 1;
+            _context19.n = 2;
             return api.put('/coaching/' + sessionId, {
               notes: notes,
               action_items: actionItems
             });
           case 2:
             toast('Session updated!', 'success');
-            _context18.n = 4;
+            _context19.n = 4;
             break;
           case 3:
-            _context18.p = 3;
-            _t15 = _context18.v;
-            toast(_t15.message, 'error');
+            _context19.p = 3;
+            _t16 = _context19.v;
+            toast(_t16.message, 'error');
           case 4:
-            _context18.p = 4;
+            _context19.p = 4;
             setSaving(false);
-            return _context18.f(4);
+            return _context19.f(4);
           case 5:
-            return _context18.a(2);
+            return _context19.a(2);
         }
-      }, _callee18, null, [[1, 3, 4, 5]]);
+      }, _callee19, null, [[1, 3, 4, 5]]);
     }));
     return function handleSave() {
-      return _ref46.apply(this, arguments);
+      return _ref47.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
@@ -4995,33 +5139,33 @@ function CoachingDetail(_ref45) {
 // Git Tab
 // ============================================================
 
-function GitTab(_ref47) {
-  var projectId = _ref47.projectId,
-    projectName = _ref47.projectName;
-  var _useState219 = useState([]),
-    _useState220 = _slicedToArray(_useState219, 2),
-    repos = _useState220[0],
-    setRepos = _useState220[1];
-  var _useState221 = useState(true),
-    _useState222 = _slicedToArray(_useState221, 2),
-    loading = _useState222[0],
-    setLoading = _useState222[1];
-  var _useState223 = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : ''),
+function GitTab(_ref48) {
+  var projectId = _ref48.projectId,
+    projectName = _ref48.projectName;
+  var _useState223 = useState([]),
     _useState224 = _slicedToArray(_useState223, 2),
-    repoName = _useState224[0],
-    setRepoName = _useState224[1];
+    repos = _useState224[0],
+    setRepos = _useState224[1];
   var _useState225 = useState(true),
     _useState226 = _slicedToArray(_useState225, 2),
-    includeSrs = _useState226[0],
-    setIncludeSrs = _useState226[1];
-  var _useState227 = useState(true),
+    loading = _useState226[0],
+    setLoading = _useState226[1];
+  var _useState227 = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : ''),
     _useState228 = _slicedToArray(_useState227, 2),
-    includeKnowledge = _useState228[0],
-    setIncludeKnowledge = _useState228[1];
-  var _useState229 = useState(false),
+    repoName = _useState228[0],
+    setRepoName = _useState228[1];
+  var _useState229 = useState(true),
     _useState230 = _slicedToArray(_useState229, 2),
-    generating = _useState230[0],
-    setGenerating = _useState230[1];
+    includeSrs = _useState230[0],
+    setIncludeSrs = _useState230[1];
+  var _useState231 = useState(true),
+    _useState232 = _slicedToArray(_useState231, 2),
+    includeKnowledge = _useState232[0],
+    setIncludeKnowledge = _useState232[1];
+  var _useState233 = useState(false),
+    _useState234 = _slicedToArray(_useState233, 2),
+    generating = _useState234[0],
+    setGenerating = _useState234[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -5033,20 +5177,20 @@ function GitTab(_ref47) {
   };
   useEffect(load, [projectId]);
   var handleGenerate = /*#__PURE__*/function () {
-    var _ref48 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19() {
-      var _t16;
-      return _regenerator().w(function (_context19) {
-        while (1) switch (_context19.p = _context19.n) {
+    var _ref49 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20() {
+      var _t17;
+      return _regenerator().w(function (_context20) {
+        while (1) switch (_context20.p = _context20.n) {
           case 0:
             if (repoName) {
-              _context19.n = 1;
+              _context20.n = 1;
               break;
             }
-            return _context19.a(2, toast('Repository name is required', 'warning'));
+            return _context20.a(2, toast('Repository name is required', 'warning'));
           case 1:
             setGenerating(true);
-            _context19.p = 2;
-            _context19.n = 3;
+            _context20.p = 2;
+            _context20.n = 3;
             return api.post('/git/generate', {
               project_id: projectId,
               repo_name: repoName,
@@ -5056,23 +5200,23 @@ function GitTab(_ref47) {
           case 3:
             toast('Repository generated!', 'success');
             load();
-            _context19.n = 5;
+            _context20.n = 5;
             break;
           case 4:
-            _context19.p = 4;
-            _t16 = _context19.v;
-            toast(_t16.message, 'error');
+            _context20.p = 4;
+            _t17 = _context20.v;
+            toast(_t17.message, 'error');
           case 5:
-            _context19.p = 5;
+            _context20.p = 5;
             setGenerating(false);
-            return _context19.f(5);
+            return _context20.f(5);
           case 6:
-            return _context19.a(2);
+            return _context20.a(2);
         }
-      }, _callee19, null, [[2, 4, 5, 6]]);
+      }, _callee20, null, [[2, 4, 5, 6]]);
     }));
     return function handleGenerate() {
-      return _ref48.apply(this, arguments);
+      return _ref49.apply(this, arguments);
     };
   }();
   var downloadRepo = function downloadRepo(repoId) {
@@ -5163,19 +5307,19 @@ function SettingsPage() {
   var _useAuth6 = useAuth(),
     user = _useAuth6.user,
     updateUser = _useAuth6.updateUser;
-  var _useState231 = useState({
+  var _useState235 = useState({
       first_name: (user === null || user === void 0 ? void 0 : user.first_name) || '',
       last_name: (user === null || user === void 0 ? void 0 : user.last_name) || '',
       email: (user === null || user === void 0 ? void 0 : user.email) || '',
       division: (user === null || user === void 0 ? void 0 : user.division) || 'fullstack'
     }),
-    _useState232 = _slicedToArray(_useState231, 2),
-    form = _useState232[0],
-    setForm = _useState232[1];
-  var _useState233 = useState(false),
-    _useState234 = _slicedToArray(_useState233, 2),
-    saving = _useState234[0],
-    setSaving = _useState234[1];
+    _useState236 = _slicedToArray(_useState235, 2),
+    form = _useState236[0],
+    setForm = _useState236[1];
+  var _useState237 = useState(false),
+    _useState238 = _slicedToArray(_useState237, 2),
+    saving = _useState238[0],
+    setSaving = _useState238[1];
   var toast = useToast();
   var set = function set(k, v) {
     return setForm(function (prev) {
@@ -5183,37 +5327,37 @@ function SettingsPage() {
     });
   };
   var handleSave = /*#__PURE__*/function () {
-    var _ref49 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20(e) {
-      var data, _t17;
-      return _regenerator().w(function (_context20) {
-        while (1) switch (_context20.p = _context20.n) {
+    var _ref50 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21(e) {
+      var data, _t18;
+      return _regenerator().w(function (_context21) {
+        while (1) switch (_context21.p = _context21.n) {
           case 0:
             e.preventDefault();
             setSaving(true);
-            _context20.p = 1;
-            _context20.n = 2;
+            _context21.p = 1;
+            _context21.n = 2;
             return api.put('/auth/profile', form);
           case 2:
-            data = _context20.v;
+            data = _context21.v;
             updateUser(data.user || _objectSpread(_objectSpread({}, user), form));
             toast('Profile updated!', 'success');
-            _context20.n = 4;
+            _context21.n = 4;
             break;
           case 3:
-            _context20.p = 3;
-            _t17 = _context20.v;
-            toast(_t17.message, 'error');
+            _context21.p = 3;
+            _t18 = _context21.v;
+            toast(_t18.message, 'error');
           case 4:
-            _context20.p = 4;
+            _context21.p = 4;
             setSaving(false);
-            return _context20.f(4);
+            return _context21.f(4);
           case 5:
-            return _context20.a(2);
+            return _context21.a(2);
         }
-      }, _callee20, null, [[1, 3, 4, 5]]);
+      }, _callee21, null, [[1, 3, 4, 5]]);
     }));
     return function handleSave(_x0) {
-      return _ref49.apply(this, arguments);
+      return _ref50.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
@@ -5313,26 +5457,26 @@ function SettingsPage() {
 // Interactive Onboarding - Codey as Guide
 // ============================================================
 
-function OnboardingOverlay(_ref50) {
-  var onComplete = _ref50.onComplete;
+function OnboardingOverlay(_ref51) {
+  var onComplete = _ref51.onComplete;
   var _useAuth7 = useAuth(),
     user = _useAuth7.user;
-  var _useState235 = useState(0),
-    _useState236 = _slicedToArray(_useState235, 2),
-    step = _useState236[0],
-    setStep = _useState236[1];
-  var _useState237 = useState([]),
-    _useState238 = _slicedToArray(_useState237, 2),
-    chatMessages = _useState238[0],
-    setChatMessages = _useState238[1];
-  var _useState239 = useState(''),
+  var _useState239 = useState(0),
     _useState240 = _slicedToArray(_useState239, 2),
-    input = _useState240[0],
-    setInput = _useState240[1];
-  var _useState241 = useState(false),
+    step = _useState240[0],
+    setStep = _useState240[1];
+  var _useState241 = useState([]),
     _useState242 = _slicedToArray(_useState241, 2),
-    typing = _useState242[0],
-    setTyping = _useState242[1];
+    chatMessages = _useState242[0],
+    setChatMessages = _useState242[1];
+  var _useState243 = useState(''),
+    _useState244 = _slicedToArray(_useState243, 2),
+    input = _useState244[0],
+    setInput = _useState244[1];
+  var _useState245 = useState(false),
+    _useState246 = _slicedToArray(_useState245, 2),
+    typing = _useState246[0],
+    setTyping = _useState246[1];
   var messagesEndRef = useRef(null);
   var scrollToBottom = function scrollToBottom() {
     setTimeout(function () {
@@ -5521,26 +5665,26 @@ function OnboardingOverlay(_ref50) {
 // ============================================================
 
 function CodeyChat() {
-  var _useState243 = useState(false),
-    _useState244 = _slicedToArray(_useState243, 2),
-    open = _useState244[0],
-    setOpen = _useState244[1];
-  var _useState245 = useState([]),
-    _useState246 = _slicedToArray(_useState245, 2),
-    messages = _useState246[0],
-    setMessages = _useState246[1];
-  var _useState247 = useState(''),
+  var _useState247 = useState(false),
     _useState248 = _slicedToArray(_useState247, 2),
-    input = _useState248[0],
-    setInput = _useState248[1];
-  var _useState249 = useState(false),
+    open = _useState248[0],
+    setOpen = _useState248[1];
+  var _useState249 = useState([]),
     _useState250 = _slicedToArray(_useState249, 2),
-    loading = _useState250[0],
-    setLoading = _useState250[1];
-  var _useState251 = useState(null),
+    messages = _useState250[0],
+    setMessages = _useState250[1];
+  var _useState251 = useState(''),
     _useState252 = _slicedToArray(_useState251, 2),
-    conversationId = _useState252[0],
-    setConversationId = _useState252[1];
+    input = _useState252[0],
+    setInput = _useState252[1];
+  var _useState253 = useState(false),
+    _useState254 = _slicedToArray(_useState253, 2),
+    loading = _useState254[0],
+    setLoading = _useState254[1];
+  var _useState255 = useState(null),
+    _useState256 = _slicedToArray(_useState255, 2),
+    conversationId = _useState256[0],
+    setConversationId = _useState256[1];
   var messagesEndRef = useRef(null);
   var textareaRef = useRef(null);
   var location = useLocation();
@@ -5562,17 +5706,17 @@ function CodeyChat() {
     scrollToBottom();
   }, [messages, scrollToBottom]);
   var sendMessage = /*#__PURE__*/function () {
-    var _ref51 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21(text) {
-      var msg, data, _t18;
-      return _regenerator().w(function (_context21) {
-        while (1) switch (_context21.p = _context21.n) {
+    var _ref52 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22(text) {
+      var msg, data, _t19;
+      return _regenerator().w(function (_context22) {
+        while (1) switch (_context22.p = _context22.n) {
           case 0:
             msg = (text || input).trim();
             if (!(!msg || loading)) {
-              _context21.n = 1;
+              _context22.n = 1;
               break;
             }
-            return _context21.a(2);
+            return _context22.a(2);
           case 1:
             setInput('');
             setMessages(function (prev) {
@@ -5582,15 +5726,15 @@ function CodeyChat() {
               }]);
             });
             setLoading(true);
-            _context21.p = 2;
-            _context21.n = 3;
+            _context22.p = 2;
+            _context22.n = 3;
             return api.post('/codey/chat', {
               message: msg,
               conversation_id: conversationId,
               project_id: projectId
             });
           case 3:
-            data = _context21.v;
+            data = _context22.v;
             setConversationId(data.conversation_id);
             setMessages(function (prev) {
               return [].concat(_toConsumableArray(prev), [{
@@ -5598,11 +5742,11 @@ function CodeyChat() {
                 content: data.response
               }]);
             });
-            _context21.n = 5;
+            _context22.n = 5;
             break;
           case 4:
-            _context21.p = 4;
-            _t18 = _context21.v;
+            _context22.p = 4;
+            _t19 = _context22.v;
             setMessages(function (prev) {
               return [].concat(_toConsumableArray(prev), [{
                 role: 'assistant',
@@ -5610,16 +5754,16 @@ function CodeyChat() {
               }]);
             });
           case 5:
-            _context21.p = 5;
+            _context22.p = 5;
             setLoading(false);
-            return _context21.f(5);
+            return _context22.f(5);
           case 6:
-            return _context21.a(2);
+            return _context22.a(2);
         }
-      }, _callee21, null, [[2, 4, 5, 6]]);
+      }, _callee22, null, [[2, 4, 5, 6]]);
     }));
     return function sendMessage(_x1) {
-      return _ref51.apply(this, arguments);
+      return _ref52.apply(this, arguments);
     };
   }();
   var handleKeyDown = function handleKeyDown(e) {
