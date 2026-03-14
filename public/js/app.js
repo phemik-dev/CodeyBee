@@ -5150,56 +5150,107 @@ function GitTab(_ref48) {
     _useState226 = _slicedToArray(_useState225, 2),
     loading = _useState226[0],
     setLoading = _useState226[1];
-  var _useState227 = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : ''),
+  var _useState227 = useState(null),
     _useState228 = _slicedToArray(_useState227, 2),
-    repoName = _useState228[0],
-    setRepoName = _useState228[1];
-  var _useState229 = useState(true),
-    _useState230 = _slicedToArray(_useState229, 2),
-    includeSrs = _useState230[0],
-    setIncludeSrs = _useState230[1];
-  var _useState231 = useState(true),
-    _useState232 = _slicedToArray(_useState231, 2),
-    includeKnowledge = _useState232[0],
-    setIncludeKnowledge = _useState232[1];
-  var _useState233 = useState(false),
-    _useState234 = _slicedToArray(_useState233, 2),
-    generating = _useState234[0],
-    setGenerating = _useState234[1];
+    project = _useState228[0],
+    setProject = _useState228[1];
   var toast = useToast();
-  var load = function load() {
-    setLoading(true);
-    api.get('/git/project/' + projectId).then(function (d) {
-      return setRepos(d.repositories || d.repos || []);
-    })["catch"](function () {})["finally"](function () {
+
+  // GitHub connection state
+  var _useState229 = useState(false),
+    _useState230 = _slicedToArray(_useState229, 2),
+    showConnect = _useState230[0],
+    setShowConnect = _useState230[1];
+  var _useState231 = useState(''),
+    _useState232 = _slicedToArray(_useState231, 2),
+    repoUrl = _useState232[0],
+    setRepoUrl = _useState232[1];
+  var _useState233 = useState(''),
+    _useState234 = _slicedToArray(_useState233, 2),
+    ghToken = _useState234[0],
+    setGhToken = _useState234[1];
+  var _useState235 = useState(false),
+    _useState236 = _slicedToArray(_useState235, 2),
+    connecting = _useState236[0],
+    setConnecting = _useState236[1];
+  var _useState237 = useState(null),
+    _useState238 = _slicedToArray(_useState237, 2),
+    connected = _useState238[0],
+    setConnected = _useState238[1];
+
+  // Analysis state
+  var _useState239 = useState(false),
+    _useState240 = _slicedToArray(_useState239, 2),
+    analyzing = _useState240[0],
+    setAnalyzing = _useState240[1];
+  var _useState241 = useState(null),
+    _useState242 = _slicedToArray(_useState241, 2),
+    analysis = _useState242[0],
+    setAnalysis = _useState242[1];
+
+  // Auto-assess state
+  var _useState243 = useState(false),
+    _useState244 = _slicedToArray(_useState243, 2),
+    autoAssessing = _useState244[0],
+    setAutoAssessing = _useState244[1];
+
+  // Generate state
+  var _useState245 = useState(false),
+    _useState246 = _slicedToArray(_useState245, 2),
+    showGenerate = _useState246[0],
+    setShowGenerate = _useState246[1];
+  var _useState247 = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : ''),
+    _useState248 = _slicedToArray(_useState247, 2),
+    repoName = _useState248[0],
+    setRepoName = _useState248[1];
+  var _useState249 = useState(false),
+    _useState250 = _slicedToArray(_useState249, 2),
+    generating = _useState250[0],
+    setGenerating = _useState250[1];
+  useEffect(function () {
+    Promise.all([api.get('/git/project/' + projectId), api.get('/projects/' + projectId)]).then(function (_ref49) {
+      var _ref51;
+      var _ref50 = _slicedToArray(_ref49, 2),
+        gitData = _ref50[0],
+        projData = _ref50[1];
+      setRepos(gitData.repositories || gitData.repos || []);
+      setProject(projData.project || projData);
+      if ((_ref51 = projData.project || projData) !== null && _ref51 !== void 0 && _ref51.repository_url) {
+        setConnected({
+          url: (projData.project || projData).repository_url
+        });
+      }
+    })["catch"](function (e) {
+      return toast(e.message, 'error');
+    })["finally"](function () {
       return setLoading(false);
     });
-  };
-  useEffect(load, [projectId]);
-  var handleGenerate = /*#__PURE__*/function () {
-    var _ref49 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20() {
-      var _t17;
+  }, [projectId]);
+  var handleConnect = /*#__PURE__*/function () {
+    var _ref52 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20() {
+      var data, _t17;
       return _regenerator().w(function (_context20) {
         while (1) switch (_context20.p = _context20.n) {
           case 0:
-            if (repoName) {
+            if (!(!repoUrl || !ghToken)) {
               _context20.n = 1;
               break;
             }
-            return _context20.a(2, toast('Repository name is required', 'warning'));
+            return _context20.a(2, toast('Repository URL and GitHub token are required', 'warning'));
           case 1:
-            setGenerating(true);
+            setConnecting(true);
             _context20.p = 2;
             _context20.n = 3;
-            return api.post('/git/generate', {
+            return api.post('/github/connect', {
               project_id: projectId,
-              repo_name: repoName,
-              include_srs: includeSrs,
-              include_knowledge: includeKnowledge
+              repo_url: repoUrl,
+              github_token: ghToken
             });
           case 3:
-            toast('Repository generated!', 'success');
-            load();
+            data = _context20.v;
+            setConnected(data.repo);
+            setShowConnect(false);
+            toast('GitHub repository connected!', 'success');
             _context20.n = 5;
             break;
           case 4:
@@ -5208,81 +5259,442 @@ function GitTab(_ref48) {
             toast(_t17.message, 'error');
           case 5:
             _context20.p = 5;
-            setGenerating(false);
+            setConnecting(false);
             return _context20.f(5);
           case 6:
             return _context20.a(2);
         }
       }, _callee20, null, [[2, 4, 5, 6]]);
     }));
+    return function handleConnect() {
+      return _ref52.apply(this, arguments);
+    };
+  }();
+  var handleAnalyze = /*#__PURE__*/function () {
+    var _ref53 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21() {
+      var data, _t18;
+      return _regenerator().w(function (_context21) {
+        while (1) switch (_context21.p = _context21.n) {
+          case 0:
+            if (ghToken) {
+              _context21.n = 1;
+              break;
+            }
+            return _context21.a(2, toast('Enter your GitHub token to analyze', 'warning'));
+          case 1:
+            setAnalyzing(true);
+            setAnalysis(null);
+            _context21.p = 2;
+            _context21.n = 3;
+            return api.post('/github/analyze', {
+              project_id: projectId,
+              github_token: ghToken
+            });
+          case 3:
+            data = _context21.v;
+            setAnalysis(data.analysis);
+            toast('Repository analyzed!', 'success');
+            _context21.n = 5;
+            break;
+          case 4:
+            _context21.p = 4;
+            _t18 = _context21.v;
+            toast(_t18.message, 'error');
+          case 5:
+            _context21.p = 5;
+            setAnalyzing(false);
+            return _context21.f(5);
+          case 6:
+            return _context21.a(2);
+        }
+      }, _callee21, null, [[2, 4, 5, 6]]);
+    }));
+    return function handleAnalyze() {
+      return _ref53.apply(this, arguments);
+    };
+  }();
+  var handleAutoAssess = /*#__PURE__*/function () {
+    var _ref54 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22() {
+      var data, _t19;
+      return _regenerator().w(function (_context22) {
+        while (1) switch (_context22.p = _context22.n) {
+          case 0:
+            if (ghToken) {
+              _context22.n = 1;
+              break;
+            }
+            return _context22.a(2, toast('GitHub token required', 'warning'));
+          case 1:
+            setAutoAssessing(true);
+            _context22.p = 2;
+            _context22.n = 3;
+            return api.post('/github/auto-assess', {
+              project_id: projectId,
+              github_token: ghToken,
+              types: ['code_quality', 'security', 'architecture']
+            });
+          case 3:
+            data = _context22.v;
+            toast("Created ".concat(data.assessments.length, " auto-assessment(s)! Review them in the Assessments tab."), 'success');
+            _context22.n = 5;
+            break;
+          case 4:
+            _context22.p = 4;
+            _t19 = _context22.v;
+            toast(_t19.message, 'error');
+          case 5:
+            _context22.p = 5;
+            setAutoAssessing(false);
+            return _context22.f(5);
+          case 6:
+            return _context22.a(2);
+        }
+      }, _callee22, null, [[2, 4, 5, 6]]);
+    }));
+    return function handleAutoAssess() {
+      return _ref54.apply(this, arguments);
+    };
+  }();
+  var handleGenerate = /*#__PURE__*/function () {
+    var _ref55 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee23() {
+      var data, _t20;
+      return _regenerator().w(function (_context23) {
+        while (1) switch (_context23.p = _context23.n) {
+          case 0:
+            if (repoName) {
+              _context23.n = 1;
+              break;
+            }
+            return _context23.a(2, toast('Repository name required', 'warning'));
+          case 1:
+            setGenerating(true);
+            _context23.p = 2;
+            _context23.n = 3;
+            return api.post('/git/generate', {
+              project_id: projectId,
+              repo_name: repoName
+            });
+          case 3:
+            toast('Repository generated!', 'success');
+            setShowGenerate(false);
+            setRepoName('');
+            _context23.n = 4;
+            return api.get('/git/project/' + projectId);
+          case 4:
+            data = _context23.v;
+            setRepos(data.repositories || data.repos || []);
+            _context23.n = 6;
+            break;
+          case 5:
+            _context23.p = 5;
+            _t20 = _context23.v;
+            toast(_t20.message, 'error');
+          case 6:
+            _context23.p = 6;
+            setGenerating(false);
+            return _context23.f(6);
+          case 7:
+            return _context23.a(2);
+        }
+      }, _callee23, null, [[2, 5, 6, 7]]);
+    }));
     return function handleGenerate() {
-      return _ref49.apply(this, arguments);
+      return _ref55.apply(this, arguments);
     };
   }();
   var downloadRepo = function downloadRepo(repoId) {
     var token = api.getToken();
     window.open(API_BASE + '/git/' + repoId + '/download?token=' + token, '_blank');
   };
-  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
-    style: {
-      fontFamily: 'var(--font-heading)',
-      fontSize: 16,
-      marginBottom: 20
-    }
-  }, "Git Repository Generation"), /*#__PURE__*/React.createElement("div", {
+  if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "card mb-4"
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-header"
-  }, /*#__PURE__*/React.createElement("h3", null, "Generate Repository")), /*#__PURE__*/React.createElement("div", {
-    className: "card-body"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "form-group"
+    className: "flex-between"
+  }, /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontFamily: 'var(--font-heading)',
+      fontSize: 16
+    }
+  }, "GitHub Integration"), !connected && /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: function onClick() {
+      return setShowConnect(true);
+    }
+  }, "Connect Repository"))), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, connected ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex-between mb-3"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontWeight: 600,
+      fontSize: 14
+    }
+  }, connected.name || connected.url), connected.description && /*#__PURE__*/React.createElement("div", {
+    className: "text-sm text-muted",
+    style: {
+      marginTop: 4
+    }
+  }, connected.description), connected.language && /*#__PURE__*/React.createElement("span", {
+    className: "badge badge-info",
+    style: {
+      marginTop: 6
+    }
+  }, connected.language)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-sm",
+    onClick: function onClick() {
+      return setShowConnect(true);
+    }
+  }, "Change"))), /*#__PURE__*/React.createElement("div", {
+    className: "form-group",
+    style: {
+      maxWidth: 500
+    }
   }, /*#__PURE__*/React.createElement("label", {
-    className: "form-label"
-  }, "Repository Name ", /*#__PURE__*/React.createElement("span", {
-    className: "required"
-  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-label text-sm"
+  }, "GitHub Token ", /*#__PURE__*/React.createElement("span", {
+    className: "text-muted"
+  }, "(needed for analysis, not stored)")), /*#__PURE__*/React.createElement("input", {
     className: "form-input",
-    placeholder: "my-project-repo",
-    value: repoName,
+    type: "password",
+    placeholder: "ghp_...",
+    value: ghToken,
     onChange: function onChange(e) {
-      return setRepoName(e.target.value);
+      return setGhToken(e.target.value);
     }
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
-      gap: 20,
-      marginBottom: 20
+      gap: 8,
+      marginTop: 12
     }
-  }, /*#__PURE__*/React.createElement("label", {
-    className: "form-check"
-  }, /*#__PURE__*/React.createElement("input", {
-    type: "checkbox",
-    checked: includeSrs,
-    onChange: function onChange(e) {
-      return setIncludeSrs(e.target.checked);
-    }
-  }), " Include SRS documents"), /*#__PURE__*/React.createElement("label", {
-    className: "form-check"
-  }, /*#__PURE__*/React.createElement("input", {
-    type: "checkbox",
-    checked: includeKnowledge,
-    onChange: function onChange(e) {
-      return setIncludeKnowledge(e.target.checked);
-    }
-  }), " Include knowledge files")), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary",
-    onClick: handleGenerate,
-    disabled: generating
-  }, generating ? 'Generating...' : 'Generate Repository'))), /*#__PURE__*/React.createElement("div", {
+    onClick: handleAnalyze,
+    disabled: analyzing || !ghToken
+  }, analyzing ? 'Analyzing...' : 'Analyze Repository'), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary",
+    onClick: handleAutoAssess,
+    disabled: autoAssessing || !ghToken
+  }, autoAssessing ? 'Creating Assessments...' : 'Auto-Assess (Code Quality, Security, Architecture)')), analysis && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 20
+    }
+  }, /*#__PURE__*/React.createElement("h4", {
+    style: {
+      fontFamily: 'var(--font-heading)',
+      fontSize: 14,
+      marginBottom: 12
+    }
+  }, "Repository Analysis"), /*#__PURE__*/React.createElement("div", {
+    className: "health-cards",
+    style: {
+      marginBottom: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "health-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "health-metric"
+  }, analysis.repo.total_files), /*#__PURE__*/React.createElement("div", {
+    className: "health-label"
+  }, "Files")), /*#__PURE__*/React.createElement("div", {
+    className: "health-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "health-metric"
+  }, Object.keys(analysis.repo.languages || {}).length), /*#__PURE__*/React.createElement("div", {
+    className: "health-label"
+  }, "Languages")), /*#__PURE__*/React.createElement("div", {
+    className: "health-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "health-metric"
+  }, analysis.repo.open_issues), /*#__PURE__*/React.createElement("div", {
+    className: "health-label"
+  }, "Open Issues")), /*#__PURE__*/React.createElement("div", {
+    className: "health-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "health-metric",
+    style: {
+      color: analysis.repo.has_branch_protection ? 'var(--success)' : 'var(--danger)'
+    }
+  }, analysis.repo.has_branch_protection ? 'Yes' : 'No'), /*#__PURE__*/React.createElement("div", {
+    className: "health-label"
+  }, "Branch Protection"))), Object.entries(analysis.assessments).map(function (_ref56) {
+    var _ref57 = _slicedToArray(_ref56, 2),
+      type = _ref57[0],
+      criteria = _ref57[1];
+    var avg = criteria.reduce(function (s, c) {
+      return s + c.score;
+    }, 0) / criteria.length;
+    return /*#__PURE__*/React.createElement("div", {
+      key: type,
+      className: "card mb-3"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "card-body",
+      style: {
+        padding: '12px 16px'
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex-between mb-2"
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontWeight: 600,
+        fontSize: 13
+      }
+    }, ASSESSMENT_LABELS[type] || type), /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontWeight: 700,
+        fontSize: 14,
+        color: avg >= 70 ? 'var(--success)' : avg >= 40 ? 'var(--warning)' : 'var(--danger)'
+      }
+    }, Math.round(avg), "%")), criteria.map(function (c, i) {
+      return /*#__PURE__*/React.createElement("div", {
+        key: i,
+        style: {
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          marginBottom: 4,
+          fontSize: 12
+        }
+      }, /*#__PURE__*/React.createElement("span", {
+        style: {
+          minWidth: 140,
+          color: 'var(--text-secondary)'
+        }
+      }, c.name), /*#__PURE__*/React.createElement("div", {
+        style: {
+          flex: 1,
+          height: 6,
+          background: 'var(--light)',
+          borderRadius: 3,
+          overflow: 'hidden'
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        style: {
+          width: c.score + '%',
+          height: '100%',
+          borderRadius: 3,
+          background: c.score >= 70 ? 'var(--success)' : c.score >= 40 ? 'var(--warning)' : 'var(--danger)'
+        }
+      })), /*#__PURE__*/React.createElement("span", {
+        style: {
+          minWidth: 30,
+          textAlign: 'right',
+          fontWeight: 600,
+          color: c.auto ? c.score >= 70 ? 'var(--success)' : 'var(--danger)' : 'var(--text-muted)'
+        }
+      }, c.auto ? c.score + '%' : 'Manual'));
+    })));
+  }))) : /*#__PURE__*/React.createElement("div", {
+    className: "empty-state",
+    style: {
+      padding: '24px 0'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "empty-state-icon",
+    style: {
+      fontSize: 32
+    }
+  }, "\uD83D\uDD17"), /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontSize: 15
+    }
+  }, "No GitHub Repository Connected"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 13
+    }
+  }, "Connect a GitHub repository to auto-analyze code quality, security, and architecture."), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary",
+    onClick: function onClick() {
+      return setShowConnect(true);
+    }
+  }, "Connect Repository")))), showConnect && /*#__PURE__*/React.createElement(Modal, {
+    title: "Connect GitHub Repository",
+    onClose: function onClose() {
+      return setShowConnect(false);
+    },
+    footer: /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        gap: 8
+      }
+    }, /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-secondary",
+      onClick: function onClick() {
+        return setShowConnect(false);
+      }
+    }, "Cancel"), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary",
+      onClick: handleConnect,
+      disabled: connecting
+    }, connecting ? 'Connecting...' : 'Connect'))
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Repository URL ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "https://github.com/owner/repo",
+    value: repoUrl,
+    onChange: function onChange(e) {
+      return setRepoUrl(e.target.value);
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "form-hint"
+  }, "Enter the full URL or owner/repo format")), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "GitHub Personal Access Token ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    type: "password",
+    placeholder: "ghp_...",
+    value: ghToken,
+    onChange: function onChange(e) {
+      return setGhToken(e.target.value);
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "form-hint"
+  }, "Needs 'repo' scope. Token is used for this session only and not stored permanently."))), /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-header"
-  }, /*#__PURE__*/React.createElement("h3", null, "Generated Repositories")), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex-between"
+  }, /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontFamily: 'var(--font-heading)',
+      fontSize: 16
+    }
+  }, "Generated Repositories"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: function onClick() {
+      return setShowGenerate(true);
+    }
+  }, "+ Generate Scaffold"))), /*#__PURE__*/React.createElement("div", {
     className: "card-body"
-  }, loading ? /*#__PURE__*/React.createElement(Loading, null) : repos.length === 0 ? /*#__PURE__*/React.createElement("p", {
-    className: "text-muted text-sm"
-  }, "No repositories generated yet") : repos.map(function (r) {
+  }, repos.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+    icon: "\uD83D\uDD17",
+    title: "No generated repositories",
+    description: "Generate a project scaffold with SRS docs, CI/CD templates, and quality gates.",
+    action: /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary",
+      onClick: function onClick() {
+        return setShowGenerate(true);
+      }
+    }, "Generate Repository")
+  }) : repos.map(function (r) {
     return /*#__PURE__*/React.createElement("div", {
       key: r.id || r._id,
       className: "git-repo-card"
@@ -5296,7 +5708,42 @@ function GitTab(_ref48) {
         return downloadRepo(r.id || r._id);
       }
     }, "Download ZIP"));
-  }))));
+  }))), showGenerate && /*#__PURE__*/React.createElement(Modal, {
+    title: "Generate Project Repository",
+    onClose: function onClose() {
+      return setShowGenerate(false);
+    },
+    footer: /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        gap: 8
+      }
+    }, /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-secondary",
+      onClick: function onClick() {
+        return setShowGenerate(false);
+      }
+    }, "Cancel"), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary",
+      onClick: handleGenerate,
+      disabled: generating
+    }, generating ? 'Generating...' : 'Generate'))
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Repository Name ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "my-project",
+    value: repoName,
+    onChange: function onChange(e) {
+      return setRepoName(e.target.value);
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "form-hint"
+  }, "Alphanumeric with hyphens and underscores only"))));
 }
 
 // ============================================================
@@ -5307,19 +5754,19 @@ function SettingsPage() {
   var _useAuth6 = useAuth(),
     user = _useAuth6.user,
     updateUser = _useAuth6.updateUser;
-  var _useState235 = useState({
+  var _useState251 = useState({
       first_name: (user === null || user === void 0 ? void 0 : user.first_name) || '',
       last_name: (user === null || user === void 0 ? void 0 : user.last_name) || '',
       email: (user === null || user === void 0 ? void 0 : user.email) || '',
       division: (user === null || user === void 0 ? void 0 : user.division) || 'fullstack'
     }),
-    _useState236 = _slicedToArray(_useState235, 2),
-    form = _useState236[0],
-    setForm = _useState236[1];
-  var _useState237 = useState(false),
-    _useState238 = _slicedToArray(_useState237, 2),
-    saving = _useState238[0],
-    setSaving = _useState238[1];
+    _useState252 = _slicedToArray(_useState251, 2),
+    form = _useState252[0],
+    setForm = _useState252[1];
+  var _useState253 = useState(false),
+    _useState254 = _slicedToArray(_useState253, 2),
+    saving = _useState254[0],
+    setSaving = _useState254[1];
   var toast = useToast();
   var set = function set(k, v) {
     return setForm(function (prev) {
@@ -5327,37 +5774,37 @@ function SettingsPage() {
     });
   };
   var handleSave = /*#__PURE__*/function () {
-    var _ref50 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21(e) {
-      var data, _t18;
-      return _regenerator().w(function (_context21) {
-        while (1) switch (_context21.p = _context21.n) {
+    var _ref58 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee24(e) {
+      var data, _t21;
+      return _regenerator().w(function (_context24) {
+        while (1) switch (_context24.p = _context24.n) {
           case 0:
             e.preventDefault();
             setSaving(true);
-            _context21.p = 1;
-            _context21.n = 2;
+            _context24.p = 1;
+            _context24.n = 2;
             return api.put('/auth/profile', form);
           case 2:
-            data = _context21.v;
+            data = _context24.v;
             updateUser(data.user || _objectSpread(_objectSpread({}, user), form));
             toast('Profile updated!', 'success');
-            _context21.n = 4;
+            _context24.n = 4;
             break;
           case 3:
-            _context21.p = 3;
-            _t18 = _context21.v;
-            toast(_t18.message, 'error');
+            _context24.p = 3;
+            _t21 = _context24.v;
+            toast(_t21.message, 'error');
           case 4:
-            _context21.p = 4;
+            _context24.p = 4;
             setSaving(false);
-            return _context21.f(4);
+            return _context24.f(4);
           case 5:
-            return _context21.a(2);
+            return _context24.a(2);
         }
-      }, _callee21, null, [[1, 3, 4, 5]]);
+      }, _callee24, null, [[1, 3, 4, 5]]);
     }));
     return function handleSave(_x0) {
-      return _ref50.apply(this, arguments);
+      return _ref58.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
@@ -5457,26 +5904,26 @@ function SettingsPage() {
 // Interactive Onboarding - Codey as Guide
 // ============================================================
 
-function OnboardingOverlay(_ref51) {
-  var onComplete = _ref51.onComplete;
+function OnboardingOverlay(_ref59) {
+  var onComplete = _ref59.onComplete;
   var _useAuth7 = useAuth(),
     user = _useAuth7.user;
-  var _useState239 = useState(0),
-    _useState240 = _slicedToArray(_useState239, 2),
-    step = _useState240[0],
-    setStep = _useState240[1];
-  var _useState241 = useState([]),
-    _useState242 = _slicedToArray(_useState241, 2),
-    chatMessages = _useState242[0],
-    setChatMessages = _useState242[1];
-  var _useState243 = useState(''),
-    _useState244 = _slicedToArray(_useState243, 2),
-    input = _useState244[0],
-    setInput = _useState244[1];
-  var _useState245 = useState(false),
-    _useState246 = _slicedToArray(_useState245, 2),
-    typing = _useState246[0],
-    setTyping = _useState246[1];
+  var _useState255 = useState(0),
+    _useState256 = _slicedToArray(_useState255, 2),
+    step = _useState256[0],
+    setStep = _useState256[1];
+  var _useState257 = useState([]),
+    _useState258 = _slicedToArray(_useState257, 2),
+    chatMessages = _useState258[0],
+    setChatMessages = _useState258[1];
+  var _useState259 = useState(''),
+    _useState260 = _slicedToArray(_useState259, 2),
+    input = _useState260[0],
+    setInput = _useState260[1];
+  var _useState261 = useState(false),
+    _useState262 = _slicedToArray(_useState261, 2),
+    typing = _useState262[0],
+    setTyping = _useState262[1];
   var messagesEndRef = useRef(null);
   var scrollToBottom = function scrollToBottom() {
     setTimeout(function () {
@@ -5665,26 +6112,26 @@ function OnboardingOverlay(_ref51) {
 // ============================================================
 
 function CodeyChat() {
-  var _useState247 = useState(false),
-    _useState248 = _slicedToArray(_useState247, 2),
-    open = _useState248[0],
-    setOpen = _useState248[1];
-  var _useState249 = useState([]),
-    _useState250 = _slicedToArray(_useState249, 2),
-    messages = _useState250[0],
-    setMessages = _useState250[1];
-  var _useState251 = useState(''),
-    _useState252 = _slicedToArray(_useState251, 2),
-    input = _useState252[0],
-    setInput = _useState252[1];
-  var _useState253 = useState(false),
-    _useState254 = _slicedToArray(_useState253, 2),
-    loading = _useState254[0],
-    setLoading = _useState254[1];
-  var _useState255 = useState(null),
-    _useState256 = _slicedToArray(_useState255, 2),
-    conversationId = _useState256[0],
-    setConversationId = _useState256[1];
+  var _useState263 = useState(false),
+    _useState264 = _slicedToArray(_useState263, 2),
+    open = _useState264[0],
+    setOpen = _useState264[1];
+  var _useState265 = useState([]),
+    _useState266 = _slicedToArray(_useState265, 2),
+    messages = _useState266[0],
+    setMessages = _useState266[1];
+  var _useState267 = useState(''),
+    _useState268 = _slicedToArray(_useState267, 2),
+    input = _useState268[0],
+    setInput = _useState268[1];
+  var _useState269 = useState(false),
+    _useState270 = _slicedToArray(_useState269, 2),
+    loading = _useState270[0],
+    setLoading = _useState270[1];
+  var _useState271 = useState(null),
+    _useState272 = _slicedToArray(_useState271, 2),
+    conversationId = _useState272[0],
+    setConversationId = _useState272[1];
   var messagesEndRef = useRef(null);
   var textareaRef = useRef(null);
   var location = useLocation();
@@ -5706,17 +6153,17 @@ function CodeyChat() {
     scrollToBottom();
   }, [messages, scrollToBottom]);
   var sendMessage = /*#__PURE__*/function () {
-    var _ref52 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22(text) {
-      var msg, data, _t19;
-      return _regenerator().w(function (_context22) {
-        while (1) switch (_context22.p = _context22.n) {
+    var _ref60 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee25(text) {
+      var msg, data, _t22;
+      return _regenerator().w(function (_context25) {
+        while (1) switch (_context25.p = _context25.n) {
           case 0:
             msg = (text || input).trim();
             if (!(!msg || loading)) {
-              _context22.n = 1;
+              _context25.n = 1;
               break;
             }
-            return _context22.a(2);
+            return _context25.a(2);
           case 1:
             setInput('');
             setMessages(function (prev) {
@@ -5726,15 +6173,15 @@ function CodeyChat() {
               }]);
             });
             setLoading(true);
-            _context22.p = 2;
-            _context22.n = 3;
+            _context25.p = 2;
+            _context25.n = 3;
             return api.post('/codey/chat', {
               message: msg,
               conversation_id: conversationId,
               project_id: projectId
             });
           case 3:
-            data = _context22.v;
+            data = _context25.v;
             setConversationId(data.conversation_id);
             setMessages(function (prev) {
               return [].concat(_toConsumableArray(prev), [{
@@ -5742,11 +6189,11 @@ function CodeyChat() {
                 content: data.response
               }]);
             });
-            _context22.n = 5;
+            _context25.n = 5;
             break;
           case 4:
-            _context22.p = 4;
-            _t19 = _context22.v;
+            _context25.p = 4;
+            _t22 = _context25.v;
             setMessages(function (prev) {
               return [].concat(_toConsumableArray(prev), [{
                 role: 'assistant',
@@ -5754,16 +6201,16 @@ function CodeyChat() {
               }]);
             });
           case 5:
-            _context22.p = 5;
+            _context25.p = 5;
             setLoading(false);
-            return _context22.f(5);
+            return _context25.f(5);
           case 6:
-            return _context22.a(2);
+            return _context25.a(2);
         }
-      }, _callee22, null, [[2, 4, 5, 6]]);
+      }, _callee25, null, [[2, 4, 5, 6]]);
     }));
     return function sendMessage(_x1) {
-      return _ref52.apply(this, arguments);
+      return _ref60.apply(this, arguments);
     };
   }();
   var handleKeyDown = function handleKeyDown(e) {

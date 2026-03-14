@@ -2426,26 +2426,98 @@ function CoachingDetail({ sessionId, onBack }) {
 function GitTab({ projectId, projectName }) {
   const [repos, setRepos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [repoName, setRepoName] = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : '');
-  const [includeSrs, setIncludeSrs] = useState(true);
-  const [includeKnowledge, setIncludeKnowledge] = useState(true);
-  const [generating, setGenerating] = useState(false);
+  const [project, setProject] = useState(null);
   const toast = useToast();
 
-  const load = () => {
-    setLoading(true);
-    api.get('/git/project/' + projectId).then(d => setRepos(d.repositories || d.repos || [])).catch(() => {}).finally(() => setLoading(false));
+  // GitHub connection state
+  const [showConnect, setShowConnect] = useState(false);
+  const [repoUrl, setRepoUrl] = useState('');
+  const [ghToken, setGhToken] = useState('');
+  const [connecting, setConnecting] = useState(false);
+  const [connected, setConnected] = useState(null);
+
+  // Analysis state
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysis, setAnalysis] = useState(null);
+
+  // Auto-assess state
+  const [autoAssessing, setAutoAssessing] = useState(false);
+
+  // Generate state
+  const [showGenerate, setShowGenerate] = useState(false);
+  const [repoName, setRepoName] = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : '');
+  const [generating, setGenerating] = useState(false);
+
+  useEffect(() => {
+    Promise.all([
+      api.get('/git/project/' + projectId),
+      api.get('/projects/' + projectId),
+    ]).then(([gitData, projData]) => {
+      setRepos(gitData.repositories || gitData.repos || []);
+      setProject(projData.project || projData);
+      if ((projData.project || projData)?.repository_url) {
+        setConnected({ url: (projData.project || projData).repository_url });
+      }
+    }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  }, [projectId]);
+
+  const handleConnect = async () => {
+    if (!repoUrl || !ghToken) return toast('Repository URL and GitHub token are required', 'warning');
+    setConnecting(true);
+    try {
+      const data = await api.post('/github/connect', { project_id: projectId, repo_url: repoUrl, github_token: ghToken });
+      setConnected(data.repo);
+      setShowConnect(false);
+      toast('GitHub repository connected!', 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setConnecting(false);
+    }
   };
 
-  useEffect(load, [projectId]);
+  const handleAnalyze = async () => {
+    if (!ghToken) return toast('Enter your GitHub token to analyze', 'warning');
+    setAnalyzing(true);
+    setAnalysis(null);
+    try {
+      const data = await api.post('/github/analyze', { project_id: projectId, github_token: ghToken });
+      setAnalysis(data.analysis);
+      toast('Repository analyzed!', 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const handleAutoAssess = async () => {
+    if (!ghToken) return toast('GitHub token required', 'warning');
+    setAutoAssessing(true);
+    try {
+      const data = await api.post('/github/auto-assess', {
+        project_id: projectId,
+        github_token: ghToken,
+        types: ['code_quality', 'security', 'architecture'],
+      });
+      toast(`Created ${data.assessments.length} auto-assessment(s)! Review them in the Assessments tab.`, 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setAutoAssessing(false);
+    }
+  };
 
   const handleGenerate = async () => {
-    if (!repoName) return toast('Repository name is required', 'warning');
+    if (!repoName) return toast('Repository name required', 'warning');
     setGenerating(true);
     try {
-      await api.post('/git/generate', { project_id: projectId, repo_name: repoName, include_srs: includeSrs, include_knowledge: includeKnowledge });
+      await api.post('/git/generate', { project_id: projectId, repo_name: repoName });
       toast('Repository generated!', 'success');
-      load();
+      setShowGenerate(false);
+      setRepoName('');
+      const data = await api.get('/git/project/' + projectId);
+      setRepos(data.repositories || data.repos || []);
     } catch (err) {
       toast(err.message, 'error');
     } finally {
@@ -2458,27 +2530,141 @@ function GitTab({ projectId, projectName }) {
     window.open(API_BASE + '/git/' + repoId + '/download?token=' + token, '_blank');
   };
 
+  if (loading) return <Loading />;
+
   return (
     <div>
-      <h3 style={{fontFamily:'var(--font-heading)',fontSize:16,marginBottom:20}}>Git Repository Generation</h3>
-
+      {/* GitHub Connection Section */}
       <div className="card mb-4">
-        <div className="card-header"><h3>Generate Repository</h3></div>
-        <div className="card-body">
-          <div className="form-group"><label className="form-label">Repository Name <span className="required">*</span></label><input className="form-input" placeholder="my-project-repo" value={repoName} onChange={e => setRepoName(e.target.value)} /></div>
-          <div style={{display:'flex',gap:20,marginBottom:20}}>
-            <label className="form-check"><input type="checkbox" checked={includeSrs} onChange={e => setIncludeSrs(e.target.checked)} /> Include SRS documents</label>
-            <label className="form-check"><input type="checkbox" checked={includeKnowledge} onChange={e => setIncludeKnowledge(e.target.checked)} /> Include knowledge files</label>
+        <div className="card-header">
+          <div className="flex-between">
+            <h3 style={{fontFamily:'var(--font-heading)',fontSize:16}}>GitHub Integration</h3>
+            {!connected && <button className="btn btn-primary btn-sm" onClick={() => setShowConnect(true)}>Connect Repository</button>}
           </div>
-          <button className="btn btn-primary" onClick={handleGenerate} disabled={generating}>{generating ? 'Generating...' : 'Generate Repository'}</button>
+        </div>
+        <div className="card-body">
+          {connected ? (
+            <div>
+              <div className="flex-between mb-3">
+                <div>
+                  <div style={{fontWeight:600,fontSize:14}}>{connected.name || connected.url}</div>
+                  {connected.description && <div className="text-sm text-muted" style={{marginTop:4}}>{connected.description}</div>}
+                  {connected.language && <span className="badge badge-info" style={{marginTop:6}}>{connected.language}</span>}
+                </div>
+                <div style={{display:'flex',gap:8}}>
+                  <button className="btn btn-secondary btn-sm" onClick={() => setShowConnect(true)}>Change</button>
+                </div>
+              </div>
+
+              {/* Token input for analysis (not stored server-side for security) */}
+              <div className="form-group" style={{maxWidth:500}}>
+                <label className="form-label text-sm">GitHub Token <span className="text-muted">(needed for analysis, not stored)</span></label>
+                <input className="form-input" type="password" placeholder="ghp_..." value={ghToken} onChange={e => setGhToken(e.target.value)} />
+              </div>
+
+              <div style={{display:'flex',gap:8,marginTop:12}}>
+                <button className="btn btn-primary" onClick={handleAnalyze} disabled={analyzing || !ghToken}>
+                  {analyzing ? 'Analyzing...' : 'Analyze Repository'}
+                </button>
+                <button className="btn btn-secondary" onClick={handleAutoAssess} disabled={autoAssessing || !ghToken}>
+                  {autoAssessing ? 'Creating Assessments...' : 'Auto-Assess (Code Quality, Security, Architecture)'}
+                </button>
+              </div>
+
+              {/* Analysis Results */}
+              {analysis && (
+                <div style={{marginTop:20}}>
+                  <h4 style={{fontFamily:'var(--font-heading)',fontSize:14,marginBottom:12}}>Repository Analysis</h4>
+                  <div className="health-cards" style={{marginBottom:16}}>
+                    <div className="health-card">
+                      <div className="health-metric">{analysis.repo.total_files}</div>
+                      <div className="health-label">Files</div>
+                    </div>
+                    <div className="health-card">
+                      <div className="health-metric">{Object.keys(analysis.repo.languages || {}).length}</div>
+                      <div className="health-label">Languages</div>
+                    </div>
+                    <div className="health-card">
+                      <div className="health-metric">{analysis.repo.open_issues}</div>
+                      <div className="health-label">Open Issues</div>
+                    </div>
+                    <div className="health-card">
+                      <div className="health-metric" style={{color: analysis.repo.has_branch_protection ? 'var(--success)' : 'var(--danger)'}}>
+                        {analysis.repo.has_branch_protection ? 'Yes' : 'No'}
+                      </div>
+                      <div className="health-label">Branch Protection</div>
+                    </div>
+                  </div>
+
+                  {/* Assessment previews */}
+                  {Object.entries(analysis.assessments).map(([type, criteria]) => {
+                    const avg = criteria.reduce((s, c) => s + c.score, 0) / criteria.length;
+                    return (
+                      <div key={type} className="card mb-3">
+                        <div className="card-body" style={{padding:'12px 16px'}}>
+                          <div className="flex-between mb-2">
+                            <span style={{fontWeight:600,fontSize:13}}>{ASSESSMENT_LABELS[type] || type}</span>
+                            <span style={{fontWeight:700,fontSize:14,color: avg >= 70 ? 'var(--success)' : avg >= 40 ? 'var(--warning)' : 'var(--danger)'}}>{Math.round(avg)}%</span>
+                          </div>
+                          {criteria.map((c, i) => (
+                            <div key={i} style={{display:'flex',alignItems:'center',gap:8,marginBottom:4,fontSize:12}}>
+                              <span style={{minWidth:140,color:'var(--text-secondary)'}}>{c.name}</span>
+                              <div style={{flex:1,height:6,background:'var(--light)',borderRadius:3,overflow:'hidden'}}>
+                                <div style={{width:c.score+'%',height:'100%',borderRadius:3,background:c.score >= 70 ? 'var(--success)' : c.score >= 40 ? 'var(--warning)' : 'var(--danger)'}}></div>
+                              </div>
+                              <span style={{minWidth:30,textAlign:'right',fontWeight:600,color:c.auto ? (c.score >= 70 ? 'var(--success)' : 'var(--danger)') : 'var(--text-muted)'}}>{c.auto ? c.score+'%' : 'Manual'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="empty-state" style={{padding:'24px 0'}}>
+              <span className="empty-state-icon" style={{fontSize:32}}>&#128279;</span>
+              <h3 style={{fontSize:15}}>No GitHub Repository Connected</h3>
+              <p style={{fontSize:13}}>Connect a GitHub repository to auto-analyze code quality, security, and architecture.</p>
+              <button className="btn btn-primary" onClick={() => setShowConnect(true)}>Connect Repository</button>
+            </div>
+          )}
         </div>
       </div>
 
+      {/* Connect Modal */}
+      {showConnect && (
+        <Modal title="Connect GitHub Repository" onClose={() => setShowConnect(false)} footer={
+          <div style={{display:'flex',gap:8}}>
+            <button className="btn btn-secondary" onClick={() => setShowConnect(false)}>Cancel</button>
+            <button className="btn btn-primary" onClick={handleConnect} disabled={connecting}>{connecting ? 'Connecting...' : 'Connect'}</button>
+          </div>
+        }>
+          <div className="form-group">
+            <label className="form-label">Repository URL <span className="required">*</span></label>
+            <input className="form-input" placeholder="https://github.com/owner/repo" value={repoUrl} onChange={e => setRepoUrl(e.target.value)} />
+            <div className="form-hint">Enter the full URL or owner/repo format</div>
+          </div>
+          <div className="form-group">
+            <label className="form-label">GitHub Personal Access Token <span className="required">*</span></label>
+            <input className="form-input" type="password" placeholder="ghp_..." value={ghToken} onChange={e => setGhToken(e.target.value)} />
+            <div className="form-hint">Needs 'repo' scope. Token is used for this session only and not stored permanently.</div>
+          </div>
+        </Modal>
+      )}
+
+      {/* Repository Generation Section */}
       <div className="card">
-        <div className="card-header"><h3>Generated Repositories</h3></div>
+        <div className="card-header">
+          <div className="flex-between">
+            <h3 style={{fontFamily:'var(--font-heading)',fontSize:16}}>Generated Repositories</h3>
+            <button className="btn btn-primary btn-sm" onClick={() => setShowGenerate(true)}>+ Generate Scaffold</button>
+          </div>
+        </div>
         <div className="card-body">
-          {loading ? <Loading /> : repos.length === 0 ? (
-            <p className="text-muted text-sm">No repositories generated yet</p>
+          {repos.length === 0 ? (
+            <EmptyState icon={'\uD83D\uDD17'} title="No generated repositories" description="Generate a project scaffold with SRS docs, CI/CD templates, and quality gates." action={<button className="btn btn-primary" onClick={() => setShowGenerate(true)}>Generate Repository</button>} />
           ) : (
             repos.map(r => (
               <div key={r.id || r._id} className="git-repo-card">
@@ -2492,6 +2678,22 @@ function GitTab({ projectId, projectName }) {
           )}
         </div>
       </div>
+
+      {/* Generate Modal */}
+      {showGenerate && (
+        <Modal title="Generate Project Repository" onClose={() => setShowGenerate(false)} footer={
+          <div style={{display:'flex',gap:8}}>
+            <button className="btn btn-secondary" onClick={() => setShowGenerate(false)}>Cancel</button>
+            <button className="btn btn-primary" onClick={handleGenerate} disabled={generating}>{generating ? 'Generating...' : 'Generate'}</button>
+          </div>
+        }>
+          <div className="form-group">
+            <label className="form-label">Repository Name <span className="required">*</span></label>
+            <input className="form-input" placeholder="my-project" value={repoName} onChange={e => setRepoName(e.target.value)} />
+            <div className="form-hint">Alphanumeric with hyphens and underscores only</div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

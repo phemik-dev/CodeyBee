@@ -873,4 +873,5 @@ router.get('/:id/report', authenticate, [param('id').isUUID()], validate, async 
   }
 });
 
+router.ASSESSMENT_TEMPLATES = ASSESSMENT_TEMPLATES;
 module.exports = router;

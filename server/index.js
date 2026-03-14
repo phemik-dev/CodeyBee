@@ -21,6 +21,7 @@ const coachingRoutes = require('./routes/coaching');
 const gitRoutes = require('./routes/git');
 const userRoutes = require('./routes/users');
 const codeyRoutes = require('./routes/codey');
+const githubRoutes = require('./routes/github');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -69,6 +70,7 @@ app.use('/api/coaching', coachingRoutes);
 app.use('/api/git', gitRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/codey', codeyRoutes);
+app.use('/api/github', githubRoutes);
 
 // Health check
 app.get('/api/health', async (req, res) => {
