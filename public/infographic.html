@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building Enterprise-Grade Products with AI | CodeyBee Infographic</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Rubik:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --gold: #f5b301;
+  --gold-light: #fdd835;
+  --gold-dark: #c99200;
+  --dark: #222429;
+  --dark-lighter: #2e3038;
+  --dark-card: #1a1b20;
+  --light: #F4F5F8;
+  --light-dim: #e8e9ed;
+  --red: #e74c3c;
+  --red-light: #fdedec;
+  --orange: #f39c12;
+  --orange-light: #fef5e7;
+  --green: #27ae60;
+  --blue: #3498db;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Rubik', sans-serif;
+  background: var(--light);
+  color: var(--dark);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 { font-family: 'Oswald', sans-serif; }
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ===================== SECTION 1: HERO ===================== */
+.hero {
+  background: linear-gradient(135deg, var(--dark) 0%, #1a1b20 50%, #15161a 100%);
+  padding: 80px 24px 72px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -60%;
+  left: -20%;
+  width: 140%;
+  height: 200%;
+  background: radial-gradient(ellipse at center, rgba(245,179,1,0.07) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.hero-badge {
+  display: inline-block;
+  background: rgba(245,179,1,0.12);
+  border: 1px solid rgba(245,179,1,0.3);
+  color: var(--gold);
+  font-family: 'Rubik', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 6px 20px;
+  border-radius: 20px;
+  margin-bottom: 28px;
+}
+
+.hero h1 {
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  line-height: 1.15;
+  max-width: 800px;
+  margin: 0 auto 20px;
+}
+
+.hero h1 span { color: var(--gold); }
+
+.hero-subtitle {
+  font-family: 'Rubik', sans-serif;
+  font-size: clamp(1rem, 2.2vw, 1.35rem);
+  color: rgba(255,255,255,0.6);
+  font-weight: 300;
+  margin-bottom: 32px;
+  letter-spacing: 0.5px;
+}
+
+.hero-byline {
+  font-family: 'Rubik', sans-serif;
+  font-size: 14px;
+  color: rgba(255,255,255,0.35);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.hero-byline strong { color: var(--gold); font-weight: 600; }
+
+/* ===================== SECTION 2: COMPARISON ===================== */
+.comparison {
+  padding: 72px 24px;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.section-header h2 {
+  font-size: clamp(1.5rem, 3.5vw, 2.2rem);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  position: relative;
+  display: inline-block;
+  padding-bottom: 14px;
+}
+
+.section-header h2::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 3px;
+  background: var(--gold);
+  border-radius: 2px;
+}
+
+.comparison-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15), 0 4px 16px rgba(0,0,0,0.1);
+}
+
+.comparison-col {
+  padding: 40px 32px;
+}
+
+.comparison-col--traditional {
+  background: linear-gradient(180deg, var(--dark) 0%, #1a1b20 100%);
+  color: rgba(255,255,255,0.85);
+}
+
+.comparison-col--ai {
+  background: linear-gradient(180deg, #fffdf5 0%, #fff9e6 100%);
+  border-left: 3px solid var(--gold);
+}
+
+.col-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.comparison-col--ai .col-header {
+  border-bottom: 1px solid rgba(245,179,1,0.2);
+}
+
+.col-icon {
+  font-size: 28px;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.comparison-col--traditional .col-icon {
+  background: rgba(255,255,255,0.06);
+}
+
+.comparison-col--ai .col-icon {
+  background: rgba(245,179,1,0.12);
+}
+
+.col-header h3 {
+  font-size: 1.3rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.comparison-col--ai .col-header h3 { color: var(--dark); }
+
+.step-item {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 24px;
+  align-items: flex-start;
+}
+
+.step-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Oswald', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.comparison-col--traditional .step-num {
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.5);
+}
+
+.comparison-col--ai .step-num {
+  background: var(--gold);
+  color: var(--dark);
+}
+
+.step-content h4 {
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.comparison-col--traditional .step-content h4 { color: rgba(255,255,255,0.6); }
+.comparison-col--ai .step-content h4 { color: var(--gold-dark); }
+
+.step-content p {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  font-weight: 300;
+}
+
+.comparison-col--traditional .step-content p { color: rgba(255,255,255,0.55); }
+.comparison-col--ai .step-content p { color: #555; }
+
+/* ===================== SECTION 3: PITFALLS ===================== */
+.pitfalls {
+  background: linear-gradient(180deg, #fff5f5 0%, #fff8f2 50%, var(--light) 100%);
+  padding: 72px 24px;
+}
+
+.pitfalls .section-header h2 { color: var(--red); }
+.pitfalls .section-header h2::after { background: var(--red); }
+
+.pitfall-subtitle {
+  text-align: center;
+  color: #777;
+  font-size: 1rem;
+  margin-top: -36px;
+  margin-bottom: 44px;
+  font-weight: 300;
+}
+
+.pitfall-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.pitfall-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 28px 24px;
+  border: 1px solid rgba(231,76,60,0.12);
+  border-left: 4px solid;
+  box-shadow: 0 4px 16px rgba(231,76,60,0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+}
+
+.pitfall-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 28px rgba(231,76,60,0.1);
+}
+
+.pitfall-card:nth-child(1) { border-left-color: #e74c3c; }
+.pitfall-card:nth-child(2) { border-left-color: #e67e22; }
+.pitfall-card:nth-child(3) { border-left-color: #d35400; }
+.pitfall-card:nth-child(4) { border-left-color: #c0392b; }
+.pitfall-card:nth-child(5) { border-left-color: #e74c3c; }
+.pitfall-card:nth-child(6) { border-left-color: #e67e22; }
+
+.pitfall-icon {
+  font-size: 32px;
+  margin-bottom: 14px;
+  display: block;
+}
+
+.pitfall-card h4 {
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--dark);
+  margin-bottom: 10px;
+}
+
+.pitfall-card p {
+  font-size: 0.85rem;
+  color: #666;
+  line-height: 1.6;
+  font-weight: 300;
+}
+
+.pitfall-cost {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--red);
+  background: rgba(231,76,60,0.07);
+  padding: 3px 10px;
+  border-radius: 4px;
+}
+
+/* ===================== SECTION 4: BLUEPRINT ===================== */
+.blueprint {
+  padding: 80px 24px;
+  background: linear-gradient(180deg, var(--light) 0%, #fff 100%);
+}
+
+.blueprint .section-header h2 { color: var(--dark); }
+
+.blueprint-subtitle {
+  text-align: center;
+  color: #777;
+  font-size: 1rem;
+  margin-top: -36px;
+  margin-bottom: 56px;
+  font-weight: 300;
+}
+
+.roadmap {
+  max-width: 900px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.roadmap::before {
+  content: '';
+  position: absolute;
+  left: 32px;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--gold), var(--gold-dark));
+  border-radius: 2px;
+}
+
+.roadmap-step {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 8px;
+  padding: 20px 0;
+  position: relative;
+  align-items: flex-start;
+}
+
+.roadmap-circle {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Oswald', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--dark);
+  flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(245,179,1,0.3);
+  position: relative;
+  z-index: 2;
+}
+
+.roadmap-content {
+  background: #fff;
+  border-radius: 14px;
+  padding: 24px 28px;
+  flex: 1;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+  border: 1px solid rgba(0,0,0,0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.roadmap-content:hover {
+  transform: translateX(4px);
+  box-shadow: 0 6px 28px rgba(0,0,0,0.08);
+}
+
+.roadmap-content h4 {
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--dark);
+  margin-bottom: 6px;
+}
+
+.roadmap-content p {
+  font-size: 0.88rem;
+  color: #666;
+  line-height: 1.6;
+  font-weight: 300;
+}
+
+/* ===================== SECTION 5: STATS ===================== */
+.stats {
+  background: linear-gradient(135deg, var(--dark) 0%, #1a1b20 100%);
+  padding: 56px 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stats::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.stats::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.stats-grid {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.stat-item {
+  text-align: center;
+  padding: 20px 24px;
+  flex: 1;
+  min-width: 180px;
+  max-width: 220px;
+  position: relative;
+}
+
+.stat-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 20%;
+  height: 60%;
+  width: 1px;
+  background: rgba(255,255,255,0.08);
+}
+
+.stat-value {
+  font-family: 'Oswald', sans-serif;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+
+.stat-label {
+  font-size: 0.78rem;
+  color: rgba(255,255,255,0.45);
+  line-height: 1.45;
+  font-weight: 300;
+  letter-spacing: 0.3px;
+}
+
+/* ===================== SECTION 6: FOOTER ===================== */
+.footer {
+  background: var(--dark);
+  padding: 36px 24px;
+  text-align: center;
+  border-top: 1px solid rgba(255,255,255,0.04);
+}
+
+.footer p {
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.3);
+  font-weight: 300;
+}
+
+.footer a {
+  color: var(--gold);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.footer a:hover { text-decoration: underline; }
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width: 900px) {
+  .comparison-grid {
+    grid-template-columns: 1fr;
+  }
+  .comparison-col--ai {
+    border-left: none;
+    border-top: 3px solid var(--gold);
+  }
+  .pitfall-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero { padding: 56px 20px 48px; }
+  .comparison { padding: 48px 16px; }
+  .pitfalls { padding: 48px 16px; }
+  .blueprint { padding: 56px 16px; }
+  .comparison-col { padding: 28px 20px; }
+  .pitfall-grid { grid-template-columns: 1fr; }
+  .stat-item::after { display: none; }
+  .stats-grid { gap: 8px; }
+  .stat-item { min-width: 140px; padding: 16px 12px; }
+  .roadmap::before { left: 24px; }
+  .roadmap-circle { width: 48px; height: 48px; font-size: 17px; }
+  .roadmap-content { padding: 18px 20px; }
+}
+
+/* ===================== PRINT ===================== */
+@media print {
+  body { background: #fff; }
+  .hero { padding: 40px 20px 32px; background: var(--dark) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .comparison, .pitfalls, .blueprint { padding: 32px 20px; }
+  .comparison-grid { box-shadow: none; border: 1px solid #ddd; }
+  .comparison-col--traditional { background: var(--dark) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pitfall-card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
+  .pitfall-card:hover, .roadmap-content:hover { transform: none; box-shadow: none; }
+  .roadmap-step { break-inside: avoid; }
+  .roadmap-content { box-shadow: none; border: 1px solid #eee; }
+  .stats { background: var(--dark) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .stat-item::after { display: none; }
+  .section-header { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+
+<!-- SECTION 1: HERO -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-badge">Infographic</div>
+    <h1>Building Enterprise-Grade Products <span>with AI</span></h1>
+    <p class="hero-subtitle">Traditional Approach vs AI-Powered Approach</p>
+    <p class="hero-byline">By <strong>CodeyBee</strong> | AI BizHive</p>
+  </div>
+</section>
+
+<!-- SECTION 2: COMPARISON -->
+<section class="comparison">
+  <div class="container">
+    <div class="section-header">
+      <h2>The Two Paths</h2>
+    </div>
+    <div class="comparison-grid">
+
+      <!-- Traditional Column -->
+      <div class="comparison-col comparison-col--traditional">
+        <div class="col-header">
+          <div class="col-icon">&#9881;</div>
+          <h3>Traditional Approach</h3>
+        </div>
+
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h4>Requirements</h4>
+            <p>Weeks of meetings, Word docs, email chains. Requirements often stale before dev starts.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h4>Architecture</h4>
+            <p>One architect decides. Knowledge lives in their head. Reviewed once.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h4>Development</h4>
+            <p>Write everything from scratch. Copy-paste from Stack Overflow. Inconsistent patterns.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h4>Testing</h4>
+            <p>Written after code (if at all). Manual QA bottleneck. "Works on my machine."</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <h4>Security</h4>
+            <p>Bolted on at the end. Pen test before launch. Fix critical vulns under deadline pressure.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">6</div>
+          <div class="step-content">
+            <h4>Deployment</h4>
+            <p>Manual runbooks. "Don't deploy on Fridays." Rollback = panic.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">7</div>
+          <div class="step-content">
+            <h4>Monitoring</h4>
+            <p>Basic uptime checks. Find out about issues from angry users.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">8</div>
+          <div class="step-content">
+            <h4>Maintenance</h4>
+            <p>Tribal knowledge. Bus factor = 1. New devs take months to onboard.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Column -->
+      <div class="comparison-col comparison-col--ai">
+        <div class="col-header">
+          <div class="col-icon">&#9889;</div>
+          <h3>AI-Powered Approach</h3>
+        </div>
+
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h4>Requirements</h4>
+            <p>AI-assisted SRS generation from conversations. Living documents. Testable by default.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h4>Architecture</h4>
+            <p>AI evaluates patterns against your constraints. Decision records auto-generated. Continuous review.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h4>Development</h4>
+            <p>AI pair programming with guardrails. Consistent patterns enforced. Code generated with architectural guidance FIRST.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h4>Testing</h4>
+            <p>AI generates tests alongside code. Evaluation pipelines for AI outputs. Regression datasets from production.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <h4>Security</h4>
+            <p>Shift-left with AI SAST/DAST. Prompt injection protection. Continuous red-teaming.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">6</div>
+          <div class="step-content">
+            <h4>Deployment</h4>
+            <p>AI-managed rollouts. Automated canary analysis. Self-healing rollbacks.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">7</div>
+          <div class="step-content">
+            <h4>Monitoring</h4>
+            <p>AI observability: distributed tracing, drift detection, cost attribution. Issues caught before users notice.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">8</div>
+          <div class="step-content">
+            <h4>Maintenance</h4>
+            <p>Knowledge codified in platform. AI coaching for onboarding. Institutional memory preserved.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3: PITFALLS -->
+<section class="pitfalls">
+  <div class="container">
+    <div class="section-header">
+      <h2>&#9888; The Pitfall Zone</h2>
+    </div>
+    <p class="pitfall-subtitle">What goes wrong when enterprises adopt AI without a plan</p>
+
+    <div class="pitfall-grid">
+      <div class="pitfall-card">
+        <span class="pitfall-icon">&#128065;</span>
+        <h4>"The Black Box"</h4>
+        <p>Deploying AI without observability. Model fails silently. No traces. No audit trail.</p>
+        <span class="pitfall-cost">Cost: months of debugging</span>
+      </div>
+
+      <div class="pitfall-card">
+        <span class="pitfall-icon">&#128200;</span>
+        <h4>"The Cost Spiral"</h4>
+        <p>No token budgeting. No caching. No model routing. One feature burns $50K/month in API calls.</p>
+        <span class="pitfall-cost">Cost: $50K+/month wasted</span>
+      </div>
+
+      <div class="pitfall-card">
+        <span class="pitfall-icon">&#128123;</span>
+        <h4>"The Hallucination Ship"</h4>
+        <p>No guardrails. No structured outputs. No eval pipeline. AI confidently delivers wrong answers to production users.</p>
+        <span class="pitfall-cost">Cost: user trust destroyed</span>
+      </div>
+
+      <div class="pitfall-card">
+        <span class="pitfall-icon">&#128274;</span>
+        <h4>"The Vendor Lock"</h4>
+        <p>All prompts, evals, and workflows tied to one provider. Price hike = rewrite everything.</p>
+        <span class="pitfall-cost">Cost: complete rewrite</span>
+      </div>
+
+      <div class="pitfall-card">
+        <span class="pitfall-icon">&#128375;</span>
+        <h4>"The Shadow AI"</h4>
+        <p>Teams adopt AI tools without governance. Data leaks. Compliance violations. Legal discovers it after the fact.</p>
+        <span class="pitfall-cost">Cost: compliance disaster</span>
+      </div>
+
+      <div class="pitfall-card">
+        <span class="pitfall-icon">&#128640;</span>
+        <h4>"The One-Shot Deploy"</h4>
+        <p>Treat AI like traditional software. Deploy once, never monitor. Model drifts. Quality degrades. Nobody notices.</p>
+        <span class="pitfall-cost">Cost: silent failure</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 4: BLUEPRINT -->
+<section class="blueprint">
+  <div class="container">
+    <div class="section-header">
+      <h2>The Enterprise AI Blueprint</h2>
+    </div>
+    <p class="blueprint-subtitle">8 steps to get it right</p>
+
+    <div class="roadmap">
+      <div class="roadmap-step">
+        <div class="roadmap-circle">1</div>
+        <div class="roadmap-content">
+          <h4>Observe First</h4>
+          <p>Set up tracing and monitoring BEFORE writing AI features.</p>
+        </div>
+      </div>
+
+      <div class="roadmap-step">
+        <div class="roadmap-circle">2</div>
+        <div class="roadmap-content">
+          <h4>Define Contracts</h4>
+          <p>Structured inputs/outputs for every AI interaction. Prompts versioned as code.</p>
+        </div>
+      </div>
+
+      <div class="roadmap-step">
+        <div class="roadmap-circle">3</div>
+        <div class="roadmap-content">
+          <h4>Layer Guardrails</h4>
+          <p>Input validation &#8594; Output filtering &#8594; Confidence scoring &#8594; Human escalation.</p>
+        </div>
+      </div>
+
+      <div class="roadmap-step">
+        <div class="roadmap-circle">4</div>
+        <div class="roadmap-content">
+          <h4>Evaluate Continuously</h4>
+          <p>Automated metrics + LLM-as-judge + Human audits. Never stop.</p>
+        </div>
+      </div>
+
+      <div class="roadmap-step">
+        <div class="roadmap-circle">5</div>
+        <div class="roadmap-content">
+          <h4>Abstract Providers</h4>
+          <p>LLM gateway between your app and providers. Switch models without rewrites.</p>
+        </div>
+      </div>
+
+      <div class="roadmap-step">
+        <div class="roadmap-circle">6</div>
+        <div class="roadmap-content">
+          <h4>Plan for Failure</h4>
+          <p>Fallback chains. Degradation plans. Tested rollback. Runbooks.</p>
+        </div>
+      </div>
+
+      <div class="roadmap-step">
+        <div class="roadmap-circle">7</div>
+        <div class="roadmap-content">
+          <h4>Track Every Token</h4>
+          <p>Cost attribution per feature/user. Semantic caching. Budget alerts.</p>
+        </div>
+      </div>
+
+      <div class="roadmap-step">
+        <div class="roadmap-circle">8</div>
+        <div class="roadmap-content">
+          <h4>Human Oversight</h4>
+          <p>Not a fallback. A core component. Periodic audits. Approval workflows.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 5: STATS -->
+<section class="stats">
+  <div class="stats-grid">
+    <div class="stat-item">
+      <div class="stat-value">51%</div>
+      <div class="stat-label">of orgs report negative AI consequences</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">5.2%</div>
+      <div class="stat-label">have AI agents in production</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">71%</div>
+      <div class="stat-label">have no AI degradation plan</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">$85K</div>
+      <div class="stat-label">average monthly AI spend</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">73%</div>
+      <div class="stat-label">cost reduction with semantic caching</div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 6: FOOTER -->
+<footer class="footer">
+  <p>Built with <strong style="color:#f5b301;">CodeyBee</strong> by AI BizHive &nbsp;|&nbsp; <a href="https://codeybee.clodhost.com">codeybee.clodhost.com</a></p>
+</footer>
+
+</body>
+</html>
