@@ -72,6 +72,31 @@ const ASSESSMENT_TEMPLATES = {
       { name: 'Deployment Pipeline', weight: 15, description: 'CI/CD pipeline tested and ready' },
       { name: 'Rollback Plan', weight: 10, description: 'Rollback procedures documented and tested' },
     ]
+  },
+  ai_readiness: {
+    criteria: [
+      { name: 'Observability Foundation', weight: 15, description: 'Distributed tracing (OpenTelemetry) instrumented before AI features. All LLM calls, tool invocations, and decision points traced.' },
+      { name: 'LLM Gateway & Provider Abstraction', weight: 10, description: 'Proxy layer between app and LLM providers. Can switch providers without code changes.' },
+      { name: 'Structured Output Contracts', weight: 15, description: 'All AI interactions use defined input/output schemas (JSON Schema, Pydantic). Prompts versioned as code.' },
+      { name: 'Evaluation Pipeline', weight: 15, description: 'Automated evals on every change. Regression dataset exists. LLM-as-judge configured.' },
+      { name: 'Input Guardrails', weight: 10, description: 'Input validation active. Prompt injection protection. Malformed input handling.' },
+      { name: 'Output Guardrails', weight: 10, description: 'PII detection, toxicity screening, confidence scoring with escalation thresholds.' },
+      { name: 'Human-in-the-Loop', weight: 5, description: 'Escalation workflows defined. Periodic human audits scheduled.' },
+      { name: 'Graceful Degradation', weight: 10, description: 'Model fallback chain exists. Rollback mechanism tested. Degradation plan documented.' },
+      { name: 'Cost Management', weight: 5, description: 'Token usage tracked per feature/user. Semantic caching configured. Budget alerts set.' },
+      { name: 'Security & Compliance', weight: 5, description: 'Red-team testing done. Audit trails log all AI decisions. Risk assessment documented.' },
+    ]
+  },
+  ai_evaluation: {
+    criteria: [
+      { name: 'Automated Metrics', weight: 15, description: 'Code-based eval metrics running (BLEU, ROUGE, semantic similarity, task completion rates).' },
+      { name: 'LLM-as-Judge', weight: 15, description: 'Separate LLM evaluating primary model outputs against calibrated rubrics.' },
+      { name: 'Human Evaluation Cadence', weight: 10, description: 'Periodic human audits of agent traces happening on schedule.' },
+      { name: 'Regression Dataset', weight: 15, description: 'Curated dataset of expected behaviors. Updated from production incidents.' },
+      { name: 'Production Monitoring', weight: 15, description: 'Quality, latency, cost, and error rate dashboards live. Alerts configured.' },
+      { name: 'Drift Detection', weight: 15, description: 'Data drift and concept drift monitored. Retraining triggers configured.' },
+      { name: 'Feedback Loop', weight: 15, description: 'Pipeline from production traces to regression datasets runs automatically.' },
+    ]
   }
 };
 
@@ -103,7 +128,7 @@ router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], v
 // Create assessment
 router.post('/', authenticate, [
   body('project_id').isUUID(),
-  body('type').isIn(['code_quality', 'security', 'performance', 'architecture', 'compliance', 'readiness']),
+  body('type').isIn(['code_quality', 'security', 'performance', 'architecture', 'compliance', 'readiness', 'ai_readiness', 'ai_evaluation']),
   body('title').trim().notEmpty().escape(),
   body('description').optional().trim().escape(),
   body('criteria').optional().isArray(),

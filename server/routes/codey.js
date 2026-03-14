@@ -159,6 +159,37 @@ const KNOWLEDGE_BASE = {
       'Change management process with approval workflows',
       'Vulnerability management program with regular scanning',
     ]
+  },
+  enterprise_ai: {
+    challenges: [
+      'Black-box debugging: LLMs fail silently with no stack trace - 51% of orgs report negative AI consequences',
+      'Cost explosion: Average org spends $85K/month on AI apps, actual costs exceed estimates by 30-50%',
+      'Hallucinations: LLMs hallucinate in 58-82% of legal queries. Silent failure is the most dangerous variant',
+      'Model drift: Both data drift and concept drift are silent killers that degrade quality without alerting',
+      'Stack instability: 70% of regulated enterprises rebuild their AI stack every 3 months',
+      'Testing gaps: Traditional testing methodologies do not map to non-deterministic AI outputs',
+      'Shadow AI: 65% of enterprise AI tools operate without IT approval, creating compliance risk',
+    ],
+    architecture_principles: [
+      'Observe First, Build Second - instrument tracing before writing AI features',
+      'Structured Contracts, Not Free Text - every AI interaction needs a defined schema',
+      'Evaluate Continuously - evals before prompts, regression datasets from production',
+      'Defense in Depth - layer guardrails: input, output, confidence, human escalation',
+      'Plan for Failure - degradation plans, fallback chains, rollback mechanisms',
+      'Own Your Abstractions - LLM gateways to avoid vendor lock-in',
+      'Cost as First-Class Metric - track tokens like you track latency',
+      'Human Oversight is Infrastructure - not a fallback, a core component',
+    ],
+    mitigations: [
+      'Distributed tracing with OpenTelemetry for every LLM call and decision point',
+      'Semantic caching for ~73% cost reduction on repetitive queries',
+      'RAG (Retrieval-Augmented Generation) to ground outputs in verified sources',
+      'Structured outputs (JSON Schema/Pydantic) to eliminate free-form hallucinations',
+      'Multi-model verification: separate LLM to fact-check primary model output',
+      'Continuous evaluation pipeline: automated metrics + LLM-as-judge + human audits',
+      'Four-layer guardrails: governance, runtime inspection, data governance, infrastructure',
+      'Graceful degradation: fall back to simpler models when primary models fail',
+    ]
   }
 };
 
@@ -222,6 +253,16 @@ function detectIntent(message) {
     intents.push('testing');
   }
 
+  // Enterprise AI
+  if (/\b(enterprise\s*ai|ai\s*(readiness|evaluation|production|scaling|hallucin|drift|guardrail|observ)|llm\s*(gateway|monitor|eval|cost)|prompt\s*(injection|version)|black.?box|token\s*(cost|budget)|model\s*(drift|fallback)|structured\s*output)\b/i.test(lower)) {
+    intents.push('enterprise_ai');
+  }
+
+  // Onboarding
+  if (/\b(new\s*here|first\s*time|getting\s*started|show\s*me\s*around|tour|onboard|what\s*can\s*(you|this|codey)\s*do|walk\s*me\s*through)\b/i.test(lower)) {
+    intents.push('onboarding');
+  }
+
   // Platform help
   if (/\b(how\s*(do|can|to)|help|what\s*(is|are|does)|explain|show\s*me|guide|tutorial|where|feature)\b/i.test(lower)) {
     intents.push('help');
@@ -274,6 +315,90 @@ async function generateResponse(message, intents, projectContext, conversationHi
       "Hey! Codey at your service. I can help with requirements, code reviews, security best practices, and more. What's on your mind?",
     ];
     return greetings[Math.floor(Math.random() * greetings.length)];
+  }
+
+  // Adaptive onboarding responses (A/B/C/D selection)
+  const onboardingMatch = /^[abcd]\)?$/i.test(message.trim()) || /^(option\s*)?[abcd]\b/i.test(message.trim());
+  if (onboardingMatch) {
+    const choice = message.trim().toLowerCase().replace(/[^abcd]/g, '')[0];
+
+    if (choice === 'a') {
+      return "Welcome aboard! Since you're starting your development journey, CodeyBee will be like having a senior mentor by your side.\n\n" +
+        "**Here's your learning path:**\n\n" +
+        "**Step 1: Start with a Project** (go to Projects in the sidebar)\n" +
+        "Create your first project. Think of it as a container for everything related to one piece of software.\n\n" +
+        "**Step 2: Write Requirements (SRS tab)**\n" +
+        "Before writing code, you need to know *what* you're building. The SRS editor guides you through writing clear requirements - this is how professional teams work.\n\n" +
+        "**Step 3: Plan Tasks (Tasks tab)**\n" +
+        "Break your work into small, doable pieces. CodeyBee organizes tasks by team function: Frontend, Backend, QA, Deployment, Fullstack.\n\n" +
+        "**Step 4: Build Knowledge (Knowledge Base)**\n" +
+        "Store coding standards, patterns, and guidelines your team follows.\n\n" +
+        "**Step 5: Check Quality (Assessments)**\n" +
+        "Run assessments to see how your code stacks up against enterprise standards.\n\n" +
+        "Don't worry about getting everything perfect. Ask me anything along the way - that's what I'm here for!\n\n" +
+        "Ready to create your first project?";
+    }
+
+    if (choice === 'b') {
+      return "Great - you know how to code, so let's focus on the enterprise practices that CodeyBee brings to the table.\n\n" +
+        "**What makes enterprise-grade different from \"it works on my machine\":**\n\n" +
+        "**SRS Documents** (SRS tab)\n" +
+        "Instead of vague tickets, you write testable requirements following the IEEE 830 standard. Each requirement has acceptance criteria. This is what prevents scope creep and misunderstandings.\n\n" +
+        "**Quality Assessments** (Assessments tab)\n" +
+        "6 assessment types with weighted criteria: Code Quality, Security, Performance, Architecture, Compliance, Readiness. Plus 2 new AI-specific ones. Each gives you a score out of 100 with specific findings.\n\n" +
+        "**Cross-Division Task Management** (Tasks tab)\n" +
+        "Tasks are organized by division (Frontend, Backend, QA, Deployment, Fullstack) with async communication via comments. No meetings needed.\n\n" +
+        "**Knowledge Base**\n" +
+        "Shared rules, guidelines, and templates. Think of it as your team's single source of truth for \"how we do things.\"\n\n" +
+        "**Coaching Sessions**\n" +
+        "Structured development conversations using frameworks like GROW and SBI.\n\n" +
+        "**My suggestion:** Start by creating a project, then run a **Code Quality** and **Security** assessment to see where the gaps are. Want me to explain any of these in more detail?";
+    }
+
+    if (choice === 'c') {
+      return "You know the practices - let me show you the CodeyBee workflow efficiently.\n\n" +
+        "**Platform Structure:**\n" +
+        "Everything lives under **Projects**. Each project has tabs: SRS, Assessments, Tasks, Knowledge, Coaching, Git.\n\n" +
+        "**Workflow:**\n" +
+        "1. **Projects** > Create project with name, description, tech stack\n" +
+        "2. **SRS** > Write requirements (IEEE 830 editor with all standard sections)\n" +
+        "3. **Tasks** > Break work into division-based tasks (Kanban board, 6 status columns)\n" +
+        "4. **Knowledge** > Upload/create .md files for standards, rules, templates\n" +
+        "5. **Assessments** > Run quality gates (8 types now, including AI Readiness and AI Evaluation)\n" +
+        "6. **Coaching** > Schedule sessions, track action items\n" +
+        "7. **Git** > Generate scaffold repo with SRS, knowledge, CI/CD template, and assessment summary\n\n" +
+        "**Shortcuts:**\n" +
+        "- I'm available everywhere via the chat bubble (bottom-right)\n" +
+        "- I'm context-aware: when you're in a project, ask me \"my project status\" for a health snapshot\n" +
+        "- Global nav items (Tasks, SRS, etc.) redirect to a project selector if you have multiple projects\n\n" +
+        "**New: Enterprise AI Features**\n" +
+        "Run **AI Readiness** assessments (10 criteria: observability, guardrails, eval pipelines, cost management) and **AI Evaluation** assessments (7 criteria for eval maturity).\n\n" +
+        "What would you like to dive into first?";
+    }
+
+    if (choice === 'd') {
+      return "Perfect - this is where CodeyBee's newest features shine.\n\n" +
+        "**The Problem:**\n" +
+        "Only 5.2% of teams have AI agents live in production. 51% of orgs report negative consequences from AI. The gap between prototype and production is massive.\n\n" +
+        "**What CodeyBee Now Offers for AI Projects:**\n\n" +
+        "**AI Readiness Assessment** (10 criteria, weighted):\n" +
+        "- Observability foundation (OpenTelemetry instrumentation)\n" +
+        "- LLM gateway & provider abstraction\n" +
+        "- Structured output contracts\n" +
+        "- Evaluation pipeline maturity\n" +
+        "- Input & output guardrails\n" +
+        "- Human-in-the-loop workflows\n" +
+        "- Graceful degradation plans\n" +
+        "- Cost management\n" +
+        "- Security & compliance\n\n" +
+        "**AI Evaluation Assessment** (7 criteria):\n" +
+        "Measures how mature your eval pipeline is: automated metrics, LLM-as-judge, human audits, regression datasets, production monitoring, drift detection, feedback loops.\n\n" +
+        "**Ask me about:**\n" +
+        "- \"AI challenges\" - real production failure modes\n" +
+        "- \"AI architecture principles\" - 8 principles backed by research\n" +
+        "- \"AI mitigations\" - concrete solutions that work\n\n" +
+        "Want me to walk you through setting up an AI project with the full enterprise readiness workflow?";
+    }
   }
 
   // Project context
@@ -674,6 +799,62 @@ async function generateResponse(message, intents, projectContext, conversationHi
       "- **\"Compliance standards\"** - ISO, SOC 2, GDPR, POPIA\n" +
       "- **\"Testing strategy\"** - Unit, integration, E2E testing\n\n" +
       "Try asking a question about any of these topics!";
+  }
+
+  // Enterprise AI
+  if (intents.includes('enterprise_ai')) {
+    if (/challenge|problem|issue|risk|danger|fail/i.test(lower)) {
+      let resp = "**Enterprise AI: The Real Production Challenges**\n\n";
+      resp += "Here's what the data tells us about AI in production:\n\n";
+      KNOWLEDGE_BASE.enterprise_ai.challenges.forEach(c => { resp += `- ${c}\n`; });
+      resp += "\nCodeyBee now includes **AI Readiness** and **AI Evaluation** assessments specifically designed to catch these issues before they hit production.\n\n";
+      resp += "Want me to walk you through the **mitigations** or the **8 architecture principles** for building enterprise AI?";
+      return resp;
+    }
+
+    if (/principle|architect|pattern|blueprint|how\s*to\s*build/i.test(lower)) {
+      let resp = "**8 Principles for Enterprise AI Architecture:**\n\n";
+      KNOWLEDGE_BASE.enterprise_ai.architecture_principles.forEach((p, i) => { resp += `**${i + 1}.** ${p}\n\n`; });
+      resp += "These principles are baked into CodeyBee's **AI Readiness Assessment**. Run one on your project to see how you score against each principle.";
+      return resp;
+    }
+
+    if (/mitigat|solution|fix|solve|prevent|guard/i.test(lower)) {
+      let resp = "**Enterprise AI Mitigations - What Actually Works:**\n\n";
+      KNOWLEDGE_BASE.enterprise_ai.mitigations.forEach(m => { resp += `- ${m}\n`; });
+      resp += "\nCodeyBee's **AI Evaluation Assessment** scores your project's evaluation maturity across 7 dimensions: automated metrics, LLM-as-judge, human audits, regression datasets, production monitoring, drift detection, and feedback loops.";
+      return resp;
+    }
+
+    let resp = "**Building Enterprise-Grade AI Products:**\n\n";
+    resp += "I can help you navigate the challenges of taking AI to production. Here's what I know about:\n\n";
+    resp += "- **\"AI challenges\"** - The real problems: black-box errors, cost explosion, hallucinations, drift\n";
+    resp += "- **\"AI architecture principles\"** - 8 principles backed by industry research\n";
+    resp += "- **\"AI mitigations\"** - Concrete solutions: tracing, caching, guardrails, eval pipelines\n";
+    resp += "- **\"AI readiness assessment\"** - Score your project's production readiness\n";
+    resp += "- **\"AI evaluation assessment\"** - Measure your evaluation pipeline maturity\n\n";
+    resp += "What aspect would you like to explore?";
+    return resp;
+  }
+
+  // Onboarding - Interactive adaptive guide
+  if (intents.includes('onboarding')) {
+    if (/experience|background|level/i.test(lower)) {
+      return "Great question! Let me calibrate. Tell me which best describes you:\n\n" +
+        "**A)** I'm new to software development - still learning the fundamentals\n" +
+        "**B)** I'm a developer but new to enterprise-grade practices (quality gates, SRS, compliance)\n" +
+        "**C)** I'm experienced but want to understand how CodeyBee structures the workflow\n" +
+        "**D)** I'm exploring how AI fits into enterprise software development\n\n" +
+        "Just type A, B, C, or D and I'll tailor my guidance to you.";
+    }
+
+    return "Welcome! I'm **Codey**, and I'll be your guide through CodeyBee.\n\n" +
+      "Before I show you around, I'd love to understand where you're coming from. What's your experience level?\n\n" +
+      "**A)** New to software development\n" +
+      "**B)** Developer, but new to enterprise practices\n" +
+      "**C)** Experienced - just need to learn the platform\n" +
+      "**D)** Exploring AI in enterprise software\n\n" +
+      "Type a letter, or just tell me what you're trying to accomplish and I'll guide you from there.";
   }
 
   // General / fallback

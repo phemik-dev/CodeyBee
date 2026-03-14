@@ -25,7 +25,7 @@ router.post('/register', [
 
     const password_hash = await bcrypt.hash(password, 12);
     const result = await query(
-      'INSERT INTO users (email, password_hash, first_name, last_name, division) VALUES ($1, $2, $3, $4, $5) RETURNING id, email, first_name, last_name, role, division',
+      'INSERT INTO users (email, password_hash, first_name, last_name, division) VALUES ($1, $2, $3, $4, $5) RETURNING id, email, first_name, last_name, role, division, onboarding_completed',
       [email, password_hash, first_name, last_name, division]
     );
 
@@ -63,7 +63,7 @@ router.post('/login', [
     const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN });
 
     res.json({
-      user: { id: user.id, email: user.email, first_name: user.first_name, last_name: user.last_name, role: user.role, division: user.division },
+      user: { id: user.id, email: user.email, first_name: user.first_name, last_name: user.last_name, role: user.role, division: user.division, onboarding_completed: user.onboarding_completed },
       token
     });
   } catch (err) {
@@ -103,6 +103,17 @@ router.put('/profile', authenticate, [
   } catch (err) {
     console.error('Profile update error:', err);
     res.status(500).json({ error: 'Update failed' });
+  }
+});
+
+// Complete onboarding
+router.post('/onboarding/complete', authenticate, async (req, res) => {
+  try {
+    await query('UPDATE users SET onboarding_completed = true WHERE id = $1', [req.user.id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Onboarding complete error:', err);
+    res.status(500).json({ error: 'Failed to update onboarding status' });
   }
 });
 

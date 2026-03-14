@@ -184,8 +184,8 @@ const DIVISIONS = ['frontend', 'backend', 'deployment', 'fullstack', 'qa'];
 const TASK_STATUSES = ['backlog', 'todo', 'in_progress', 'in_review', 'done', 'blocked'];
 const STATUS_LABELS = { backlog: 'Backlog', todo: 'To Do', in_progress: 'In Progress', in_review: 'In Review', done: 'Done', blocked: 'Blocked' };
 const KB_CATEGORIES = ['skill', 'rule', 'guideline', 'template', 'reference', 'coaching'];
-const ASSESSMENT_TYPES = ['code_quality', 'security', 'performance', 'architecture', 'compliance', 'readiness'];
-const ASSESSMENT_LABELS = { code_quality: 'Code Quality', security: 'Security', performance: 'Performance', architecture: 'Architecture', compliance: 'Compliance', readiness: 'Readiness' };
+const ASSESSMENT_TYPES = ['code_quality', 'security', 'performance', 'architecture', 'compliance', 'readiness', 'ai_readiness', 'ai_evaluation'];
+const ASSESSMENT_LABELS = { code_quality: 'Code Quality', security: 'Security', performance: 'Performance', architecture: 'Architecture', compliance: 'Compliance', readiness: 'Readiness', ai_readiness: 'AI Readiness', ai_evaluation: 'AI Evaluation' };
 
 // Simple markdown renderer
 function renderMarkdown(text) {
@@ -449,13 +449,29 @@ function Sidebar({ sidebarOpen, onCloseSidebar }) {
 }
 
 function AppLayout() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+
+  useEffect(() => {
+    if (user && !user.onboarding_completed) {
+      setShowOnboarding(true);
+    }
+  }, [user]);
+
+  const completeOnboarding = async () => {
+    setShowOnboarding(false);
+    try {
+      await api.post('/auth/onboarding/complete');
+      updateUser({ ...user, onboarding_completed: true });
+    } catch (e) {}
+  };
 
   if (!user) return <Navigate to="/login" />;
 
   return (
     <div className="app-layout">
+      {showOnboarding && <OnboardingOverlay onComplete={completeOnboarding} />}
       <Sidebar sidebarOpen={sidebarOpen} onCloseSidebar={() => setSidebarOpen(false)} />
       <div className="main-content">
         <div className="top-bar">
@@ -2469,6 +2485,173 @@ function SettingsPage() {
             CodeyBee is a comprehensive code quality platform built by <a href="https://www.aibizhive.com" target="_blank" rel="noopener">AI BizHive</a>. It helps teams build better software through structured requirements, quality assessments, task management, and team coaching.
           </p>
           <p style={{fontSize:13,color:'var(--text-muted)'}}>Build Better Code, Together.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Interactive Onboarding - Codey as Guide
+// ============================================================
+
+function OnboardingOverlay({ onComplete }) {
+  const { user } = useAuth();
+  const [step, setStep] = useState(0);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [typing, setTyping] = useState(false);
+  const messagesEndRef = useRef(null);
+
+  const scrollToBottom = () => {
+    setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+  };
+
+  useEffect(() => { scrollToBottom(); }, [chatMessages]);
+
+  // Start conversation on mount
+  useEffect(() => {
+    const firstName = user?.first_name || 'there';
+    addCodeyMessage(
+      `Hey ${firstName}! I'm **Codey**, your AI Code Quality Coach.\n\n` +
+      `Welcome to **CodeyBee** - a platform for building enterprise-grade software with structured quality practices.\n\n` +
+      `Before I show you around, I'd love to understand where you're coming from so I can be most helpful.\n\n` +
+      `**What best describes you?**\n\n` +
+      `**A)** I'm new to software development\n` +
+      `**B)** I'm a developer, but new to enterprise practices\n` +
+      `**C)** I'm experienced - just learning the platform\n` +
+      `**D)** I'm exploring AI in enterprise software\n\n` +
+      `Type a letter, or just tell me what you're working on!`
+    );
+  }, []);
+
+  function addCodeyMessage(text) {
+    setTyping(true);
+    setTimeout(() => {
+      setChatMessages(prev => [...prev, { role: 'assistant', content: text }]);
+      setTyping(false);
+    }, 600);
+  }
+
+  function handleSend() {
+    const msg = input.trim();
+    if (!msg) return;
+    setInput('');
+    setChatMessages(prev => [...prev, { role: 'user', content: msg }]);
+
+    // Process via the Codey chat API for intelligent adaptive responses
+    setTyping(true);
+    api.post('/codey/chat', { message: msg })
+      .then(data => {
+        setChatMessages(prev => [...prev, { role: 'assistant', content: data.response }]);
+        setTyping(false);
+        // After first exchange, show the platform tour option
+        if (step === 0) setStep(1);
+      })
+      .catch(() => {
+        setChatMessages(prev => [...prev, { role: 'assistant', content: "Let me show you around the platform instead! Click **Start Tour** below." }]);
+        setTyping(false);
+        setStep(1);
+      });
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  }
+
+  const tourSteps = [
+    { icon: '\uD83D\uDCC1', title: 'Projects', desc: 'Everything starts here. Create a project to organize your SRS, tasks, assessments, and code.' },
+    { icon: '\uD83D\uDCDD', title: 'SRS Documents', desc: 'Write clear requirements using the IEEE 830 standard. Testable, traceable, and version-controlled.' },
+    { icon: '\u2611', title: 'Tasks', desc: 'Break work into division-based tasks (Frontend, Backend, QA, Deployment, Fullstack). Async collaboration via comments.' },
+    { icon: '\uD83D\uDCCA', title: 'Assessments', desc: '8 quality gates including AI Readiness and AI Evaluation. Score your project against enterprise standards.' },
+    { icon: '\uD83D\uDCDA', title: 'Knowledge Base', desc: 'Store your team\'s rules, guidelines, templates, and standards. Your single source of truth.' },
+    { icon: '\uD83C\uDFAF', title: 'Coaching', desc: 'Schedule development sessions using proven frameworks (GROW, SBI). Track action items and growth.' },
+    { icon: '\uD83D\uDD17', title: 'Git Repos', desc: 'Generate a complete project scaffold with SRS docs, knowledge base, CI/CD templates, and assessment records.' },
+    { icon: '\uD83D\uDC1D', title: 'Codey (Me!)', desc: 'I\'m always here in the bottom-right corner. Ask me anything about code quality, security, architecture, AI, or how to use the platform.' },
+  ];
+
+  const renderMarkdown = (text) => {
+    return text
+      .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/^- (.+)$/gm, '<span style="display:block;padding-left:12px">\u2022 $1</span>')
+      .replace(/^(\d+)\. (.+)$/gm, '<span style="display:block;padding-left:12px">$1. $2</span>')
+      .replace(/\n/g, '<br/>');
+  };
+
+  return (
+    <div className="onboarding-overlay">
+      <div className="onboarding-container">
+        <div className="onboarding-header">
+          <div className="onboarding-logo">{'\uD83D\uDC1D'}</div>
+          <h1>Welcome to CodeyBee</h1>
+          <p>Build Better Code, Together</p>
+        </div>
+
+        <div className="onboarding-chat">
+          <div className="onboarding-messages">
+            {chatMessages.map((msg, i) => (
+              <div key={i} className={`onboarding-msg ${msg.role}`}>
+                <div className="onboarding-msg-avatar">
+                  {msg.role === 'assistant' ? '\uD83D\uDC1D' : '\uD83D\uDC64'}
+                </div>
+                <div
+                  className="onboarding-msg-bubble"
+                  dangerouslySetInnerHTML={{ __html: msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content.replace(/</g, '&lt;').replace(/>/g, '&gt;') }}
+                />
+              </div>
+            ))}
+            {typing && (
+              <div className="onboarding-msg assistant">
+                <div className="onboarding-msg-avatar">{'\uD83D\uDC1D'}</div>
+                <div className="onboarding-msg-bubble"><em>Codey is typing...</em></div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          <div className="onboarding-input-area">
+            <textarea
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Chat with Codey..."
+              rows={1}
+              disabled={typing}
+            />
+            <button onClick={handleSend} disabled={!input.trim() || typing} className="btn btn-primary btn-sm">Send</button>
+          </div>
+        </div>
+
+        {step >= 1 && (
+          <div className="onboarding-tour">
+            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: 16, marginBottom: 12 }}>Platform Overview</h3>
+            <div className="onboarding-tour-grid">
+              {tourSteps.map((s, i) => (
+                <div key={i} className="onboarding-tour-card">
+                  <span className="onboarding-tour-icon">{s.icon}</span>
+                  <div>
+                    <strong>{s.title}</strong>
+                    <p>{s.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="onboarding-footer">
+          <button className="btn btn-ghost" onClick={onComplete}>Skip for now</button>
+          {step >= 1 && (
+            <button className="btn btn-primary btn-lg" onClick={onComplete}>
+              Let's Get Started!
+            </button>
+          )}
         </div>
       </div>
     </div>

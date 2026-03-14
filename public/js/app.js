@@ -1,74 +1,114 @@
+"use strict";
+
+function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
+function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
+function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
+function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
+function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
+function _toConsumableArray(r) { return _arrayWithoutHoles(r) || _iterableToArray(r) || _unsupportedIterableToArray(r) || _nonIterableSpread(); }
+function _nonIterableSpread() { throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _iterableToArray(r) { if ("undefined" != typeof Symbol && null != r[Symbol.iterator] || null != r["@@iterator"]) return Array.from(r); }
+function _arrayWithoutHoles(r) { if (Array.isArray(r)) return _arrayLikeToArray(r); }
+function _slicedToArray(r, e) { return _arrayWithHoles(r) || _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest(); }
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
+function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
+function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (null != t) { var e, n, i, u, a = [], f = !0, o = !1; try { if (i = (t = t.call(r)).next, 0 === l) { if (Object(t) !== t) return; f = !1; } else for (; !(f = (e = i.call(t)).done) && (a.push(e.value), a.length !== l); f = !0); } catch (r) { o = !0, n = r; } finally { try { if (!f && null != t["return"] && (u = t["return"](), Object(u) !== u)) return; } finally { if (o) throw n; } } return a; } }
+function _arrayWithHoles(r) { if (Array.isArray(r)) return r; }
+function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var e, t, r = "function" == typeof Symbol ? Symbol : {}, n = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag"; function i(r, n, o, i) { var c = n && n.prototype instanceof Generator ? n : Generator, u = Object.create(c.prototype); return _regeneratorDefine2(u, "_invoke", function (r, n, o) { var i, c, u, f = 0, p = o || [], y = !1, G = { p: 0, n: 0, v: e, a: d, f: d.bind(e, 4), d: function d(t, r) { return i = t, c = 0, u = e, G.n = r, a; } }; function d(r, n) { for (c = r, u = n, t = 0; !y && f && !o && t < p.length; t++) { var o, i = p[t], d = G.p, l = i[2]; r > 3 ? (o = l === n) && (u = i[(c = i[4]) ? 5 : (c = 3, 3)], i[4] = i[5] = e) : i[0] <= d && ((o = r < 2 && d < i[1]) ? (c = 0, G.v = n, G.n = i[1]) : d < l && (o = r < 3 || i[0] > n || n > l) && (i[4] = r, i[5] = n, G.n = l, c = 0)); } if (o || r > 1) return a; throw y = !0, n; } return function (o, p, l) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && d(p, l), c = p, u = l; (t = c < 2 ? e : u) || !y;) { i || (c ? c < 3 ? (c > 1 && (G.n = -1), d(c, u)) : G.n = u : G.v = u); try { if (f = 2, i) { if (c || (o = "next"), t = i[o]) { if (!(t = t.call(i, u))) throw TypeError("iterator result is not an object"); if (!t.done) return t; u = t.value, c < 2 && (c = 0); } else 1 === c && (t = i["return"]) && t.call(i), c < 2 && (u = TypeError("The iterator does not provide a '" + o + "' method"), c = 1); i = e; } else if ((t = (y = G.n < 0) ? u : r.call(n, G)) !== a) break; } catch (t) { i = e, c = 1, u = t; } finally { f = 1; } } return { value: t, done: y }; }; }(r, o, i), !0), u; } var a = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} t = Object.getPrototypeOf; var c = [][n] ? t(t([][n]())) : (_regeneratorDefine2(t = {}, n, function () { return this; }), t), u = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(c); function f(e) { return Object.setPrototypeOf ? Object.setPrototypeOf(e, GeneratorFunctionPrototype) : (e.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(e, o, "GeneratorFunction")), e.prototype = Object.create(u), e; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(u, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, o, "GeneratorFunction"), _regeneratorDefine2(u), _regeneratorDefine2(u, o, "Generator"), _regeneratorDefine2(u, n, function () { return this; }), _regeneratorDefine2(u, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: f }; })(); }
+function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
+function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
+function _asyncToGenerator(n) { return function () { var t = this, e = arguments; return new Promise(function (r, o) { var a = n.apply(t, e); function _next(n) { asyncGeneratorStep(a, r, o, _next, _throw, "next", n); } function _throw(n) { asyncGeneratorStep(a, r, o, _next, _throw, "throw", n); } _next(void 0); }); }; }
 /* ============================================================
    CodeyBee Platform - Complete React SPA
    Brand: AI BizHive (www.aibizhive.com)
    "Build Better Code, Together"
    ============================================================ */
 
-const {
-  useState,
-  useEffect,
-  useCallback,
-  useContext,
-  createContext,
-  useRef,
-  useMemo
-} = React;
-const {
-  HashRouter,
-  Routes,
-  Route,
-  Navigate,
-  useNavigate,
-  useParams,
-  useLocation,
-  Link
-} = ReactRouterDOM;
+var _React = React,
+  useState = _React.useState,
+  useEffect = _React.useEffect,
+  useCallback = _React.useCallback,
+  useContext = _React.useContext,
+  createContext = _React.createContext,
+  useRef = _React.useRef,
+  useMemo = _React.useMemo;
+var _ReactRouterDOM = ReactRouterDOM,
+  HashRouter = _ReactRouterDOM.HashRouter,
+  Routes = _ReactRouterDOM.Routes,
+  Route = _ReactRouterDOM.Route,
+  Navigate = _ReactRouterDOM.Navigate,
+  useNavigate = _ReactRouterDOM.useNavigate,
+  useParams = _ReactRouterDOM.useParams,
+  useLocation = _ReactRouterDOM.useLocation,
+  Link = _ReactRouterDOM.Link;
 
 // ============================================================
 // API Utility
 // ============================================================
-const API_BASE = '/api';
-const api = {
-  getToken() {
+var API_BASE = '/api';
+var api = {
+  getToken: function getToken() {
     return localStorage.getItem('codeybee_token');
   },
-  setToken(t) {
+  setToken: function setToken(t) {
     localStorage.setItem('codeybee_token', t);
   },
-  clearToken() {
+  clearToken: function clearToken() {
     localStorage.removeItem('codeybee_token');
   },
-  async request(method, path, body, isFormData) {
-    const headers = {};
-    const token = this.getToken();
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-    if (!isFormData) headers['Content-Type'] = 'application/json';
-    const opts = {
-      method,
-      headers
-    };
-    if (body) opts.body = isFormData ? body : JSON.stringify(body);
-    const res = await fetch(API_BASE + path, opts);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const msg = data.message || data.error || 'Request failed';
-      throw new Error(msg);
-    }
-    return data;
+  request: function request(method, path, body, isFormData) {
+    var _this = this;
+    return _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
+      var headers, token, opts, res, data, msg;
+      return _regenerator().w(function (_context) {
+        while (1) switch (_context.n) {
+          case 0:
+            headers = {};
+            token = _this.getToken();
+            if (token) headers['Authorization'] = 'Bearer ' + token;
+            if (!isFormData) headers['Content-Type'] = 'application/json';
+            opts = {
+              method: method,
+              headers: headers
+            };
+            if (body) opts.body = isFormData ? body : JSON.stringify(body);
+            _context.n = 1;
+            return fetch(API_BASE + path, opts);
+          case 1:
+            res = _context.v;
+            _context.n = 2;
+            return res.json()["catch"](function () {
+              return {};
+            });
+          case 2:
+            data = _context.v;
+            if (res.ok) {
+              _context.n = 3;
+              break;
+            }
+            msg = data.message || data.error || 'Request failed';
+            throw new Error(msg);
+          case 3:
+            return _context.a(2, data);
+        }
+      }, _callee);
+    }))();
   },
-  get(p) {
+  get: function get(p) {
     return this.request('GET', p);
   },
-  post(p, b) {
+  post: function post(p, b) {
     return this.request('POST', p, b);
   },
-  put(p, b) {
+  put: function put(p, b) {
     return this.request('PUT', p, b);
   },
-  del(p) {
+  del: function del(p) {
     return this.request('DELETE', p);
   },
-  upload(p, formData) {
+  upload: function upload(p, formData) {
     return this.request('POST', p, formData, true);
   }
 };
@@ -76,39 +116,58 @@ const api = {
 // ============================================================
 // Toast Context
 // ============================================================
-const ToastContext = createContext();
-function ToastProvider({
-  children
-}) {
-  const [toasts, setToasts] = useState([]);
-  const idRef = useRef(0);
-  const addToast = useCallback((message, type = 'info') => {
-    const id = ++idRef.current;
-    setToasts(prev => [...prev, {
-      id,
-      message,
-      type
-    }]);
-    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 4000);
+var ToastContext = createContext();
+function ToastProvider(_ref) {
+  var children = _ref.children;
+  var _useState = useState([]),
+    _useState2 = _slicedToArray(_useState, 2),
+    toasts = _useState2[0],
+    setToasts = _useState2[1];
+  var idRef = useRef(0);
+  var addToast = useCallback(function (message) {
+    var type = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 'info';
+    var id = ++idRef.current;
+    setToasts(function (prev) {
+      return [].concat(_toConsumableArray(prev), [{
+        id: id,
+        message: message,
+        type: type
+      }]);
+    });
+    setTimeout(function () {
+      return setToasts(function (prev) {
+        return prev.filter(function (t) {
+          return t.id !== id;
+        });
+      });
+    }, 4000);
   }, []);
-  const removeToast = useCallback(id => {
-    setToasts(prev => prev.filter(t => t.id !== id));
+  var removeToast = useCallback(function (id) {
+    setToasts(function (prev) {
+      return prev.filter(function (t) {
+        return t.id !== id;
+      });
+    });
   }, []);
   return /*#__PURE__*/React.createElement(ToastContext.Provider, {
     value: addToast
   }, children, /*#__PURE__*/React.createElement("div", {
     className: "toast-container"
-  }, toasts.map(t => /*#__PURE__*/React.createElement("div", {
-    key: t.id,
-    className: `toast toast-${t.type}`
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "toast-icon"
-  }, t.type === 'success' ? '\u2713' : t.type === 'error' ? '\u2717' : t.type === 'warning' ? '\u26A0' : '\u2139'), /*#__PURE__*/React.createElement("span", {
-    className: "toast-message"
-  }, t.message), /*#__PURE__*/React.createElement("button", {
-    className: "toast-close",
-    onClick: () => removeToast(t.id)
-  }, "\xD7")))));
+  }, toasts.map(function (t) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: t.id,
+      className: "toast toast-".concat(t.type)
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "toast-icon"
+    }, t.type === 'success' ? "\u2713" : t.type === 'error' ? "\u2717" : t.type === 'warning' ? "\u26A0" : "\u2139"), /*#__PURE__*/React.createElement("span", {
+      className: "toast-message"
+    }, t.message), /*#__PURE__*/React.createElement("button", {
+      className: "toast-close",
+      onClick: function onClick() {
+        return removeToast(t.id);
+      }
+    }, "\xD7"));
+  })));
 }
 function useToast() {
   return useContext(ToastContext);
@@ -117,44 +176,83 @@ function useToast() {
 // ============================================================
 // Auth Context
 // ============================================================
-const AuthContext = createContext();
-function AuthProvider({
-  children
-}) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    const token = api.getToken();
+var AuthContext = createContext();
+function AuthProvider(_ref2) {
+  var children = _ref2.children;
+  var _useState3 = useState(null),
+    _useState4 = _slicedToArray(_useState3, 2),
+    user = _useState4[0],
+    setUser = _useState4[1];
+  var _useState5 = useState(true),
+    _useState6 = _slicedToArray(_useState5, 2),
+    loading = _useState6[0],
+    setLoading = _useState6[1];
+  useEffect(function () {
+    var token = api.getToken();
     if (token) {
-      api.get('/auth/me').then(data => setUser(data.user || data)).catch(() => {
+      api.get('/auth/me').then(function (data) {
+        return setUser(data.user || data);
+      })["catch"](function () {
         api.clearToken();
-      }).finally(() => setLoading(false));
+      })["finally"](function () {
+        return setLoading(false);
+      });
     } else {
       setLoading(false);
     }
   }, []);
-  const login = async (email, password) => {
-    const data = await api.post('/auth/login', {
-      email,
-      password
-    });
-    api.setToken(data.token);
-    setUser(data.user);
-    return data;
-  };
-  const register = async payload => {
-    const data = await api.post('/auth/register', payload);
-    if (data.token) {
-      api.setToken(data.token);
-      setUser(data.user);
-    }
-    return data;
-  };
-  const logout = () => {
+  var login = /*#__PURE__*/function () {
+    var _ref3 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2(email, password) {
+      var data;
+      return _regenerator().w(function (_context2) {
+        while (1) switch (_context2.n) {
+          case 0:
+            _context2.n = 1;
+            return api.post('/auth/login', {
+              email: email,
+              password: password
+            });
+          case 1:
+            data = _context2.v;
+            api.setToken(data.token);
+            setUser(data.user);
+            return _context2.a(2, data);
+        }
+      }, _callee2);
+    }));
+    return function login(_x, _x2) {
+      return _ref3.apply(this, arguments);
+    };
+  }();
+  var register = /*#__PURE__*/function () {
+    var _ref4 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3(payload) {
+      var data;
+      return _regenerator().w(function (_context3) {
+        while (1) switch (_context3.n) {
+          case 0:
+            _context3.n = 1;
+            return api.post('/auth/register', payload);
+          case 1:
+            data = _context3.v;
+            if (data.token) {
+              api.setToken(data.token);
+              setUser(data.user);
+            }
+            return _context3.a(2, data);
+        }
+      }, _callee3);
+    }));
+    return function register(_x3) {
+      return _ref4.apply(this, arguments);
+    };
+  }();
+  var logout = function logout() {
     api.clearToken();
     setUser(null);
   };
-  const updateUser = u => setUser(u);
+  var updateUser = function updateUser(u) {
+    return setUser(u);
+  };
   if (loading) {
     return /*#__PURE__*/React.createElement("div", {
       className: "loading",
@@ -169,11 +267,11 @@ function AuthProvider({
   }
   return /*#__PURE__*/React.createElement(AuthContext.Provider, {
     value: {
-      user,
-      login,
-      register,
-      logout,
-      updateUser
+      user: user,
+      login: login,
+      register: register,
+      logout: logout,
+      updateUser: updateUser
     }
   }, children);
 }
@@ -186,7 +284,7 @@ function useAuth() {
 // ============================================================
 function formatDate(d) {
   if (!d) return '';
-  const dt = new Date(d);
+  var dt = new Date(d);
   return dt.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -195,7 +293,7 @@ function formatDate(d) {
 }
 function timeAgo(d) {
   if (!d) return '';
-  const secs = Math.floor((Date.now() - new Date(d).getTime()) / 1000);
+  var secs = Math.floor((Date.now() - new Date(d).getTime()) / 1000);
   if (secs < 60) return 'just now';
   if (secs < 3600) return Math.floor(secs / 60) + 'm ago';
   if (secs < 86400) return Math.floor(secs / 3600) + 'h ago';
@@ -204,8 +302,8 @@ function timeAgo(d) {
 }
 function initials(user) {
   if (!user) return '?';
-  const f = (user.first_name || user.name || user.email || '?')[0];
-  const l = (user.last_name || '')[0] || '';
+  var f = (user.first_name || user.name || user.email || '?')[0];
+  var l = (user.last_name || '')[0] || '';
   return (f + l).toUpperCase();
 }
 function userName(user) {
@@ -214,7 +312,7 @@ function userName(user) {
   return user.name || user.email || 'Unknown';
 }
 function statusBadgeClass(status) {
-  const map = {
+  var map = {
     draft: 'secondary',
     in_review: 'info',
     approved: 'success',
@@ -234,7 +332,7 @@ function statusBadgeClass(status) {
   return map[status] || 'secondary';
 }
 function priorityLabel(p) {
-  const map = {
+  var map = {
     1: 'Low',
     2: 'Medium',
     3: 'High',
@@ -243,9 +341,9 @@ function priorityLabel(p) {
   };
   return map[p] || p;
 }
-const DIVISIONS = ['frontend', 'backend', 'deployment', 'fullstack', 'qa'];
-const TASK_STATUSES = ['backlog', 'todo', 'in_progress', 'in_review', 'done', 'blocked'];
-const STATUS_LABELS = {
+var DIVISIONS = ['frontend', 'backend', 'deployment', 'fullstack', 'qa'];
+var TASK_STATUSES = ['backlog', 'todo', 'in_progress', 'in_review', 'done', 'blocked'];
+var STATUS_LABELS = {
   backlog: 'Backlog',
   todo: 'To Do',
   in_progress: 'In Progress',
@@ -253,21 +351,23 @@ const STATUS_LABELS = {
   done: 'Done',
   blocked: 'Blocked'
 };
-const KB_CATEGORIES = ['skill', 'rule', 'guideline', 'template', 'reference', 'coaching'];
-const ASSESSMENT_TYPES = ['code_quality', 'security', 'performance', 'architecture', 'compliance', 'readiness'];
-const ASSESSMENT_LABELS = {
+var KB_CATEGORIES = ['skill', 'rule', 'guideline', 'template', 'reference', 'coaching'];
+var ASSESSMENT_TYPES = ['code_quality', 'security', 'performance', 'architecture', 'compliance', 'readiness', 'ai_readiness', 'ai_evaluation'];
+var ASSESSMENT_LABELS = {
   code_quality: 'Code Quality',
   security: 'Security',
   performance: 'Performance',
   architecture: 'Architecture',
   compliance: 'Compliance',
-  readiness: 'Readiness'
+  readiness: 'Readiness',
+  ai_readiness: 'AI Readiness',
+  ai_evaluation: 'AI Evaluation'
 };
 
 // Simple markdown renderer
 function renderMarkdown(text) {
   if (!text) return '';
-  let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/^### (.+)$/gm, '<h3>$1</h3>').replace(/^## (.+)$/gm, '<h2>$1</h2>').replace(/^# (.+)$/gm, '<h1>$1</h1>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>').replace(/^- (.+)$/gm, '<li>$1</li>').replace(/^(\d+)\. (.+)$/gm, '<li>$2</li>').replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br/>');
+  var html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/^### (.+)$/gm, '<h3>$1</h3>').replace(/^## (.+)$/gm, '<h2>$1</h2>').replace(/^# (.+)$/gm, '<h1>$1</h1>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>').replace(/^- (.+)$/gm, '<li>$1</li>').replace(/^(\d+)\. (.+)$/gm, '<li>$2</li>').replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br/>');
   html = '<p>' + html + '</p>';
   html = html.replace(/<p>(<h[1-3]>)/g, '$1').replace(/(<\/h[1-3]>)<\/p>/g, '$1');
   html = html.replace(/<p>(<li>)/g, '<ul>$1').replace(/(<\/li>)<\/p>/g, '$1</ul>');
@@ -279,9 +379,8 @@ function renderMarkdown(text) {
 // Reusable Components
 // ============================================================
 
-function Loading({
-  text
-}) {
+function Loading(_ref5) {
+  var text = _ref5.text;
   return /*#__PURE__*/React.createElement("div", {
     className: "loading"
   }, /*#__PURE__*/React.createElement("div", {
@@ -290,39 +389,39 @@ function Loading({
     className: "loading-text"
   }, text || 'Loading...'));
 }
-function EmptyState({
-  icon,
-  title,
-  description,
-  action
-}) {
+function EmptyState(_ref6) {
+  var icon = _ref6.icon,
+    title = _ref6.title,
+    description = _ref6.description,
+    action = _ref6.action;
   return /*#__PURE__*/React.createElement("div", {
     className: "empty-state"
   }, /*#__PURE__*/React.createElement("span", {
     className: "empty-state-icon"
-  }, icon || '\uD83D\uDCED'), /*#__PURE__*/React.createElement("h3", null, title || 'Nothing here yet'), /*#__PURE__*/React.createElement("p", null, description || 'Get started by creating your first item.'), action);
+  }, icon || "\uD83D\uDCED"), /*#__PURE__*/React.createElement("h3", null, title || 'Nothing here yet'), /*#__PURE__*/React.createElement("p", null, description || 'Get started by creating your first item.'), action);
 }
-function Modal({
-  title,
-  children,
-  onClose,
-  size,
-  footer
-}) {
-  useEffect(() => {
-    const handler = e => {
+function Modal(_ref7) {
+  var title = _ref7.title,
+    children = _ref7.children,
+    onClose = _ref7.onClose,
+    size = _ref7.size,
+    footer = _ref7.footer;
+  useEffect(function () {
+    var handler = function handler(e) {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    return function () {
+      return window.removeEventListener('keydown', handler);
+    };
   }, [onClose]);
   return /*#__PURE__*/React.createElement("div", {
     className: "modal-overlay",
-    onClick: e => {
+    onClick: function onClick(e) {
       if (e.target === e.currentTarget) onClose();
     }
   }, /*#__PURE__*/React.createElement("div", {
-    className: `modal ${size === 'lg' ? 'modal-lg' : size === 'xl' ? 'modal-xl' : ''}`
+    className: "modal ".concat(size === 'lg' ? 'modal-lg' : size === 'xl' ? 'modal-xl' : '')
   }, /*#__PURE__*/React.createElement("div", {
     className: "modal-header"
   }, /*#__PURE__*/React.createElement("h2", null, title), /*#__PURE__*/React.createElement("button", {
@@ -340,28 +439,61 @@ function Modal({
 // ============================================================
 
 function LoginPage() {
-  const {
-    login
-  } = useAuth();
-  const toast = useToast();
-  const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const handleSubmit = async e => {
-    e.preventDefault();
-    if (!email || !password) return toast('Please fill in all fields', 'warning');
-    setLoading(true);
-    try {
-      await login(email, password);
-      toast('Welcome back!', 'success');
-      navigate('/');
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
+  var _useAuth = useAuth(),
+    login = _useAuth.login;
+  var toast = useToast();
+  var navigate = useNavigate();
+  var _useState7 = useState(''),
+    _useState8 = _slicedToArray(_useState7, 2),
+    email = _useState8[0],
+    setEmail = _useState8[1];
+  var _useState9 = useState(''),
+    _useState0 = _slicedToArray(_useState9, 2),
+    password = _useState0[0],
+    setPassword = _useState0[1];
+  var _useState1 = useState(false),
+    _useState10 = _slicedToArray(_useState1, 2),
+    loading = _useState10[0],
+    setLoading = _useState10[1];
+  var handleSubmit = /*#__PURE__*/function () {
+    var _ref8 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4(e) {
+      var _t;
+      return _regenerator().w(function (_context4) {
+        while (1) switch (_context4.p = _context4.n) {
+          case 0:
+            e.preventDefault();
+            if (!(!email || !password)) {
+              _context4.n = 1;
+              break;
+            }
+            return _context4.a(2, toast('Please fill in all fields', 'warning'));
+          case 1:
+            setLoading(true);
+            _context4.p = 2;
+            _context4.n = 3;
+            return login(email, password);
+          case 3:
+            toast('Welcome back!', 'success');
+            navigate('/');
+            _context4.n = 5;
+            break;
+          case 4:
+            _context4.p = 4;
+            _t = _context4.v;
+            toast(_t.message, 'error');
+          case 5:
+            _context4.p = 5;
+            setLoading(false);
+            return _context4.f(5);
+          case 6:
+            return _context4.a(2);
+        }
+      }, _callee4, null, [[2, 4, 5, 6]]);
+    }));
+    return function handleSubmit(_x4) {
+      return _ref8.apply(this, arguments);
+    };
+  }();
   return /*#__PURE__*/React.createElement("div", {
     className: "auth-page"
   }, /*#__PURE__*/React.createElement("div", {
@@ -370,7 +502,7 @@ function LoginPage() {
     className: "auth-logo"
   }, /*#__PURE__*/React.createElement("div", {
     className: "auth-logo-icon"
-  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("h1", null, "CODEYBEE"), /*#__PURE__*/React.createElement("p", null, "Build Better Code, Together"), /*#__PURE__*/React.createElement("div", {
+  }, "\uD83D\uDC1D"), /*#__PURE__*/React.createElement("h1", null, "CODEYBEE"), /*#__PURE__*/React.createElement("p", null, "Build Better Code, Together"), /*#__PURE__*/React.createElement("div", {
     className: "auth-tagline"
   }, "by AI BizHive")), /*#__PURE__*/React.createElement("form", {
     onSubmit: handleSubmit
@@ -383,7 +515,9 @@ function LoginPage() {
     type: "email",
     placeholder: "you@company.com",
     value: email,
-    onChange: e => setEmail(e.target.value)
+    onChange: function onChange(e) {
+      return setEmail(e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -393,7 +527,9 @@ function LoginPage() {
     type: "password",
     placeholder: "Enter your password",
     value: password,
-    onChange: e => setPassword(e.target.value)
+    onChange: function onChange(e) {
+      return setPassword(e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-block btn-lg",
     type: "submit",
@@ -410,37 +546,68 @@ function LoginPage() {
   }, "Create one"))));
 }
 function RegisterPage() {
-  const {
-    register
-  } = useAuth();
-  const toast = useToast();
-  const navigate = useNavigate();
-  const [form, setForm] = useState({
-    email: '',
-    password: '',
-    first_name: '',
-    last_name: '',
-    division: 'fullstack'
-  });
-  const [loading, setLoading] = useState(false);
-  const set = (k, v) => setForm(prev => ({
-    ...prev,
-    [k]: v
-  }));
-  const handleSubmit = async e => {
-    e.preventDefault();
-    if (!form.email || !form.password || !form.first_name) return toast('Please fill required fields', 'warning');
-    setLoading(true);
-    try {
-      await register(form);
-      toast('Account created successfully!', 'success');
-      navigate('/');
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setLoading(false);
-    }
+  var _useAuth2 = useAuth(),
+    register = _useAuth2.register;
+  var toast = useToast();
+  var navigate = useNavigate();
+  var _useState11 = useState({
+      email: '',
+      password: '',
+      first_name: '',
+      last_name: '',
+      division: 'fullstack'
+    }),
+    _useState12 = _slicedToArray(_useState11, 2),
+    form = _useState12[0],
+    setForm = _useState12[1];
+  var _useState13 = useState(false),
+    _useState14 = _slicedToArray(_useState13, 2),
+    loading = _useState14[0],
+    setLoading = _useState14[1];
+  var set = function set(k, v) {
+    return setForm(function (prev) {
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, k, v));
+    });
   };
+  var handleSubmit = /*#__PURE__*/function () {
+    var _ref9 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(e) {
+      var _t2;
+      return _regenerator().w(function (_context5) {
+        while (1) switch (_context5.p = _context5.n) {
+          case 0:
+            e.preventDefault();
+            if (!(!form.email || !form.password || !form.first_name)) {
+              _context5.n = 1;
+              break;
+            }
+            return _context5.a(2, toast('Please fill required fields', 'warning'));
+          case 1:
+            setLoading(true);
+            _context5.p = 2;
+            _context5.n = 3;
+            return register(form);
+          case 3:
+            toast('Account created successfully!', 'success');
+            navigate('/');
+            _context5.n = 5;
+            break;
+          case 4:
+            _context5.p = 4;
+            _t2 = _context5.v;
+            toast(_t2.message, 'error');
+          case 5:
+            _context5.p = 5;
+            setLoading(false);
+            return _context5.f(5);
+          case 6:
+            return _context5.a(2);
+        }
+      }, _callee5, null, [[2, 4, 5, 6]]);
+    }));
+    return function handleSubmit(_x5) {
+      return _ref9.apply(this, arguments);
+    };
+  }();
   return /*#__PURE__*/React.createElement("div", {
     className: "auth-page"
   }, /*#__PURE__*/React.createElement("div", {
@@ -449,7 +616,7 @@ function RegisterPage() {
     className: "auth-logo"
   }, /*#__PURE__*/React.createElement("div", {
     className: "auth-logo-icon"
-  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("h1", null, "CODEYBEE"), /*#__PURE__*/React.createElement("p", null, "Create your account")), /*#__PURE__*/React.createElement("form", {
+  }, "\uD83D\uDC1D"), /*#__PURE__*/React.createElement("h1", null, "CODEYBEE"), /*#__PURE__*/React.createElement("p", null, "Create your account")), /*#__PURE__*/React.createElement("form", {
     onSubmit: handleSubmit
   }, /*#__PURE__*/React.createElement("div", {
     className: "form-row"
@@ -463,7 +630,9 @@ function RegisterPage() {
     className: "form-input",
     placeholder: "John",
     value: form.first_name,
-    onChange: e => set('first_name', e.target.value)
+    onChange: function onChange(e) {
+      return set('first_name', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -472,7 +641,9 @@ function RegisterPage() {
     className: "form-input",
     placeholder: "Doe",
     value: form.last_name,
-    onChange: e => set('last_name', e.target.value)
+    onChange: function onChange(e) {
+      return set('last_name', e.target.value);
+    }
   }))), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -484,7 +655,9 @@ function RegisterPage() {
     type: "email",
     placeholder: "you@company.com",
     value: form.email,
-    onChange: e => set('email', e.target.value)
+    onChange: function onChange(e) {
+      return set('email', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -496,7 +669,9 @@ function RegisterPage() {
     type: "password",
     placeholder: "Min 8 characters",
     value: form.password,
-    onChange: e => set('password', e.target.value)
+    onChange: function onChange(e) {
+      return set('password', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -504,11 +679,15 @@ function RegisterPage() {
   }, "Division"), /*#__PURE__*/React.createElement("select", {
     className: "form-select",
     value: form.division,
-    onChange: e => set('division', e.target.value)
-  }, DIVISIONS.map(d => /*#__PURE__*/React.createElement("option", {
-    key: d,
-    value: d
-  }, d.charAt(0).toUpperCase() + d.slice(1))))), /*#__PURE__*/React.createElement("button", {
+    onChange: function onChange(e) {
+      return set('division', e.target.value);
+    }
+  }, DIVISIONS.map(function (d) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: d,
+      value: d
+    }, d.charAt(0).toUpperCase() + d.slice(1));
+  }))), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-block btn-lg",
     type: "submit",
     disabled: loading
@@ -528,79 +707,77 @@ function RegisterPage() {
 // Layout Components
 // ============================================================
 
-function Sidebar({
-  sidebarOpen,
-  onCloseSidebar
-}) {
-  const {
-    user,
-    logout
-  } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const links = [{
+function Sidebar(_ref0) {
+  var sidebarOpen = _ref0.sidebarOpen,
+    onCloseSidebar = _ref0.onCloseSidebar;
+  var _useAuth3 = useAuth(),
+    user = _useAuth3.user,
+    logout = _useAuth3.logout;
+  var location = useLocation();
+  var navigate = useNavigate();
+  var links = [{
     label: 'Dashboard',
     path: '/',
-    icon: '\u2302'
+    icon: "\u2302"
   }, {
     label: 'Projects',
     path: '/projects',
-    icon: '\uD83D\uDCC1'
+    icon: "\uD83D\uDCC1"
   }, {
     section: 'Management'
   }, {
     label: 'Tasks',
     path: '/tasks',
-    icon: '\u2611'
+    icon: "\u2611"
   }, {
     label: 'Knowledge Base',
     path: '/knowledge',
-    icon: '\uD83D\uDCDA'
+    icon: "\uD83D\uDCDA"
   }, {
     section: 'Quality'
   }, {
     label: 'SRS Documents',
     path: '/srs',
-    icon: '\uD83D\uDCDD'
+    icon: "\uD83D\uDCDD"
   }, {
     label: 'Assessments',
     path: '/assessments',
-    icon: '\uD83D\uDCCA'
+    icon: "\uD83D\uDCCA"
   }, {
     section: 'Development'
   }, {
     label: 'Coaching',
     path: '/coaching',
-    icon: '\uD83C\uDFAF'
+    icon: "\uD83C\uDFAF"
   }, {
     label: 'Git Repos',
     path: '/git',
-    icon: '\uD83D\uDD17'
+    icon: "\uD83D\uDD17"
   }, {
     section: 'Account'
   }, {
     label: 'Settings',
     path: '/settings',
-    icon: '\u2699'
+    icon: "\u2699"
   }];
-  const isActive = path => {
+  var isActive = function isActive(path) {
     if (path === '/') return location.pathname === '/' || location.pathname === '';
     return location.pathname.startsWith(path);
   };
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
-    className: `sidebar-overlay ${sidebarOpen ? 'active' : ''}`,
+    className: "sidebar-overlay ".concat(sidebarOpen ? 'active' : ''),
     onClick: onCloseSidebar
   }), /*#__PURE__*/React.createElement("aside", {
-    className: `sidebar ${sidebarOpen ? 'open' : ''}`
+    className: "sidebar ".concat(sidebarOpen ? 'open' : '')
   }, /*#__PURE__*/React.createElement("div", {
     className: "sidebar-header"
   }, /*#__PURE__*/React.createElement("div", {
     className: "sidebar-brand"
   }, /*#__PURE__*/React.createElement("div", {
     className: "sidebar-brand-icon"
-  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", null, "CODEYBEE"), /*#__PURE__*/React.createElement("small", null, "by AI BizHive")))), /*#__PURE__*/React.createElement("nav", {
+  }, "\uD83D\uDC1D"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", null, "CODEYBEE"), /*#__PURE__*/React.createElement("small", null, "by AI BizHive")))), /*#__PURE__*/React.createElement("nav", {
     className: "sidebar-nav"
-  }, links.map((item, i) => {
+  }, links.map(function (item, i) {
     if (item.section) {
       return /*#__PURE__*/React.createElement("div", {
         key: i,
@@ -609,8 +786,8 @@ function Sidebar({
     }
     return /*#__PURE__*/React.createElement("a", {
       key: item.path,
-      className: `sidebar-link ${isActive(item.path) ? 'active' : ''}`,
-      onClick: () => {
+      className: "sidebar-link ".concat(isActive(item.path) ? 'active' : ''),
+      onClick: function onClick() {
         navigate(item.path);
         onCloseSidebar();
       }
@@ -629,25 +806,69 @@ function Sidebar({
     className: "sidebar-user-name"
   }, userName(user)), /*#__PURE__*/React.createElement("div", {
     className: "sidebar-user-role"
-  }, user?.division || 'Member')), /*#__PURE__*/React.createElement("button", {
+  }, (user === null || user === void 0 ? void 0 : user.division) || 'Member')), /*#__PURE__*/React.createElement("button", {
     className: "sidebar-logout",
     onClick: logout,
     title: "Logout"
-  }, '\u23FB')))));
+  }, "\u23FB")))));
 }
 function AppLayout() {
-  const {
-    user
-  } = useAuth();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  var _useAuth4 = useAuth(),
+    user = _useAuth4.user,
+    updateUser = _useAuth4.updateUser;
+  var _useState15 = useState(false),
+    _useState16 = _slicedToArray(_useState15, 2),
+    sidebarOpen = _useState16[0],
+    setSidebarOpen = _useState16[1];
+  var _useState17 = useState(false),
+    _useState18 = _slicedToArray(_useState17, 2),
+    showOnboarding = _useState18[0],
+    setShowOnboarding = _useState18[1];
+  useEffect(function () {
+    if (user && !user.onboarding_completed) {
+      setShowOnboarding(true);
+    }
+  }, [user]);
+  var completeOnboarding = /*#__PURE__*/function () {
+    var _ref1 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6() {
+      var _t3;
+      return _regenerator().w(function (_context6) {
+        while (1) switch (_context6.p = _context6.n) {
+          case 0:
+            setShowOnboarding(false);
+            _context6.p = 1;
+            _context6.n = 2;
+            return api.post('/auth/onboarding/complete');
+          case 2:
+            updateUser(_objectSpread(_objectSpread({}, user), {}, {
+              onboarding_completed: true
+            }));
+            _context6.n = 4;
+            break;
+          case 3:
+            _context6.p = 3;
+            _t3 = _context6.v;
+          case 4:
+            return _context6.a(2);
+        }
+      }, _callee6, null, [[1, 3]]);
+    }));
+    return function completeOnboarding() {
+      return _ref1.apply(this, arguments);
+    };
+  }();
   if (!user) return /*#__PURE__*/React.createElement(Navigate, {
     to: "/login"
   });
   return /*#__PURE__*/React.createElement("div", {
     className: "app-layout"
-  }, /*#__PURE__*/React.createElement(Sidebar, {
+  }, showOnboarding && /*#__PURE__*/React.createElement(OnboardingOverlay, {
+    onComplete: completeOnboarding
+  }), /*#__PURE__*/React.createElement(Sidebar, {
     sidebarOpen: sidebarOpen,
-    onCloseSidebar: () => setSidebarOpen(false)
+    onCloseSidebar: function onCloseSidebar() {
+      return setSidebarOpen(false);
+    }
   }), /*#__PURE__*/React.createElement("div", {
     className: "main-content"
   }, /*#__PURE__*/React.createElement("div", {
@@ -656,8 +877,10 @@ function AppLayout() {
     className: "top-bar-left"
   }, /*#__PURE__*/React.createElement("button", {
     className: "mobile-menu-btn",
-    onClick: () => setSidebarOpen(true)
-  }, '\u2630')), /*#__PURE__*/React.createElement("div", {
+    onClick: function onClick() {
+      return setSidebarOpen(true);
+    }
+  }, "\u2630")), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12,
       color: '#9ca3af'
@@ -703,23 +926,34 @@ function AppLayout() {
 }
 
 // Redirect components for global nav - show a project selector
-function GlobalRedirect({
-  section
-}) {
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
-  useEffect(() => {
-    api.get('/projects').then(d => setProjects(d.projects || [])).catch(() => {}).finally(() => setLoading(false));
+function GlobalRedirect(_ref10) {
+  var section = _ref10.section;
+  var _useState19 = useState([]),
+    _useState20 = _slicedToArray(_useState19, 2),
+    projects = _useState20[0],
+    setProjects = _useState20[1];
+  var _useState21 = useState(true),
+    _useState22 = _slicedToArray(_useState21, 2),
+    loading = _useState22[0],
+    setLoading = _useState22[1];
+  var navigate = useNavigate();
+  useEffect(function () {
+    api.get('/projects').then(function (d) {
+      return setProjects(d.projects || []);
+    })["catch"](function () {})["finally"](function () {
+      return setLoading(false);
+    });
   }, []);
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
   if (projects.length === 0) return /*#__PURE__*/React.createElement(EmptyState, {
-    icon: '\uD83D\uDCC1',
+    icon: "\uD83D\uDCC1",
     title: "No projects yet",
     description: "Create a project first to access this section.",
     action: /*#__PURE__*/React.createElement("button", {
       className: "btn btn-primary",
-      onClick: () => navigate('/projects')
+      onClick: function onClick() {
+        return navigate('/projects');
+      }
     }, "Go to Projects")
   });
   if (projects.length === 1) {
@@ -730,15 +964,19 @@ function GlobalRedirect({
     className: "page-header"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", null, "Select a Project"), /*#__PURE__*/React.createElement("p", null, "Choose a project to view its ", section))), /*#__PURE__*/React.createElement("div", {
     className: "project-grid"
-  }, projects.map(p => /*#__PURE__*/React.createElement("div", {
-    key: p.id || p._id,
-    className: "project-card",
-    onClick: () => navigate('/projects/' + (p.id || p._id) + '/' + section)
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "project-card-name"
-  }, p.name), /*#__PURE__*/React.createElement("div", {
-    className: "project-card-desc"
-  }, p.description || 'No description')))));
+  }, projects.map(function (p) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: p.id || p._id,
+      className: "project-card",
+      onClick: function onClick() {
+        return navigate('/projects/' + (p.id || p._id) + '/' + section);
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "project-card-name"
+    }, p.name), /*#__PURE__*/React.createElement("div", {
+      className: "project-card-desc"
+    }, p.description || 'No description'));
+  })));
 }
 function GlobalTasksRedirect() {
   return /*#__PURE__*/React.createElement(GlobalRedirect, {
@@ -776,31 +1014,50 @@ function GlobalGitRedirect() {
 // ============================================================
 
 function DashboardPage() {
-  const {
-    user
-  } = useAuth();
-  const [stats, setStats] = useState(null);
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
-  useEffect(() => {
-    Promise.all([api.get('/users/dashboard').catch(() => null), api.get('/projects').catch(() => ({
-      projects: []
-    }))]).then(([s, p]) => {
+  var _useAuth5 = useAuth(),
+    user = _useAuth5.user;
+  var _useState23 = useState(null),
+    _useState24 = _slicedToArray(_useState23, 2),
+    stats = _useState24[0],
+    setStats = _useState24[1];
+  var _useState25 = useState([]),
+    _useState26 = _slicedToArray(_useState25, 2),
+    projects = _useState26[0],
+    setProjects = _useState26[1];
+  var _useState27 = useState(true),
+    _useState28 = _slicedToArray(_useState27, 2),
+    loading = _useState28[0],
+    setLoading = _useState28[1];
+  var navigate = useNavigate();
+  useEffect(function () {
+    Promise.all([api.get('/users/dashboard')["catch"](function () {
+      return null;
+    }), api.get('/projects')["catch"](function () {
+      return {
+        projects: []
+      };
+    })]).then(function (_ref11) {
+      var _ref12 = _slicedToArray(_ref11, 2),
+        s = _ref12[0],
+        p = _ref12[1];
       // Dashboard response has { tasks: [{status,count},...], recentActivity: [...], upcomingCoaching: [...] }
-      const dashData = s || {};
-      const taskRows = dashData.tasks || [];
-      const totalTasks = taskRows.reduce((sum, t) => sum + parseInt(t.count || 0), 0);
+      var dashData = s || {};
+      var taskRows = dashData.tasks || [];
+      var totalTasks = taskRows.reduce(function (sum, t) {
+        return sum + parseInt(t.count || 0);
+      }, 0);
       setStats({
         tasks_count: totalTasks,
         recentActivity: dashData.recentActivity || [],
         upcomingCoaching: dashData.upcomingCoaching || []
       });
       setProjects(p.projects || []);
-    }).finally(() => setLoading(false));
+    })["finally"](function () {
+      return setLoading(false);
+    });
   }, []);
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
-  const s = stats || {};
+  var s = stats || {};
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "page-header"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", null, "Dashboard"), /*#__PURE__*/React.createElement("p", null, "Welcome back, ", userName(user)))), /*#__PURE__*/React.createElement("div", {
@@ -809,7 +1066,7 @@ function DashboardPage() {
     className: "stat-card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "stat-icon primary"
-  }, '\uD83D\uDCC1'), /*#__PURE__*/React.createElement("div", {
+  }, "\uD83D\uDCC1"), /*#__PURE__*/React.createElement("div", {
     className: "stat-info"
   }, /*#__PURE__*/React.createElement("h4", null, "Projects"), /*#__PURE__*/React.createElement("div", {
     className: "stat-value"
@@ -817,7 +1074,7 @@ function DashboardPage() {
     className: "stat-card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "stat-icon info"
-  }, '\u2611'), /*#__PURE__*/React.createElement("div", {
+  }, "\u2611"), /*#__PURE__*/React.createElement("div", {
     className: "stat-info"
   }, /*#__PURE__*/React.createElement("h4", null, "My Tasks"), /*#__PURE__*/React.createElement("div", {
     className: "stat-value"
@@ -825,7 +1082,7 @@ function DashboardPage() {
     className: "stat-card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "stat-icon success"
-  }, '\uD83C\uDFAF'), /*#__PURE__*/React.createElement("div", {
+  }, "\uD83C\uDFAF"), /*#__PURE__*/React.createElement("div", {
     className: "stat-info"
   }, /*#__PURE__*/React.createElement("h4", null, "Coaching"), /*#__PURE__*/React.createElement("div", {
     className: "stat-value"
@@ -833,7 +1090,7 @@ function DashboardPage() {
     className: "stat-card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "stat-icon warning"
-  }, '\uD83D\uDCDD'), /*#__PURE__*/React.createElement("div", {
+  }, "\uD83D\uDCDD"), /*#__PURE__*/React.createElement("div", {
     className: "stat-info"
   }, /*#__PURE__*/React.createElement("h4", null, "Recent Activity"), /*#__PURE__*/React.createElement("div", {
     className: "stat-value"
@@ -846,34 +1103,42 @@ function DashboardPage() {
   }, /*#__PURE__*/React.createElement("h3", null, "Recent Projects")), /*#__PURE__*/React.createElement("div", {
     className: "card-body"
   }, projects.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
-    icon: '\uD83D\uDCC1',
+    icon: "\uD83D\uDCC1",
     title: "No projects",
     description: "Create your first project to get started.",
     action: /*#__PURE__*/React.createElement("button", {
       className: "btn btn-primary btn-sm",
-      onClick: () => navigate('/projects')
+      onClick: function onClick() {
+        return navigate('/projects');
+      }
     }, "Create Project")
   }) : /*#__PURE__*/React.createElement("div", {
     className: "table-wrap"
-  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Name"), /*#__PURE__*/React.createElement("th", null, "Tech Stack"), /*#__PURE__*/React.createElement("th", null, "Created"))), /*#__PURE__*/React.createElement("tbody", null, projects.slice(0, 5).map(p => /*#__PURE__*/React.createElement("tr", {
-    key: p.id || p._id,
-    style: {
-      cursor: 'pointer'
-    },
-    onClick: () => navigate('/projects/' + (p.id || p._id))
-  }, /*#__PURE__*/React.createElement("td", {
-    style: {
-      fontWeight: 500
-    }
-  }, p.name), /*#__PURE__*/React.createElement("td", null, (p.tech_stack || []).map(t => /*#__PURE__*/React.createElement("span", {
-    key: t,
-    className: "tech-tag",
-    style: {
-      marginRight: 4
-    }
-  }, t))), /*#__PURE__*/React.createElement("td", {
-    className: "text-muted text-sm"
-  }, formatDate(p.created_at))))))))), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Name"), /*#__PURE__*/React.createElement("th", null, "Tech Stack"), /*#__PURE__*/React.createElement("th", null, "Created"))), /*#__PURE__*/React.createElement("tbody", null, projects.slice(0, 5).map(function (p) {
+    return /*#__PURE__*/React.createElement("tr", {
+      key: p.id || p._id,
+      style: {
+        cursor: 'pointer'
+      },
+      onClick: function onClick() {
+        return navigate('/projects/' + (p.id || p._id));
+      }
+    }, /*#__PURE__*/React.createElement("td", {
+      style: {
+        fontWeight: 500
+      }
+    }, p.name), /*#__PURE__*/React.createElement("td", null, (p.tech_stack || []).map(function (t) {
+      return /*#__PURE__*/React.createElement("span", {
+        key: t,
+        className: "tech-tag",
+        style: {
+          marginRight: 4
+        }
+      }, t);
+    })), /*#__PURE__*/React.createElement("td", {
+      className: "text-muted text-sm"
+    }, formatDate(p.created_at)));
+  })))))), /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-header"
@@ -886,23 +1151,35 @@ function DashboardPage() {
     }
   }, /*#__PURE__*/React.createElement("button", {
     className: "btn btn-secondary btn-block",
-    onClick: () => navigate('/projects')
-  }, '\uD83D\uDCC1', " View Projects"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return navigate('/projects');
+    }
+  }, "\uD83D\uDCC1", " View Projects"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-secondary btn-block",
-    onClick: () => navigate('/tasks')
-  }, '\u2611', " Task Board"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return navigate('/tasks');
+    }
+  }, "\u2611", " Task Board"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-secondary btn-block",
-    onClick: () => navigate('/srs')
-  }, '\uD83D\uDCDD', " SRS Documents"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return navigate('/srs');
+    }
+  }, "\uD83D\uDCDD", " SRS Documents"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-secondary btn-block",
-    onClick: () => navigate('/assessments')
-  }, '\uD83D\uDCCA', " Assessments"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return navigate('/assessments');
+    }
+  }, "\uD83D\uDCCA", " Assessments"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-secondary btn-block",
-    onClick: () => navigate('/knowledge')
-  }, '\uD83D\uDCDA', " Knowledge Base"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return navigate('/knowledge');
+    }
+  }, "\uD83D\uDCDA", " Knowledge Base"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-secondary btn-block",
-    onClick: () => navigate('/coaching')
-  }, '\uD83C\uDFAF', " Coaching")))), (s.recentActivity || []).length > 0 && /*#__PURE__*/React.createElement("div", {
+    onClick: function onClick() {
+      return navigate('/coaching');
+    }
+  }, "\uD83C\uDFAF", " Coaching")))), (s.recentActivity || []).length > 0 && /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-header"
@@ -910,18 +1187,20 @@ function DashboardPage() {
     className: "card-body"
   }, /*#__PURE__*/React.createElement("div", {
     className: "activity-list"
-  }, (s.recentActivity || []).map((a, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    className: "activity-item"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "activity-dot"
-  }), /*#__PURE__*/React.createElement("div", {
-    className: "activity-content"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "activity-text"
-  }, a.user_name ? a.user_name + ': ' : '', a.action || a.description, a.project_name ? ' in ' + a.project_name : ''), /*#__PURE__*/React.createElement("div", {
-    className: "activity-time"
-  }, timeAgo(a.created_at || a.timestamp)))))))));
+  }, (s.recentActivity || []).map(function (a, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      className: "activity-item"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "activity-dot"
+    }), /*#__PURE__*/React.createElement("div", {
+      className: "activity-content"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "activity-text"
+    }, a.user_name ? a.user_name + ': ' : '', a.action || a.description, a.project_name ? ' in ' + a.project_name : ''), /*#__PURE__*/React.createElement("div", {
+      className: "activity-time"
+    }, timeAgo(a.created_at || a.timestamp))));
+  })))));
 }
 
 // ============================================================
@@ -929,14 +1208,29 @@ function DashboardPage() {
 // ============================================================
 
 function ProjectsPage() {
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showCreate, setShowCreate] = useState(false);
-  const toast = useToast();
-  const navigate = useNavigate();
-  const load = () => {
+  var _useState29 = useState([]),
+    _useState30 = _slicedToArray(_useState29, 2),
+    projects = _useState30[0],
+    setProjects = _useState30[1];
+  var _useState31 = useState(true),
+    _useState32 = _slicedToArray(_useState31, 2),
+    loading = _useState32[0],
+    setLoading = _useState32[1];
+  var _useState33 = useState(false),
+    _useState34 = _slicedToArray(_useState33, 2),
+    showCreate = _useState34[0],
+    setShowCreate = _useState34[1];
+  var toast = useToast();
+  var navigate = useNavigate();
+  var load = function load() {
     setLoading(true);
-    api.get('/projects').then(d => setProjects(d.projects || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    api.get('/projects').then(function (d) {
+      return setProjects(d.projects || []);
+    })["catch"](function (e) {
+      return toast(e.message, 'error');
+    })["finally"](function () {
+      return setLoading(false);
+    });
   };
   useEffect(load, []);
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
@@ -945,81 +1239,134 @@ function ProjectsPage() {
     className: "page-header-actions"
   }, /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary",
-    onClick: () => setShowCreate(true)
+    onClick: function onClick() {
+      return setShowCreate(true);
+    }
   }, "+ New Project"))), loading ? /*#__PURE__*/React.createElement(Loading, null) : projects.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
-    icon: '\uD83D\uDCC1',
+    icon: "\uD83D\uDCC1",
     title: "No projects yet",
     description: "Create your first project to get started with CodeyBee.",
     action: /*#__PURE__*/React.createElement("button", {
       className: "btn btn-primary",
-      onClick: () => setShowCreate(true)
+      onClick: function onClick() {
+        return setShowCreate(true);
+      }
     }, "Create Project")
   }) : /*#__PURE__*/React.createElement("div", {
     className: "project-grid"
-  }, projects.map(p => /*#__PURE__*/React.createElement("div", {
-    key: p.id || p._id,
-    className: "project-card",
-    onClick: () => navigate('/projects/' + (p.id || p._id))
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "project-card-name"
-  }, p.name), /*#__PURE__*/React.createElement("div", {
-    className: "project-card-desc"
-  }, p.description || 'No description provided'), /*#__PURE__*/React.createElement("div", {
-    className: "project-card-tech"
-  }, (p.tech_stack || []).map(t => /*#__PURE__*/React.createElement("span", {
-    key: t,
-    className: "tech-tag"
-  }, t))), /*#__PURE__*/React.createElement("div", {
-    className: "project-card-stats"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "project-card-stat"
-  }, /*#__PURE__*/React.createElement("strong", null, p.member_count || 0), "Members"), /*#__PURE__*/React.createElement("div", {
-    className: "project-card-stat"
-  }, /*#__PURE__*/React.createElement("strong", null, p.task_count || 0), "Tasks"), /*#__PURE__*/React.createElement("div", {
-    className: "project-card-stat"
-  }, /*#__PURE__*/React.createElement("strong", null, formatDate(p.created_at)), "Created"))))), showCreate && /*#__PURE__*/React.createElement(CreateProjectModal, {
-    onClose: () => setShowCreate(false),
-    onCreated: () => {
+  }, projects.map(function (p) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: p.id || p._id,
+      className: "project-card",
+      onClick: function onClick() {
+        return navigate('/projects/' + (p.id || p._id));
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "project-card-name"
+    }, p.name), /*#__PURE__*/React.createElement("div", {
+      className: "project-card-desc"
+    }, p.description || 'No description provided'), /*#__PURE__*/React.createElement("div", {
+      className: "project-card-tech"
+    }, (p.tech_stack || []).map(function (t) {
+      return /*#__PURE__*/React.createElement("span", {
+        key: t,
+        className: "tech-tag"
+      }, t);
+    })), /*#__PURE__*/React.createElement("div", {
+      className: "project-card-stats"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "project-card-stat"
+    }, /*#__PURE__*/React.createElement("strong", null, p.member_count || 0), "Members"), /*#__PURE__*/React.createElement("div", {
+      className: "project-card-stat"
+    }, /*#__PURE__*/React.createElement("strong", null, p.task_count || 0), "Tasks"), /*#__PURE__*/React.createElement("div", {
+      className: "project-card-stat"
+    }, /*#__PURE__*/React.createElement("strong", null, formatDate(p.created_at)), "Created")));
+  })), showCreate && /*#__PURE__*/React.createElement(CreateProjectModal, {
+    onClose: function onClose() {
+      return setShowCreate(false);
+    },
+    onCreated: function onCreated() {
       setShowCreate(false);
       load();
     }
   }));
 }
-function CreateProjectModal({
-  onClose,
-  onCreated
-}) {
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [techInput, setTechInput] = useState('');
-  const [techStack, setTechStack] = useState([]);
-  const [saving, setSaving] = useState(false);
-  const toast = useToast();
-  const addTech = () => {
-    const t = techInput.trim();
+function CreateProjectModal(_ref13) {
+  var onClose = _ref13.onClose,
+    onCreated = _ref13.onCreated;
+  var _useState35 = useState(''),
+    _useState36 = _slicedToArray(_useState35, 2),
+    name = _useState36[0],
+    setName = _useState36[1];
+  var _useState37 = useState(''),
+    _useState38 = _slicedToArray(_useState37, 2),
+    description = _useState38[0],
+    setDescription = _useState38[1];
+  var _useState39 = useState(''),
+    _useState40 = _slicedToArray(_useState39, 2),
+    techInput = _useState40[0],
+    setTechInput = _useState40[1];
+  var _useState41 = useState([]),
+    _useState42 = _slicedToArray(_useState41, 2),
+    techStack = _useState42[0],
+    setTechStack = _useState42[1];
+  var _useState43 = useState(false),
+    _useState44 = _slicedToArray(_useState43, 2),
+    saving = _useState44[0],
+    setSaving = _useState44[1];
+  var toast = useToast();
+  var addTech = function addTech() {
+    var t = techInput.trim();
     if (t && !techStack.includes(t)) {
-      setTechStack(prev => [...prev, t]);
+      setTechStack(function (prev) {
+        return [].concat(_toConsumableArray(prev), [t]);
+      });
       setTechInput('');
     }
   };
-  const handleSubmit = async e => {
-    e.preventDefault();
-    if (!name) return toast('Project name is required', 'warning');
-    setSaving(true);
-    try {
-      await api.post('/projects', {
-        name,
-        description,
-        tech_stack: techStack
-      });
-      toast('Project created!', 'success');
-      onCreated();
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
+  var handleSubmit = /*#__PURE__*/function () {
+    var _ref14 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7(e) {
+      var _t4;
+      return _regenerator().w(function (_context7) {
+        while (1) switch (_context7.p = _context7.n) {
+          case 0:
+            e.preventDefault();
+            if (name) {
+              _context7.n = 1;
+              break;
+            }
+            return _context7.a(2, toast('Project name is required', 'warning'));
+          case 1:
+            setSaving(true);
+            _context7.p = 2;
+            _context7.n = 3;
+            return api.post('/projects', {
+              name: name,
+              description: description,
+              tech_stack: techStack
+            });
+          case 3:
+            toast('Project created!', 'success');
+            onCreated();
+            _context7.n = 5;
+            break;
+          case 4:
+            _context7.p = 4;
+            _t4 = _context7.v;
+            toast(_t4.message, 'error');
+          case 5:
+            _context7.p = 5;
+            setSaving(false);
+            return _context7.f(5);
+          case 6:
+            return _context7.a(2);
+        }
+      }, _callee7, null, [[2, 4, 5, 6]]);
+    }));
+    return function handleSubmit(_x6) {
+      return _ref14.apply(this, arguments);
+    };
+  }();
   return /*#__PURE__*/React.createElement(Modal, {
     title: "Create New Project",
     onClose: onClose,
@@ -1043,7 +1390,9 @@ function CreateProjectModal({
     className: "form-input",
     placeholder: "My Awesome Project",
     value: name,
-    onChange: e => setName(e.target.value)
+    onChange: function onChange(e) {
+      return setName(e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -1052,7 +1401,9 @@ function CreateProjectModal({
     className: "form-textarea",
     placeholder: "Describe your project...",
     value: description,
-    onChange: e => setDescription(e.target.value)
+    onChange: function onChange(e) {
+      return setDescription(e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -1066,8 +1417,10 @@ function CreateProjectModal({
     className: "form-input",
     placeholder: "e.g. React, Node.js",
     value: techInput,
-    onChange: e => setTechInput(e.target.value),
-    onKeyDown: e => {
+    onChange: function onChange(e) {
+      return setTechInput(e.target.value);
+    },
+    onKeyDown: function onKeyDown(e) {
       if (e.key === 'Enter') {
         e.preventDefault();
         addTech();
@@ -1084,14 +1437,22 @@ function CreateProjectModal({
       gap: 6,
       marginTop: 8
     }
-  }, techStack.map(t => /*#__PURE__*/React.createElement("span", {
-    key: t,
-    className: "tech-tag",
-    style: {
-      cursor: 'pointer'
-    },
-    onClick: () => setTechStack(prev => prev.filter(x => x !== t))
-  }, t, " \xD7"))))));
+  }, techStack.map(function (t) {
+    return /*#__PURE__*/React.createElement("span", {
+      key: t,
+      className: "tech-tag",
+      style: {
+        cursor: 'pointer'
+      },
+      onClick: function onClick() {
+        return setTechStack(function (prev) {
+          return prev.filter(function (x) {
+            return x !== t;
+          });
+        });
+      }
+    }, t, " \xD7");
+  })))));
 }
 
 // ============================================================
@@ -1099,40 +1460,56 @@ function CreateProjectModal({
 // ============================================================
 
 function ProjectDetailPage() {
-  const {
-    id
-  } = useParams();
-  const [project, setProject] = useState(null);
-  const [projectMembers, setProjectMembers] = useState([]);
-  const [projectStats, setProjectStats] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('overview');
-  const toast = useToast();
-  const navigate = useNavigate();
-  const location = useLocation();
-  useEffect(() => {
+  var _useParams = useParams(),
+    id = _useParams.id;
+  var _useState45 = useState(null),
+    _useState46 = _slicedToArray(_useState45, 2),
+    project = _useState46[0],
+    setProject = _useState46[1];
+  var _useState47 = useState([]),
+    _useState48 = _slicedToArray(_useState47, 2),
+    projectMembers = _useState48[0],
+    setProjectMembers = _useState48[1];
+  var _useState49 = useState({}),
+    _useState50 = _slicedToArray(_useState49, 2),
+    projectStats = _useState50[0],
+    setProjectStats = _useState50[1];
+  var _useState51 = useState(true),
+    _useState52 = _slicedToArray(_useState51, 2),
+    loading = _useState52[0],
+    setLoading = _useState52[1];
+  var _useState53 = useState('overview'),
+    _useState54 = _slicedToArray(_useState53, 2),
+    activeTab = _useState54[0],
+    setActiveTab = _useState54[1];
+  var toast = useToast();
+  var navigate = useNavigate();
+  var location = useLocation();
+  useEffect(function () {
     // Check if URL has a tab suffix
-    const parts = location.pathname.split('/');
-    const lastPart = parts[parts.length - 1];
+    var parts = location.pathname.split('/');
+    var lastPart = parts[parts.length - 1];
     if (['overview', 'srs', 'assessments', 'tasks', 'knowledge', 'coaching', 'git'].includes(lastPart)) {
       setActiveTab(lastPart);
     }
   }, [location.pathname]);
-  const loadProject = useCallback(() => {
+  var loadProject = useCallback(function () {
     setLoading(true);
-    api.get('/projects/' + id).then(d => {
+    api.get('/projects/' + id).then(function (d) {
       setProject(d.project || d);
       setProjectMembers(d.members || []);
       setProjectStats(d.stats || {});
-    }).catch(e => {
+    })["catch"](function (e) {
       toast(e.message, 'error');
       navigate('/projects');
-    }).finally(() => setLoading(false));
+    })["finally"](function () {
+      return setLoading(false);
+    });
   }, [id]);
   useEffect(loadProject, [id]);
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
   if (!project) return null;
-  const tabs = [{
+  var tabs = [{
     key: 'overview',
     label: 'Overview'
   }, {
@@ -1169,14 +1546,20 @@ function ProjectDetailPage() {
       cursor: 'pointer',
       fontSize: 14
     },
-    onClick: () => navigate('/projects')
+    onClick: function onClick() {
+      return navigate('/projects');
+    }
   }, "\u2190 Projects")), /*#__PURE__*/React.createElement("h1", null, project.name), /*#__PURE__*/React.createElement("p", null, project.description || 'No description'))), /*#__PURE__*/React.createElement("div", {
     className: "tabs"
-  }, tabs.map(t => /*#__PURE__*/React.createElement("button", {
-    key: t.key,
-    className: `tab ${activeTab === t.key ? 'active' : ''}`,
-    onClick: () => setActiveTab(t.key)
-  }, t.label))), activeTab === 'overview' && /*#__PURE__*/React.createElement(ProjectOverview, {
+  }, tabs.map(function (t) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: t.key,
+      className: "tab ".concat(activeTab === t.key ? 'active' : ''),
+      onClick: function onClick() {
+        return setActiveTab(t.key);
+      }
+    }, t.label);
+  })), activeTab === 'overview' && /*#__PURE__*/React.createElement(ProjectOverview, {
     project: project,
     members: projectMembers,
     stats: projectStats,
@@ -1196,17 +1579,21 @@ function ProjectDetailPage() {
     projectName: project.name
   }));
 }
-function ProjectOverview({
-  project,
-  members,
-  stats,
-  onUpdate
-}) {
-  const [activity, setActivity] = useState([]);
-  const toast = useToast();
-  useEffect(() => {
-    const pid = project.id || project._id;
-    api.get('/projects/' + pid + '/activity').then(d => setActivity(d.activities || d.activity || [])).catch(() => {});
+function ProjectOverview(_ref15) {
+  var project = _ref15.project,
+    members = _ref15.members,
+    stats = _ref15.stats,
+    onUpdate = _ref15.onUpdate;
+  var _useState55 = useState([]),
+    _useState56 = _slicedToArray(_useState55, 2),
+    activity = _useState56[0],
+    setActivity = _useState56[1];
+  var toast = useToast();
+  useEffect(function () {
+    var pid = project.id || project._id;
+    api.get('/projects/' + pid + '/activity').then(function (d) {
+      return setActivity(d.activities || d.activity || []);
+    })["catch"](function () {});
   }, [project]);
   return /*#__PURE__*/React.createElement("div", {
     className: "dashboard-grid"
@@ -1234,10 +1621,12 @@ function ProjectOverview({
       flexWrap: 'wrap',
       gap: 6
     }
-  }, (project.tech_stack || []).map(t => /*#__PURE__*/React.createElement("span", {
-    key: t,
-    className: "tech-tag"
-  }, t)), (!project.tech_stack || project.tech_stack.length === 0) && /*#__PURE__*/React.createElement("span", {
+  }, (project.tech_stack || []).map(function (t) {
+    return /*#__PURE__*/React.createElement("span", {
+      key: t,
+      className: "tech-tag"
+    }, t);
+  }), (!project.tech_stack || project.tech_stack.length === 0) && /*#__PURE__*/React.createElement("span", {
     className: "text-muted text-sm"
   }, "No tech stack defined"))), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
@@ -1255,18 +1644,20 @@ function ProjectOverview({
     className: "text-muted text-sm"
   }, "No activity yet") : /*#__PURE__*/React.createElement("div", {
     className: "activity-list"
-  }, activity.slice(0, 10).map((a, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    className: "activity-item"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "activity-dot"
-  }), /*#__PURE__*/React.createElement("div", {
-    className: "activity-content"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "activity-text"
-  }, a.description || a.action), /*#__PURE__*/React.createElement("div", {
-    className: "activity-time"
-  }, timeAgo(a.created_at || a.timestamp))))))))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+  }, activity.slice(0, 10).map(function (a, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      className: "activity-item"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "activity-dot"
+    }), /*#__PURE__*/React.createElement("div", {
+      className: "activity-content"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "activity-text"
+    }, a.description || a.action), /*#__PURE__*/React.createElement("div", {
+      className: "activity-time"
+    }, timeAgo(a.created_at || a.timestamp))));
+  }))))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-header"
@@ -1274,62 +1665,84 @@ function ProjectOverview({
     className: "card-body"
   }, members.length === 0 ? /*#__PURE__*/React.createElement("p", {
     className: "text-muted text-sm"
-  }, "No members added yet") : members.map((m, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    style: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: 10,
-      padding: '8px 0',
-      borderBottom: '1px solid var(--border)'
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "sidebar-avatar",
-    style: {
-      width: 32,
-      height: 32,
-      fontSize: 12
-    }
-  }, initials(m)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      flex: 1
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 13,
-      fontWeight: 500
-    }
-  }, userName(m)), /*#__PURE__*/React.createElement("div", {
-    className: "text-muted text-xs"
-  }, m.project_role || m.role || 'member'))))))));
+  }, "No members added yet") : members.map(function (m, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      style: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10,
+        padding: '8px 0',
+        borderBottom: '1px solid var(--border)'
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "sidebar-avatar",
+      style: {
+        width: 32,
+        height: 32,
+        fontSize: 12
+      }
+    }, initials(m)), /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 13,
+        fontWeight: 500
+      }
+    }, userName(m)), /*#__PURE__*/React.createElement("div", {
+      className: "text-muted text-xs"
+    }, m.project_role || m.role || 'member')));
+  })))));
 }
 
 // ============================================================
 // SRS Tab
 // ============================================================
 
-function SRSTab({
-  projectId
-}) {
-  const [srsList, setSrsList] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showCreate, setShowCreate] = useState(false);
-  const [viewSrs, setViewSrs] = useState(null);
-  const [editSrs, setEditSrs] = useState(null);
-  const toast = useToast();
-  const load = () => {
+function SRSTab(_ref16) {
+  var projectId = _ref16.projectId;
+  var _useState57 = useState([]),
+    _useState58 = _slicedToArray(_useState57, 2),
+    srsList = _useState58[0],
+    setSrsList = _useState58[1];
+  var _useState59 = useState(true),
+    _useState60 = _slicedToArray(_useState59, 2),
+    loading = _useState60[0],
+    setLoading = _useState60[1];
+  var _useState61 = useState(false),
+    _useState62 = _slicedToArray(_useState61, 2),
+    showCreate = _useState62[0],
+    setShowCreate = _useState62[1];
+  var _useState63 = useState(null),
+    _useState64 = _slicedToArray(_useState63, 2),
+    viewSrs = _useState64[0],
+    setViewSrs = _useState64[1];
+  var _useState65 = useState(null),
+    _useState66 = _slicedToArray(_useState65, 2),
+    editSrs = _useState66[0],
+    setEditSrs = _useState66[1];
+  var toast = useToast();
+  var load = function load() {
     setLoading(true);
-    api.get('/srs/project/' + projectId).then(d => setSrsList(d.documents || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    api.get('/srs/project/' + projectId).then(function (d) {
+      return setSrsList(d.documents || []);
+    })["catch"](function (e) {
+      return toast(e.message, 'error');
+    })["finally"](function () {
+      return setLoading(false);
+    });
   };
   useEffect(load, [projectId]);
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
   if (viewSrs) return /*#__PURE__*/React.createElement(SRSViewer, {
     srsId: viewSrs,
-    onBack: () => {
+    onBack: function onBack() {
       setViewSrs(null);
       load();
     },
-    onEdit: id => {
+    onEdit: function onEdit(id) {
       setViewSrs(null);
       setEditSrs(id);
     }
@@ -1337,14 +1750,14 @@ function SRSTab({
   if (editSrs) return /*#__PURE__*/React.createElement(SRSEditor, {
     srsId: editSrs,
     projectId: projectId,
-    onBack: () => {
+    onBack: function onBack() {
       setEditSrs(null);
       load();
     }
   });
   if (showCreate) return /*#__PURE__*/React.createElement(SRSEditor, {
     projectId: projectId,
-    onBack: () => {
+    onBack: function onBack() {
       setShowCreate(false);
       load();
     }
@@ -1358,82 +1771,102 @@ function SRSTab({
     }
   }, "SRS Documents"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-sm",
-    onClick: () => setShowCreate(true)
+    onClick: function onClick() {
+      return setShowCreate(true);
+    }
   }, "+ New SRS")), srsList.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
-    icon: '\uD83D\uDCDD',
+    icon: "\uD83D\uDCDD",
     title: "No SRS documents",
     description: "Create an IEEE 830 compliant Software Requirements Specification.",
     action: /*#__PURE__*/React.createElement("button", {
       className: "btn btn-primary",
-      onClick: () => setShowCreate(true)
+      onClick: function onClick() {
+        return setShowCreate(true);
+      }
     }, "Create SRS")
   }) : /*#__PURE__*/React.createElement("div", {
     className: "table-wrap"
-  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Title"), /*#__PURE__*/React.createElement("th", null, "Status"), /*#__PURE__*/React.createElement("th", null, "Version"), /*#__PURE__*/React.createElement("th", null, "Updated"), /*#__PURE__*/React.createElement("th", null, "Actions"))), /*#__PURE__*/React.createElement("tbody", null, srsList.map(s => /*#__PURE__*/React.createElement("tr", {
-    key: s.id || s._id
-  }, /*#__PURE__*/React.createElement("td", {
-    style: {
-      fontWeight: 500,
-      cursor: 'pointer'
-    },
-    onClick: () => setViewSrs(s.id || s._id)
-  }, s.title), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
-    className: `badge badge-${statusBadgeClass(s.status)}`
-  }, (s.status || 'draft').replace(/_/g, ' '))), /*#__PURE__*/React.createElement("td", null, "v", s.version || 1), /*#__PURE__*/React.createElement("td", {
-    className: "text-muted text-sm"
-  }, formatDate(s.updated_at)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("button", {
-    className: "btn btn-ghost btn-sm",
-    onClick: () => setViewSrs(s.id || s._id)
-  }, "View"), /*#__PURE__*/React.createElement("button", {
-    className: "btn btn-ghost btn-sm",
-    onClick: () => setEditSrs(s.id || s._id)
-  }, "Edit"))))))));
+  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Title"), /*#__PURE__*/React.createElement("th", null, "Status"), /*#__PURE__*/React.createElement("th", null, "Version"), /*#__PURE__*/React.createElement("th", null, "Updated"), /*#__PURE__*/React.createElement("th", null, "Actions"))), /*#__PURE__*/React.createElement("tbody", null, srsList.map(function (s) {
+    return /*#__PURE__*/React.createElement("tr", {
+      key: s.id || s._id
+    }, /*#__PURE__*/React.createElement("td", {
+      style: {
+        fontWeight: 500,
+        cursor: 'pointer'
+      },
+      onClick: function onClick() {
+        return setViewSrs(s.id || s._id);
+      }
+    }, s.title), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+      className: "badge badge-".concat(statusBadgeClass(s.status))
+    }, (s.status || 'draft').replace(/_/g, ' '))), /*#__PURE__*/React.createElement("td", null, "v", s.version || 1), /*#__PURE__*/React.createElement("td", {
+      className: "text-muted text-sm"
+    }, formatDate(s.updated_at)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-ghost btn-sm",
+      onClick: function onClick() {
+        return setViewSrs(s.id || s._id);
+      }
+    }, "View"), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-ghost btn-sm",
+      onClick: function onClick() {
+        return setEditSrs(s.id || s._id);
+      }
+    }, "Edit")));
+  })))));
 }
-function SRSEditor({
-  srsId,
-  projectId,
-  onBack
-}) {
-  const toast = useToast();
-  const [loading, setLoading] = useState(!!srsId);
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    title: '',
-    project_id: projectId,
-    introduction: '',
-    purpose: '',
-    scope: '',
-    definitions: '',
-    overall_description: '',
-    product_perspective: '',
-    product_features: '',
-    user_characteristics: '',
-    constraints: '',
-    assumptions_dependencies: '',
-    functional_requirements: [{
-      id: 'FR-1',
+function SRSEditor(_ref17) {
+  var srsId = _ref17.srsId,
+    projectId = _ref17.projectId,
+    onBack = _ref17.onBack;
+  var toast = useToast();
+  var _useState67 = useState(!!srsId),
+    _useState68 = _slicedToArray(_useState67, 2),
+    loading = _useState68[0],
+    setLoading = _useState68[1];
+  var _useState69 = useState(false),
+    _useState70 = _slicedToArray(_useState69, 2),
+    saving = _useState70[0],
+    setSaving = _useState70[1];
+  var _useState71 = useState({
       title: '',
-      description: '',
-      priority: 'high'
-    }],
-    non_functional_requirements: [{
-      id: 'NFR-1',
-      title: '',
-      description: '',
-      category: 'performance'
-    }],
-    external_interfaces: '',
-    system_requirements: '',
-    acceptance_criteria: [{
-      id: 'AC-1',
-      description: '',
-      condition: ''
-    }]
-  });
-  useEffect(() => {
+      project_id: projectId,
+      introduction: '',
+      purpose: '',
+      scope: '',
+      definitions: '',
+      overall_description: '',
+      product_perspective: '',
+      product_features: '',
+      user_characteristics: '',
+      constraints: '',
+      assumptions_dependencies: '',
+      functional_requirements: [{
+        id: 'FR-1',
+        title: '',
+        description: '',
+        priority: 'high'
+      }],
+      non_functional_requirements: [{
+        id: 'NFR-1',
+        title: '',
+        description: '',
+        category: 'performance'
+      }],
+      external_interfaces: '',
+      system_requirements: '',
+      acceptance_criteria: [{
+        id: 'AC-1',
+        description: '',
+        condition: ''
+      }]
+    }),
+    _useState72 = _slicedToArray(_useState71, 2),
+    form = _useState72[0],
+    setForm = _useState72[1];
+  useEffect(function () {
     if (srsId) {
-      api.get('/srs/' + srsId).then(d => {
-        const s = d.document || d.srs || d;
+      api.get('/srs/' + srsId).then(function (d) {
+        var s = d.document || d.srs || d;
         setForm({
           title: s.title || '',
           project_id: s.project_id || projectId,
@@ -1467,84 +1900,124 @@ function SRSEditor({
             condition: ''
           }]
         });
-      }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+      })["catch"](function (e) {
+        return toast(e.message, 'error');
+      })["finally"](function () {
+        return setLoading(false);
+      });
     }
   }, [srsId]);
-  const set = (k, v) => setForm(prev => ({
-    ...prev,
-    [k]: v
-  }));
-  const addFR = () => {
-    const next = form.functional_requirements.length + 1;
-    set('functional_requirements', [...form.functional_requirements, {
+  var set = function set(k, v) {
+    return setForm(function (prev) {
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, k, v));
+    });
+  };
+  var addFR = function addFR() {
+    var next = form.functional_requirements.length + 1;
+    set('functional_requirements', [].concat(_toConsumableArray(form.functional_requirements), [{
       id: 'FR-' + next,
       title: '',
       description: '',
       priority: 'medium'
-    }]);
+    }]));
   };
-  const removeFR = idx => set('functional_requirements', form.functional_requirements.filter((_, i) => i !== idx));
-  const updateFR = (idx, field, val) => {
-    const updated = [...form.functional_requirements];
-    updated[idx] = {
-      ...updated[idx],
-      [field]: val
-    };
+  var removeFR = function removeFR(idx) {
+    return set('functional_requirements', form.functional_requirements.filter(function (_, i) {
+      return i !== idx;
+    }));
+  };
+  var updateFR = function updateFR(idx, field, val) {
+    var updated = _toConsumableArray(form.functional_requirements);
+    updated[idx] = _objectSpread(_objectSpread({}, updated[idx]), {}, _defineProperty({}, field, val));
     set('functional_requirements', updated);
   };
-  const addNFR = () => {
-    const next = form.non_functional_requirements.length + 1;
-    set('non_functional_requirements', [...form.non_functional_requirements, {
+  var addNFR = function addNFR() {
+    var next = form.non_functional_requirements.length + 1;
+    set('non_functional_requirements', [].concat(_toConsumableArray(form.non_functional_requirements), [{
       id: 'NFR-' + next,
       title: '',
       description: '',
       category: 'performance'
-    }]);
+    }]));
   };
-  const removeNFR = idx => set('non_functional_requirements', form.non_functional_requirements.filter((_, i) => i !== idx));
-  const updateNFR = (idx, field, val) => {
-    const updated = [...form.non_functional_requirements];
-    updated[idx] = {
-      ...updated[idx],
-      [field]: val
-    };
+  var removeNFR = function removeNFR(idx) {
+    return set('non_functional_requirements', form.non_functional_requirements.filter(function (_, i) {
+      return i !== idx;
+    }));
+  };
+  var updateNFR = function updateNFR(idx, field, val) {
+    var updated = _toConsumableArray(form.non_functional_requirements);
+    updated[idx] = _objectSpread(_objectSpread({}, updated[idx]), {}, _defineProperty({}, field, val));
     set('non_functional_requirements', updated);
   };
-  const addAC = () => {
-    const next = form.acceptance_criteria.length + 1;
-    set('acceptance_criteria', [...form.acceptance_criteria, {
+  var addAC = function addAC() {
+    var next = form.acceptance_criteria.length + 1;
+    set('acceptance_criteria', [].concat(_toConsumableArray(form.acceptance_criteria), [{
       id: 'AC-' + next,
       description: '',
       condition: ''
-    }]);
+    }]));
   };
-  const removeAC = idx => set('acceptance_criteria', form.acceptance_criteria.filter((_, i) => i !== idx));
-  const updateAC = (idx, field, val) => {
-    const updated = [...form.acceptance_criteria];
-    updated[idx] = {
-      ...updated[idx],
-      [field]: val
-    };
+  var removeAC = function removeAC(idx) {
+    return set('acceptance_criteria', form.acceptance_criteria.filter(function (_, i) {
+      return i !== idx;
+    }));
+  };
+  var updateAC = function updateAC(idx, field, val) {
+    var updated = _toConsumableArray(form.acceptance_criteria);
+    updated[idx] = _objectSpread(_objectSpread({}, updated[idx]), {}, _defineProperty({}, field, val));
     set('acceptance_criteria', updated);
   };
-  const handleSave = async () => {
-    if (!form.title) return toast('Title is required', 'warning');
-    setSaving(true);
-    try {
-      if (srsId) {
-        await api.put('/srs/' + srsId, form);
-        toast('SRS updated!', 'success');
-      } else {
-        await api.post('/srs', form);
-        toast('SRS created!', 'success');
-      }
-      onBack();
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
+  var handleSave = /*#__PURE__*/function () {
+    var _ref18 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8() {
+      var _t5;
+      return _regenerator().w(function (_context8) {
+        while (1) switch (_context8.p = _context8.n) {
+          case 0:
+            if (form.title) {
+              _context8.n = 1;
+              break;
+            }
+            return _context8.a(2, toast('Title is required', 'warning'));
+          case 1:
+            setSaving(true);
+            _context8.p = 2;
+            if (!srsId) {
+              _context8.n = 4;
+              break;
+            }
+            _context8.n = 3;
+            return api.put('/srs/' + srsId, form);
+          case 3:
+            toast('SRS updated!', 'success');
+            _context8.n = 6;
+            break;
+          case 4:
+            _context8.n = 5;
+            return api.post('/srs', form);
+          case 5:
+            toast('SRS created!', 'success');
+          case 6:
+            onBack();
+            _context8.n = 8;
+            break;
+          case 7:
+            _context8.p = 7;
+            _t5 = _context8.v;
+            toast(_t5.message, 'error');
+          case 8:
+            _context8.p = 8;
+            setSaving(false);
+            return _context8.f(8);
+          case 9:
+            return _context8.a(2);
+        }
+      }, _callee8, null, [[2, 7, 8, 9]]);
+    }));
+    return function handleSave() {
+      return _ref18.apply(this, arguments);
+    };
+  }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "flex-between mb-4"
@@ -1579,7 +2052,9 @@ function SRSEditor({
     className: "form-input",
     placeholder: "Software Requirements Specification for...",
     value: form.title,
-    onChange: e => set('title', e.target.value)
+    onChange: function onChange(e) {
+      return set('title', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("h3", {
     style: {
       fontSize: 16,
@@ -1596,7 +2071,9 @@ function SRSEditor({
     className: "form-textarea",
     placeholder: "Overview of the document...",
     value: form.introduction,
-    onChange: e => set('introduction', e.target.value)
+    onChange: function onChange(e) {
+      return set('introduction', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-row"
   }, /*#__PURE__*/React.createElement("div", {
@@ -1607,7 +2084,9 @@ function SRSEditor({
     className: "form-textarea",
     placeholder: "Purpose of this SRS...",
     value: form.purpose,
-    onChange: e => set('purpose', e.target.value)
+    onChange: function onChange(e) {
+      return set('purpose', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -1616,7 +2095,9 @@ function SRSEditor({
     className: "form-textarea",
     placeholder: "Scope of the software...",
     value: form.scope,
-    onChange: e => set('scope', e.target.value)
+    onChange: function onChange(e) {
+      return set('scope', e.target.value);
+    }
   }))), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -1625,7 +2106,9 @@ function SRSEditor({
     className: "form-textarea",
     placeholder: "Define key terms...",
     value: form.definitions,
-    onChange: e => set('definitions', e.target.value)
+    onChange: function onChange(e) {
+      return set('definitions', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("h3", {
     style: {
       fontSize: 16,
@@ -1642,7 +2125,9 @@ function SRSEditor({
     className: "form-textarea",
     placeholder: "General description of the product...",
     value: form.overall_description,
-    onChange: e => set('overall_description', e.target.value)
+    onChange: function onChange(e) {
+      return set('overall_description', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-row"
   }, /*#__PURE__*/React.createElement("div", {
@@ -1653,7 +2138,9 @@ function SRSEditor({
     className: "form-textarea",
     placeholder: "How the product fits in the larger system...",
     value: form.product_perspective,
-    onChange: e => set('product_perspective', e.target.value)
+    onChange: function onChange(e) {
+      return set('product_perspective', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -1662,7 +2149,9 @@ function SRSEditor({
     className: "form-textarea",
     placeholder: "High-level summary of features...",
     value: form.product_features,
-    onChange: e => set('product_features', e.target.value)
+    onChange: function onChange(e) {
+      return set('product_features', e.target.value);
+    }
   }))), /*#__PURE__*/React.createElement("div", {
     className: "form-row"
   }, /*#__PURE__*/React.createElement("div", {
@@ -1673,7 +2162,9 @@ function SRSEditor({
     className: "form-textarea",
     placeholder: "Describe the target users...",
     value: form.user_characteristics,
-    onChange: e => set('user_characteristics', e.target.value)
+    onChange: function onChange(e) {
+      return set('user_characteristics', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -1682,7 +2173,9 @@ function SRSEditor({
     className: "form-textarea",
     placeholder: "Limitations and constraints...",
     value: form.constraints,
-    onChange: e => set('constraints', e.target.value)
+    onChange: function onChange(e) {
+      return set('constraints', e.target.value);
+    }
   }))), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -1691,7 +2184,9 @@ function SRSEditor({
     className: "form-textarea",
     placeholder: "Assumptions made and external dependencies...",
     value: form.assumptions_dependencies,
-    onChange: e => set('assumptions_dependencies', e.target.value)
+    onChange: function onChange(e) {
+      return set('assumptions_dependencies', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("h3", {
     style: {
       fontSize: 16,
@@ -1702,62 +2197,72 @@ function SRSEditor({
     }
   }, "3. Functional Requirements"), /*#__PURE__*/React.createElement("div", {
     className: "dynamic-list"
-  }, form.functional_requirements.map((fr, idx) => /*#__PURE__*/React.createElement("div", {
-    key: idx,
-    className: "dynamic-list-item",
-    style: {
-      flexDirection: 'column',
-      alignItems: 'stretch',
-      padding: 16,
-      background: 'var(--light)',
-      borderRadius: 8,
-      marginBottom: 12
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: 'flex',
-      justifyContent: 'space-between',
-      marginBottom: 8
-    }
-  }, /*#__PURE__*/React.createElement("strong", {
-    style: {
-      fontSize: 13,
-      color: 'var(--primary)'
-    }
-  }, "FR-", idx + 1), form.functional_requirements.length > 1 && /*#__PURE__*/React.createElement("button", {
-    className: "btn-remove",
-    onClick: () => removeFR(idx)
-  }, "\xD7")), /*#__PURE__*/React.createElement("div", {
-    className: "form-row",
-    style: {
-      marginBottom: 8
-    }
-  }, /*#__PURE__*/React.createElement("input", {
-    className: "form-input",
-    placeholder: "Requirement title",
-    value: fr.title,
-    onChange: e => updateFR(idx, 'title', e.target.value)
-  }), /*#__PURE__*/React.createElement("select", {
-    className: "form-select",
-    value: fr.priority,
-    onChange: e => updateFR(idx, 'priority', e.target.value)
-  }, /*#__PURE__*/React.createElement("option", {
-    value: "low"
-  }, "Low Priority"), /*#__PURE__*/React.createElement("option", {
-    value: "medium"
-  }, "Medium Priority"), /*#__PURE__*/React.createElement("option", {
-    value: "high"
-  }, "High Priority"), /*#__PURE__*/React.createElement("option", {
-    value: "critical"
-  }, "Critical"))), /*#__PURE__*/React.createElement("textarea", {
-    className: "form-textarea",
-    style: {
-      minHeight: 60
-    },
-    placeholder: "Detailed description of this requirement...",
-    value: fr.description,
-    onChange: e => updateFR(idx, 'description', e.target.value)
-  }))), /*#__PURE__*/React.createElement("button", {
+  }, form.functional_requirements.map(function (fr, idx) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: idx,
+      className: "dynamic-list-item",
+      style: {
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        padding: 16,
+        background: 'var(--light)',
+        borderRadius: 8,
+        marginBottom: 12
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        marginBottom: 8
+      }
+    }, /*#__PURE__*/React.createElement("strong", {
+      style: {
+        fontSize: 13,
+        color: 'var(--primary)'
+      }
+    }, "FR-", idx + 1), form.functional_requirements.length > 1 && /*#__PURE__*/React.createElement("button", {
+      className: "btn-remove",
+      onClick: function onClick() {
+        return removeFR(idx);
+      }
+    }, "\xD7")), /*#__PURE__*/React.createElement("div", {
+      className: "form-row",
+      style: {
+        marginBottom: 8
+      }
+    }, /*#__PURE__*/React.createElement("input", {
+      className: "form-input",
+      placeholder: "Requirement title",
+      value: fr.title,
+      onChange: function onChange(e) {
+        return updateFR(idx, 'title', e.target.value);
+      }
+    }), /*#__PURE__*/React.createElement("select", {
+      className: "form-select",
+      value: fr.priority,
+      onChange: function onChange(e) {
+        return updateFR(idx, 'priority', e.target.value);
+      }
+    }, /*#__PURE__*/React.createElement("option", {
+      value: "low"
+    }, "Low Priority"), /*#__PURE__*/React.createElement("option", {
+      value: "medium"
+    }, "Medium Priority"), /*#__PURE__*/React.createElement("option", {
+      value: "high"
+    }, "High Priority"), /*#__PURE__*/React.createElement("option", {
+      value: "critical"
+    }, "Critical"))), /*#__PURE__*/React.createElement("textarea", {
+      className: "form-textarea",
+      style: {
+        minHeight: 60
+      },
+      placeholder: "Detailed description of this requirement...",
+      value: fr.description,
+      onChange: function onChange(e) {
+        return updateFR(idx, 'description', e.target.value);
+      }
+    }));
+  }), /*#__PURE__*/React.createElement("button", {
     className: "btn-add-item",
     onClick: addFR
   }, "+ Add Functional Requirement")), /*#__PURE__*/React.createElement("h3", {
@@ -1770,66 +2275,76 @@ function SRSEditor({
     }
   }, "4. Non-Functional Requirements"), /*#__PURE__*/React.createElement("div", {
     className: "dynamic-list"
-  }, form.non_functional_requirements.map((nfr, idx) => /*#__PURE__*/React.createElement("div", {
-    key: idx,
-    className: "dynamic-list-item",
-    style: {
-      flexDirection: 'column',
-      alignItems: 'stretch',
-      padding: 16,
-      background: 'var(--light)',
-      borderRadius: 8,
-      marginBottom: 12
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: 'flex',
-      justifyContent: 'space-between',
-      marginBottom: 8
-    }
-  }, /*#__PURE__*/React.createElement("strong", {
-    style: {
-      fontSize: 13,
-      color: 'var(--info)'
-    }
-  }, "NFR-", idx + 1), form.non_functional_requirements.length > 1 && /*#__PURE__*/React.createElement("button", {
-    className: "btn-remove",
-    onClick: () => removeNFR(idx)
-  }, "\xD7")), /*#__PURE__*/React.createElement("div", {
-    className: "form-row",
-    style: {
-      marginBottom: 8
-    }
-  }, /*#__PURE__*/React.createElement("input", {
-    className: "form-input",
-    placeholder: "Requirement title",
-    value: nfr.title,
-    onChange: e => updateNFR(idx, 'title', e.target.value)
-  }), /*#__PURE__*/React.createElement("select", {
-    className: "form-select",
-    value: nfr.category,
-    onChange: e => updateNFR(idx, 'category', e.target.value)
-  }, /*#__PURE__*/React.createElement("option", {
-    value: "performance"
-  }, "Performance"), /*#__PURE__*/React.createElement("option", {
-    value: "security"
-  }, "Security"), /*#__PURE__*/React.createElement("option", {
-    value: "usability"
-  }, "Usability"), /*#__PURE__*/React.createElement("option", {
-    value: "reliability"
-  }, "Reliability"), /*#__PURE__*/React.createElement("option", {
-    value: "scalability"
-  }, "Scalability"), /*#__PURE__*/React.createElement("option", {
-    value: "maintainability"
-  }, "Maintainability"))), /*#__PURE__*/React.createElement("textarea", {
-    className: "form-textarea",
-    style: {
-      minHeight: 60
-    },
-    placeholder: "Detailed description...",
-    value: nfr.description,
-    onChange: e => updateNFR(idx, 'description', e.target.value)
-  }))), /*#__PURE__*/React.createElement("button", {
+  }, form.non_functional_requirements.map(function (nfr, idx) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: idx,
+      className: "dynamic-list-item",
+      style: {
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        padding: 16,
+        background: 'var(--light)',
+        borderRadius: 8,
+        marginBottom: 12
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        marginBottom: 8
+      }
+    }, /*#__PURE__*/React.createElement("strong", {
+      style: {
+        fontSize: 13,
+        color: 'var(--info)'
+      }
+    }, "NFR-", idx + 1), form.non_functional_requirements.length > 1 && /*#__PURE__*/React.createElement("button", {
+      className: "btn-remove",
+      onClick: function onClick() {
+        return removeNFR(idx);
+      }
+    }, "\xD7")), /*#__PURE__*/React.createElement("div", {
+      className: "form-row",
+      style: {
+        marginBottom: 8
+      }
+    }, /*#__PURE__*/React.createElement("input", {
+      className: "form-input",
+      placeholder: "Requirement title",
+      value: nfr.title,
+      onChange: function onChange(e) {
+        return updateNFR(idx, 'title', e.target.value);
+      }
+    }), /*#__PURE__*/React.createElement("select", {
+      className: "form-select",
+      value: nfr.category,
+      onChange: function onChange(e) {
+        return updateNFR(idx, 'category', e.target.value);
+      }
+    }, /*#__PURE__*/React.createElement("option", {
+      value: "performance"
+    }, "Performance"), /*#__PURE__*/React.createElement("option", {
+      value: "security"
+    }, "Security"), /*#__PURE__*/React.createElement("option", {
+      value: "usability"
+    }, "Usability"), /*#__PURE__*/React.createElement("option", {
+      value: "reliability"
+    }, "Reliability"), /*#__PURE__*/React.createElement("option", {
+      value: "scalability"
+    }, "Scalability"), /*#__PURE__*/React.createElement("option", {
+      value: "maintainability"
+    }, "Maintainability"))), /*#__PURE__*/React.createElement("textarea", {
+      className: "form-textarea",
+      style: {
+        minHeight: 60
+      },
+      placeholder: "Detailed description...",
+      value: nfr.description,
+      onChange: function onChange(e) {
+        return updateNFR(idx, 'description', e.target.value);
+      }
+    }));
+  }), /*#__PURE__*/React.createElement("button", {
     className: "btn-add-item",
     onClick: addNFR
   }, "+ Add Non-Functional Requirement")), /*#__PURE__*/React.createElement("h3", {
@@ -1850,7 +2365,9 @@ function SRSEditor({
     className: "form-textarea",
     placeholder: "External interface requirements...",
     value: form.external_interfaces,
-    onChange: e => set('external_interfaces', e.target.value)
+    onChange: function onChange(e) {
+      return set('external_interfaces', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -1859,7 +2376,9 @@ function SRSEditor({
     className: "form-textarea",
     placeholder: "Hardware, software and other system requirements...",
     value: form.system_requirements,
-    onChange: e => set('system_requirements', e.target.value)
+    onChange: function onChange(e) {
+      return set('system_requirements', e.target.value);
+    }
   }))), /*#__PURE__*/React.createElement("h3", {
     style: {
       fontSize: 16,
@@ -1870,67 +2389,84 @@ function SRSEditor({
     }
   }, "6. Acceptance Criteria"), /*#__PURE__*/React.createElement("div", {
     className: "dynamic-list"
-  }, form.acceptance_criteria.map((ac, idx) => /*#__PURE__*/React.createElement("div", {
-    key: idx,
-    className: "dynamic-list-item",
-    style: {
-      flexDirection: 'column',
-      alignItems: 'stretch',
-      padding: 16,
-      background: 'var(--light)',
-      borderRadius: 8,
-      marginBottom: 12
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: 'flex',
-      justifyContent: 'space-between',
-      marginBottom: 8
-    }
-  }, /*#__PURE__*/React.createElement("strong", {
-    style: {
-      fontSize: 13,
-      color: 'var(--success)'
-    }
-  }, "AC-", idx + 1), form.acceptance_criteria.length > 1 && /*#__PURE__*/React.createElement("button", {
-    className: "btn-remove",
-    onClick: () => removeAC(idx)
-  }, "\xD7")), /*#__PURE__*/React.createElement("input", {
-    className: "form-input",
-    style: {
-      marginBottom: 8
-    },
-    placeholder: "Acceptance criteria description",
-    value: ac.description,
-    onChange: e => updateAC(idx, 'description', e.target.value)
-  }), /*#__PURE__*/React.createElement("input", {
-    className: "form-input",
-    placeholder: "Pass condition",
-    value: ac.condition,
-    onChange: e => updateAC(idx, 'condition', e.target.value)
-  }))), /*#__PURE__*/React.createElement("button", {
+  }, form.acceptance_criteria.map(function (ac, idx) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: idx,
+      className: "dynamic-list-item",
+      style: {
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        padding: 16,
+        background: 'var(--light)',
+        borderRadius: 8,
+        marginBottom: 12
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        marginBottom: 8
+      }
+    }, /*#__PURE__*/React.createElement("strong", {
+      style: {
+        fontSize: 13,
+        color: 'var(--success)'
+      }
+    }, "AC-", idx + 1), form.acceptance_criteria.length > 1 && /*#__PURE__*/React.createElement("button", {
+      className: "btn-remove",
+      onClick: function onClick() {
+        return removeAC(idx);
+      }
+    }, "\xD7")), /*#__PURE__*/React.createElement("input", {
+      className: "form-input",
+      style: {
+        marginBottom: 8
+      },
+      placeholder: "Acceptance criteria description",
+      value: ac.description,
+      onChange: function onChange(e) {
+        return updateAC(idx, 'description', e.target.value);
+      }
+    }), /*#__PURE__*/React.createElement("input", {
+      className: "form-input",
+      placeholder: "Pass condition",
+      value: ac.condition,
+      onChange: function onChange(e) {
+        return updateAC(idx, 'condition', e.target.value);
+      }
+    }));
+  }), /*#__PURE__*/React.createElement("button", {
     className: "btn-add-item",
     onClick: addAC
   }, "+ Add Acceptance Criteria")))));
 }
-function SRSViewer({
-  srsId,
-  onBack,
-  onEdit
-}) {
-  const [srs, setSrs] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const toast = useToast();
-  useEffect(() => {
-    api.get('/srs/' + srsId).then(d => {
-      const doc = d.document || d.srs || d;
+function SRSViewer(_ref19) {
+  var srsId = _ref19.srsId,
+    onBack = _ref19.onBack,
+    onEdit = _ref19.onEdit;
+  var _useState73 = useState(null),
+    _useState74 = _slicedToArray(_useState73, 2),
+    srs = _useState74[0],
+    setSrs = _useState74[1];
+  var _useState75 = useState(true),
+    _useState76 = _slicedToArray(_useState75, 2),
+    loading = _useState76[0],
+    setLoading = _useState76[1];
+  var toast = useToast();
+  useEffect(function () {
+    api.get('/srs/' + srsId).then(function (d) {
+      var doc = d.document || d.srs || d;
       if (d.revisions) doc.revisions = d.revisions;
       setSrs(doc);
-    }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    })["catch"](function (e) {
+      return toast(e.message, 'error');
+    })["finally"](function () {
+      return setLoading(false);
+    });
   }, [srsId]);
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
   if (!srs) return null;
-  const exportSrs = () => {
+  var exportSrs = function exportSrs() {
     window.open(API_BASE + '/srs/' + srsId + '/export', '_blank');
   };
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
@@ -1955,7 +2491,7 @@ function SRSViewer({
       marginTop: 8
     }
   }, /*#__PURE__*/React.createElement("span", {
-    className: `badge badge-${statusBadgeClass(srs.status)}`
+    className: "badge badge-".concat(statusBadgeClass(srs.status))
   }, (srs.status || 'draft').replace(/_/g, ' ')), /*#__PURE__*/React.createElement("span", {
     className: "badge badge-secondary"
   }, "v", srs.version || 1))), /*#__PURE__*/React.createElement("div", {
@@ -1968,7 +2504,9 @@ function SRSViewer({
     onClick: exportSrs
   }, "Export"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-sm",
-    onClick: () => onEdit(srsId)
+    onClick: function onClick() {
+      return onEdit(srsId);
+    }
   }, "Edit"))), /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
@@ -1979,68 +2517,93 @@ function SRSViewer({
     className: "srs-section"
   }, /*#__PURE__*/React.createElement("h3", null, "2. Overall Description"), srs.overall_description && /*#__PURE__*/React.createElement("p", null, srs.overall_description), srs.product_perspective && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "2.1 Product Perspective"), /*#__PURE__*/React.createElement("p", null, srs.product_perspective)), srs.product_features && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "2.2 Product Features"), /*#__PURE__*/React.createElement("p", null, srs.product_features)), srs.user_characteristics && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "2.3 User Characteristics"), /*#__PURE__*/React.createElement("p", null, srs.user_characteristics)), srs.constraints && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "2.4 Constraints"), /*#__PURE__*/React.createElement("p", null, srs.constraints)), srs.assumptions_dependencies && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "2.5 Assumptions & Dependencies"), /*#__PURE__*/React.createElement("p", null, srs.assumptions_dependencies))), srs.functional_requirements && srs.functional_requirements.length > 0 && /*#__PURE__*/React.createElement("div", {
     className: "srs-section"
-  }, /*#__PURE__*/React.createElement("h3", null, "3. Functional Requirements"), srs.functional_requirements.map((fr, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    className: "srs-req-item"
-  }, /*#__PURE__*/React.createElement("strong", null, fr.id || 'FR-' + (i + 1), ": ", fr.title, " ", /*#__PURE__*/React.createElement("span", {
-    className: `badge badge-sm badge-${fr.priority === 'critical' || fr.priority === 'high' ? 'danger' : fr.priority === 'medium' ? 'warning' : 'info'}`
-  }, fr.priority)), /*#__PURE__*/React.createElement("p", null, fr.description)))), srs.non_functional_requirements && srs.non_functional_requirements.length > 0 && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("h3", null, "3. Functional Requirements"), srs.functional_requirements.map(function (fr, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      className: "srs-req-item"
+    }, /*#__PURE__*/React.createElement("strong", null, fr.id || 'FR-' + (i + 1), ": ", fr.title, " ", /*#__PURE__*/React.createElement("span", {
+      className: "badge badge-sm badge-".concat(fr.priority === 'critical' || fr.priority === 'high' ? 'danger' : fr.priority === 'medium' ? 'warning' : 'info')
+    }, fr.priority)), /*#__PURE__*/React.createElement("p", null, fr.description));
+  })), srs.non_functional_requirements && srs.non_functional_requirements.length > 0 && /*#__PURE__*/React.createElement("div", {
     className: "srs-section"
-  }, /*#__PURE__*/React.createElement("h3", null, "4. Non-Functional Requirements"), srs.non_functional_requirements.map((nfr, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    className: "srs-req-item",
-    style: {
-      borderLeftColor: 'var(--info)'
-    }
-  }, /*#__PURE__*/React.createElement("strong", null, nfr.id || 'NFR-' + (i + 1), ": ", nfr.title, " ", /*#__PURE__*/React.createElement("span", {
-    className: "badge badge-sm badge-info"
-  }, nfr.category)), /*#__PURE__*/React.createElement("p", null, nfr.description)))), (srs.external_interfaces || srs.system_requirements) && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("h3", null, "4. Non-Functional Requirements"), srs.non_functional_requirements.map(function (nfr, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      className: "srs-req-item",
+      style: {
+        borderLeftColor: 'var(--info)'
+      }
+    }, /*#__PURE__*/React.createElement("strong", null, nfr.id || 'NFR-' + (i + 1), ": ", nfr.title, " ", /*#__PURE__*/React.createElement("span", {
+      className: "badge badge-sm badge-info"
+    }, nfr.category)), /*#__PURE__*/React.createElement("p", null, nfr.description));
+  })), (srs.external_interfaces || srs.system_requirements) && /*#__PURE__*/React.createElement("div", {
     className: "srs-section"
   }, /*#__PURE__*/React.createElement("h3", null, "5. Interface & System Requirements"), srs.external_interfaces && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "5.1 External Interfaces"), /*#__PURE__*/React.createElement("p", null, srs.external_interfaces)), srs.system_requirements && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "5.2 System Requirements"), /*#__PURE__*/React.createElement("p", null, srs.system_requirements))), srs.acceptance_criteria && srs.acceptance_criteria.length > 0 && /*#__PURE__*/React.createElement("div", {
     className: "srs-section"
-  }, /*#__PURE__*/React.createElement("h3", null, "6. Acceptance Criteria"), srs.acceptance_criteria.map((ac, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    className: "srs-req-item",
-    style: {
-      borderLeftColor: 'var(--success)'
-    }
-  }, /*#__PURE__*/React.createElement("strong", null, ac.id || 'AC-' + (i + 1)), /*#__PURE__*/React.createElement("p", null, ac.description, ac.condition ? ' | Condition: ' + ac.condition : '')))), srs.revisions && srs.revisions.length > 0 && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("h3", null, "6. Acceptance Criteria"), srs.acceptance_criteria.map(function (ac, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      className: "srs-req-item",
+      style: {
+        borderLeftColor: 'var(--success)'
+      }
+    }, /*#__PURE__*/React.createElement("strong", null, ac.id || 'AC-' + (i + 1)), /*#__PURE__*/React.createElement("p", null, ac.description, ac.condition ? ' | Condition: ' + ac.condition : ''));
+  })), srs.revisions && srs.revisions.length > 0 && /*#__PURE__*/React.createElement("div", {
     className: "srs-section"
   }, /*#__PURE__*/React.createElement("h3", null, "Revision History"), /*#__PURE__*/React.createElement("div", {
     className: "table-wrap"
-  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Version"), /*#__PURE__*/React.createElement("th", null, "Date"), /*#__PURE__*/React.createElement("th", null, "Changes"))), /*#__PURE__*/React.createElement("tbody", null, srs.revisions.map((r, i) => /*#__PURE__*/React.createElement("tr", {
-    key: i
-  }, /*#__PURE__*/React.createElement("td", null, "v", r.version), /*#__PURE__*/React.createElement("td", null, formatDate(r.created_at)), /*#__PURE__*/React.createElement("td", null, r.changes || r.description || 'Updated'))))))))));
+  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Version"), /*#__PURE__*/React.createElement("th", null, "Date"), /*#__PURE__*/React.createElement("th", null, "Changes"))), /*#__PURE__*/React.createElement("tbody", null, srs.revisions.map(function (r, i) {
+    return /*#__PURE__*/React.createElement("tr", {
+      key: i
+    }, /*#__PURE__*/React.createElement("td", null, "v", r.version), /*#__PURE__*/React.createElement("td", null, formatDate(r.created_at)), /*#__PURE__*/React.createElement("td", null, r.changes || r.description || 'Updated'));
+  }))))))));
 }
 
 // ============================================================
 // Assessments Tab
 // ============================================================
 
-function AssessmentsTab({
-  projectId
-}) {
-  const [assessments, setAssessments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showCreate, setShowCreate] = useState(false);
-  const [viewId, setViewId] = useState(null);
-  const toast = useToast();
-  const load = () => {
+function AssessmentsTab(_ref20) {
+  var projectId = _ref20.projectId;
+  var _useState77 = useState([]),
+    _useState78 = _slicedToArray(_useState77, 2),
+    assessments = _useState78[0],
+    setAssessments = _useState78[1];
+  var _useState79 = useState(true),
+    _useState80 = _slicedToArray(_useState79, 2),
+    loading = _useState80[0],
+    setLoading = _useState80[1];
+  var _useState81 = useState(false),
+    _useState82 = _slicedToArray(_useState81, 2),
+    showCreate = _useState82[0],
+    setShowCreate = _useState82[1];
+  var _useState83 = useState(null),
+    _useState84 = _slicedToArray(_useState83, 2),
+    viewId = _useState84[0],
+    setViewId = _useState84[1];
+  var toast = useToast();
+  var load = function load() {
     setLoading(true);
-    api.get('/assessments/project/' + projectId).then(d => setAssessments(d.assessments || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    api.get('/assessments/project/' + projectId).then(function (d) {
+      return setAssessments(d.assessments || []);
+    })["catch"](function (e) {
+      return toast(e.message, 'error');
+    })["finally"](function () {
+      return setLoading(false);
+    });
   };
   useEffect(load, [projectId]);
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
   if (viewId) return /*#__PURE__*/React.createElement(AssessmentDetail, {
     assessmentId: viewId,
-    onBack: () => {
+    onBack: function onBack() {
       setViewId(null);
       load();
     }
   });
   if (showCreate) return /*#__PURE__*/React.createElement(CreateAssessment, {
     projectId: projectId,
-    onBack: () => {
+    onBack: function onBack() {
       setShowCreate(false);
       load();
     }
@@ -2054,19 +2617,23 @@ function AssessmentsTab({
     }
   }, "Assessments"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-sm",
-    onClick: () => setShowCreate(true)
+    onClick: function onClick() {
+      return setShowCreate(true);
+    }
   }, "+ New Assessment")), assessments.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
-    icon: '\uD83D\uDCCA',
+    icon: "\uD83D\uDCCA",
     title: "No assessments",
     description: "Run code quality, security, or other assessments.",
     action: /*#__PURE__*/React.createElement("button", {
       className: "btn btn-primary",
-      onClick: () => setShowCreate(true)
+      onClick: function onClick() {
+        return setShowCreate(true);
+      }
     }, "Create Assessment")
   }) : /*#__PURE__*/React.createElement("div", {
     className: "table-wrap"
-  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Title"), /*#__PURE__*/React.createElement("th", null, "Type"), /*#__PURE__*/React.createElement("th", null, "Score"), /*#__PURE__*/React.createElement("th", null, "Status"), /*#__PURE__*/React.createElement("th", null, "Date"), /*#__PURE__*/React.createElement("th", null))), /*#__PURE__*/React.createElement("tbody", null, assessments.map(a => {
-    const score = a.overall_score || a.score || 0;
+  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Title"), /*#__PURE__*/React.createElement("th", null, "Type"), /*#__PURE__*/React.createElement("th", null, "Score"), /*#__PURE__*/React.createElement("th", null, "Status"), /*#__PURE__*/React.createElement("th", null, "Date"), /*#__PURE__*/React.createElement("th", null))), /*#__PURE__*/React.createElement("tbody", null, assessments.map(function (a) {
+    var score = a.overall_score || a.score || 0;
     return /*#__PURE__*/React.createElement("tr", {
       key: a.id || a._id
     }, /*#__PURE__*/React.createElement("td", {
@@ -2074,7 +2641,9 @@ function AssessmentsTab({
         fontWeight: 500,
         cursor: 'pointer'
       },
-      onClick: () => setViewId(a.id || a._id)
+      onClick: function onClick() {
+        return setViewId(a.id || a._id);
+      }
     }, a.title), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
       className: "badge badge-info"
     }, ASSESSMENT_LABELS[a.type] || a.type)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
@@ -2083,41 +2652,76 @@ function AssessmentsTab({
         color: score >= 70 ? 'var(--success)' : score >= 50 ? 'var(--warning)' : 'var(--danger)'
       }
     }, score, "%")), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
-      className: `badge badge-${statusBadgeClass(a.status)}`
+      className: "badge badge-".concat(statusBadgeClass(a.status))
     }, (a.status || 'draft').replace(/_/g, ' '))), /*#__PURE__*/React.createElement("td", {
       className: "text-muted text-sm"
     }, formatDate(a.created_at)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("button", {
       className: "btn btn-ghost btn-sm",
-      onClick: () => setViewId(a.id || a._id)
+      onClick: function onClick() {
+        return setViewId(a.id || a._id);
+      }
     }, "View")));
   })))));
 }
-function CreateAssessment({
-  projectId,
-  onBack
-}) {
-  const [type, setType] = useState('code_quality');
-  const [title, setTitle] = useState('');
-  const [saving, setSaving] = useState(false);
-  const toast = useToast();
-  const handleCreate = async () => {
-    if (!title) return toast('Title is required', 'warning');
-    setSaving(true);
-    try {
-      await api.post('/assessments', {
-        project_id: projectId,
-        type,
-        title,
-        use_template: true
-      });
-      toast('Assessment created!', 'success');
-      onBack();
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
+function CreateAssessment(_ref21) {
+  var projectId = _ref21.projectId,
+    onBack = _ref21.onBack;
+  var _useState85 = useState('code_quality'),
+    _useState86 = _slicedToArray(_useState85, 2),
+    type = _useState86[0],
+    setType = _useState86[1];
+  var _useState87 = useState(''),
+    _useState88 = _slicedToArray(_useState87, 2),
+    title = _useState88[0],
+    setTitle = _useState88[1];
+  var _useState89 = useState(false),
+    _useState90 = _slicedToArray(_useState89, 2),
+    saving = _useState90[0],
+    setSaving = _useState90[1];
+  var toast = useToast();
+  var handleCreate = /*#__PURE__*/function () {
+    var _ref22 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9() {
+      var _t6;
+      return _regenerator().w(function (_context9) {
+        while (1) switch (_context9.p = _context9.n) {
+          case 0:
+            if (title) {
+              _context9.n = 1;
+              break;
+            }
+            return _context9.a(2, toast('Title is required', 'warning'));
+          case 1:
+            setSaving(true);
+            _context9.p = 2;
+            _context9.n = 3;
+            return api.post('/assessments', {
+              project_id: projectId,
+              type: type,
+              title: title,
+              use_template: true
+            });
+          case 3:
+            toast('Assessment created!', 'success');
+            onBack();
+            _context9.n = 5;
+            break;
+          case 4:
+            _context9.p = 4;
+            _t6 = _context9.v;
+            toast(_t6.message, 'error');
+          case 5:
+            _context9.p = 5;
+            setSaving(false);
+            return _context9.f(5);
+          case 6:
+            return _context9.a(2);
+        }
+      }, _callee9, null, [[2, 4, 5, 6]]);
+    }));
+    return function handleCreate() {
+      return _ref22.apply(this, arguments);
+    };
+  }();
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("a", {
     style: {
       color: 'var(--text-muted)',
@@ -2149,7 +2753,9 @@ function CreateAssessment({
     className: "form-input",
     placeholder: "e.g. Sprint 5 Code Quality Review",
     value: title,
-    onChange: e => setTitle(e.target.value)
+    onChange: function onChange(e) {
+      return setTitle(e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -2157,11 +2763,15 @@ function CreateAssessment({
   }, "Assessment Type"), /*#__PURE__*/React.createElement("select", {
     className: "form-select",
     value: type,
-    onChange: e => setType(e.target.value)
-  }, ASSESSMENT_TYPES.map(t => /*#__PURE__*/React.createElement("option", {
-    key: t,
-    value: t
-  }, ASSESSMENT_LABELS[t]))), /*#__PURE__*/React.createElement("div", {
+    onChange: function onChange(e) {
+      return setType(e.target.value);
+    }
+  }, ASSESSMENT_TYPES.map(function (t) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: t,
+      value: t
+    }, ASSESSMENT_LABELS[t]);
+  })), /*#__PURE__*/React.createElement("div", {
     className: "form-hint"
   }, "Template criteria will be loaded automatically based on the type.")), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -2178,65 +2788,120 @@ function CreateAssessment({
     disabled: saving
   }, saving ? 'Creating...' : 'Create Assessment')))));
 }
-function AssessmentDetail({
-  assessmentId,
-  onBack
-}) {
-  const [assessment, setAssessment] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState(false);
-  const [criteria, setCriteria] = useState([]);
-  const [findings, setFindings] = useState([]);
-  const [recommendations, setRecommendations] = useState([]);
-  const [blockers, setBlockers] = useState([]);
-  const [newFinding, setNewFinding] = useState('');
-  const [newRec, setNewRec] = useState('');
-  const [newBlocker, setNewBlocker] = useState('');
-  const [saving, setSaving] = useState(false);
-  const toast = useToast();
-  useEffect(() => {
-    api.get('/assessments/' + assessmentId).then(d => {
-      const a = d.assessment || d;
+function AssessmentDetail(_ref23) {
+  var assessmentId = _ref23.assessmentId,
+    onBack = _ref23.onBack;
+  var _useState91 = useState(null),
+    _useState92 = _slicedToArray(_useState91, 2),
+    assessment = _useState92[0],
+    setAssessment = _useState92[1];
+  var _useState93 = useState(true),
+    _useState94 = _slicedToArray(_useState93, 2),
+    loading = _useState94[0],
+    setLoading = _useState94[1];
+  var _useState95 = useState(false),
+    _useState96 = _slicedToArray(_useState95, 2),
+    editing = _useState96[0],
+    setEditing = _useState96[1];
+  var _useState97 = useState([]),
+    _useState98 = _slicedToArray(_useState97, 2),
+    criteria = _useState98[0],
+    setCriteria = _useState98[1];
+  var _useState99 = useState([]),
+    _useState100 = _slicedToArray(_useState99, 2),
+    findings = _useState100[0],
+    setFindings = _useState100[1];
+  var _useState101 = useState([]),
+    _useState102 = _slicedToArray(_useState101, 2),
+    recommendations = _useState102[0],
+    setRecommendations = _useState102[1];
+  var _useState103 = useState([]),
+    _useState104 = _slicedToArray(_useState103, 2),
+    blockers = _useState104[0],
+    setBlockers = _useState104[1];
+  var _useState105 = useState(''),
+    _useState106 = _slicedToArray(_useState105, 2),
+    newFinding = _useState106[0],
+    setNewFinding = _useState106[1];
+  var _useState107 = useState(''),
+    _useState108 = _slicedToArray(_useState107, 2),
+    newRec = _useState108[0],
+    setNewRec = _useState108[1];
+  var _useState109 = useState(''),
+    _useState110 = _slicedToArray(_useState109, 2),
+    newBlocker = _useState110[0],
+    setNewBlocker = _useState110[1];
+  var _useState111 = useState(false),
+    _useState112 = _slicedToArray(_useState111, 2),
+    saving = _useState112[0],
+    setSaving = _useState112[1];
+  var toast = useToast();
+  useEffect(function () {
+    api.get('/assessments/' + assessmentId).then(function (d) {
+      var a = d.assessment || d;
       setAssessment(a);
       setCriteria(a.criteria || []);
       setFindings(a.findings || []);
       setRecommendations(a.recommendations || []);
       setBlockers(a.blockers || []);
-    }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    })["catch"](function (e) {
+      return toast(e.message, 'error');
+    })["finally"](function () {
+      return setLoading(false);
+    });
   }, [assessmentId]);
-  const overallScore = useMemo(() => {
+  var overallScore = useMemo(function () {
     if (criteria.length === 0) return 0;
-    const total = criteria.reduce((sum, c) => sum + (c.score || 0), 0);
+    var total = criteria.reduce(function (sum, c) {
+      return sum + (c.score || 0);
+    }, 0);
     return Math.round(total / criteria.length);
   }, [criteria]);
-  const updateCriteria = (idx, field, val) => {
-    const updated = [...criteria];
-    updated[idx] = {
-      ...updated[idx],
-      [field]: field === 'score' ? Number(val) : val
-    };
+  var updateCriteria = function updateCriteria(idx, field, val) {
+    var updated = _toConsumableArray(criteria);
+    updated[idx] = _objectSpread(_objectSpread({}, updated[idx]), {}, _defineProperty({}, field, field === 'score' ? Number(val) : val));
     setCriteria(updated);
   };
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      await api.put('/assessments/' + assessmentId, {
-        criteria,
-        findings,
-        recommendations,
-        blockers
-      });
-      toast('Assessment saved!', 'success');
-      setEditing(false);
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
+  var handleSave = /*#__PURE__*/function () {
+    var _ref24 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0() {
+      var _t7;
+      return _regenerator().w(function (_context0) {
+        while (1) switch (_context0.p = _context0.n) {
+          case 0:
+            setSaving(true);
+            _context0.p = 1;
+            _context0.n = 2;
+            return api.put('/assessments/' + assessmentId, {
+              criteria: criteria,
+              findings: findings,
+              recommendations: recommendations,
+              blockers: blockers
+            });
+          case 2:
+            toast('Assessment saved!', 'success');
+            setEditing(false);
+            _context0.n = 4;
+            break;
+          case 3:
+            _context0.p = 3;
+            _t7 = _context0.v;
+            toast(_t7.message, 'error');
+          case 4:
+            _context0.p = 4;
+            setSaving(false);
+            return _context0.f(4);
+          case 5:
+            return _context0.a(2);
+        }
+      }, _callee0, null, [[1, 3, 4, 5]]);
+    }));
+    return function handleSave() {
+      return _ref24.apply(this, arguments);
+    };
+  }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
   if (!assessment) return null;
-  const scoreClass = overallScore >= 70 ? 'pass' : overallScore >= 50 ? 'warning' : 'fail';
+  var scoreClass = overallScore >= 70 ? 'pass' : overallScore >= 50 ? 'warning' : 'fail';
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "flex-between mb-4"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("a", {
@@ -2261,7 +2926,7 @@ function AssessmentDetail({
   }, /*#__PURE__*/React.createElement("span", {
     className: "badge badge-info"
   }, ASSESSMENT_LABELS[assessment.type] || assessment.type), /*#__PURE__*/React.createElement("span", {
-    className: `badge badge-${statusBadgeClass(assessment.status)}`
+    className: "badge badge-".concat(statusBadgeClass(assessment.status))
   }, (assessment.status || 'draft').replace(/_/g, ' ')))), /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
@@ -2269,14 +2934,18 @@ function AssessmentDetail({
     }
   }, editing ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
     className: "btn btn-secondary btn-sm",
-    onClick: () => setEditing(false)
+    onClick: function onClick() {
+      return setEditing(false);
+    }
   }, "Cancel"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-sm",
     onClick: handleSave,
     disabled: saving
   }, saving ? 'Saving...' : 'Save')) : /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-sm",
-    onClick: () => setEditing(true)
+    onClick: function onClick() {
+      return setEditing(true);
+    }
   }, "Edit Scores"))), /*#__PURE__*/React.createElement("div", {
     className: "scorecard"
   }, /*#__PURE__*/React.createElement("div", {
@@ -2284,7 +2953,7 @@ function AssessmentDetail({
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-body scorecard-overall"
   }, /*#__PURE__*/React.createElement("div", {
-    className: `score-circle score-${scoreClass}`
+    className: "score-circle score-".concat(scoreClass)
   }, overallScore), /*#__PURE__*/React.createElement("div", {
     className: "score-label"
   }, "Overall Score - ", overallScore >= 70 ? 'PASS' : overallScore >= 50 ? 'NEEDS IMPROVEMENT' : 'FAIL'))), /*#__PURE__*/React.createElement("div", {
@@ -2297,56 +2966,66 @@ function AssessmentDetail({
     className: "text-muted text-sm"
   }, "No criteria defined for this assessment.") : /*#__PURE__*/React.createElement("div", {
     className: "criteria-list"
-  }, criteria.map((c, idx) => /*#__PURE__*/React.createElement("div", {
-    key: idx,
-    className: "criteria-item"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "criteria-name"
-  }, c.name || c.title || 'Criterion ' + (idx + 1)), editing ? /*#__PURE__*/React.createElement("div", {
-    className: "criteria-input-group"
-  }, /*#__PURE__*/React.createElement("input", {
-    type: "range",
-    className: "criteria-slider",
-    min: "0",
-    max: "100",
-    value: c.score || 0,
-    onChange: e => updateCriteria(idx, 'score', e.target.value)
-  }), /*#__PURE__*/React.createElement("input", {
-    type: "number",
-    className: "criteria-score-input",
-    min: "0",
-    max: "100",
-    value: c.score || 0,
-    onChange: e => updateCriteria(idx, 'score', e.target.value)
-  })) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
-    className: "criteria-bar-wrap"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: `criteria-bar ${(c.score || 0) >= 70 ? 'green' : (c.score || 0) >= 50 ? 'yellow' : 'red'}`,
-    style: {
-      width: (c.score || 0) + '%'
-    }
-  })), /*#__PURE__*/React.createElement("div", {
-    className: "criteria-score",
-    style: {
-      color: (c.score || 0) >= 70 ? 'var(--success)' : (c.score || 0) >= 50 ? 'var(--warning)' : 'var(--danger)'
-    }
-  }, c.score || 0, "%"))))), editing && /*#__PURE__*/React.createElement("div", {
+  }, criteria.map(function (c, idx) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: idx,
+      className: "criteria-item"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "criteria-name"
+    }, c.name || c.title || 'Criterion ' + (idx + 1)), editing ? /*#__PURE__*/React.createElement("div", {
+      className: "criteria-input-group"
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "range",
+      className: "criteria-slider",
+      min: "0",
+      max: "100",
+      value: c.score || 0,
+      onChange: function onChange(e) {
+        return updateCriteria(idx, 'score', e.target.value);
+      }
+    }), /*#__PURE__*/React.createElement("input", {
+      type: "number",
+      className: "criteria-score-input",
+      min: "0",
+      max: "100",
+      value: c.score || 0,
+      onChange: function onChange(e) {
+        return updateCriteria(idx, 'score', e.target.value);
+      }
+    })) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+      className: "criteria-bar-wrap"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "criteria-bar ".concat((c.score || 0) >= 70 ? 'green' : (c.score || 0) >= 50 ? 'yellow' : 'red'),
+      style: {
+        width: (c.score || 0) + '%'
+      }
+    })), /*#__PURE__*/React.createElement("div", {
+      className: "criteria-score",
+      style: {
+        color: (c.score || 0) >= 70 ? 'var(--success)' : (c.score || 0) >= 50 ? 'var(--warning)' : 'var(--danger)'
+      }
+    }, c.score || 0, "%")));
+  })), editing && /*#__PURE__*/React.createElement("div", {
     className: "form-group mt-4"
   }, /*#__PURE__*/React.createElement("label", {
     className: "form-label"
-  }, "Notes"), criteria.map((c, idx) => /*#__PURE__*/React.createElement("div", {
-    key: idx,
-    style: {
-      marginBottom: 8
-    }
-  }, /*#__PURE__*/React.createElement("label", {
-    className: "form-label text-sm"
-  }, c.name || 'Criterion ' + (idx + 1)), /*#__PURE__*/React.createElement("input", {
-    className: "form-input",
-    placeholder: "Notes for this criterion...",
-    value: c.notes || '',
-    onChange: e => updateCriteria(idx, 'notes', e.target.value)
-  })))))), /*#__PURE__*/React.createElement("div", {
+  }, "Notes"), criteria.map(function (c, idx) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: idx,
+      style: {
+        marginBottom: 8
+      }
+    }, /*#__PURE__*/React.createElement("label", {
+      className: "form-label text-sm"
+    }, c.name || 'Criterion ' + (idx + 1)), /*#__PURE__*/React.createElement("input", {
+      className: "form-input",
+      placeholder: "Notes for this criterion...",
+      value: c.notes || '',
+      onChange: function onChange(e) {
+        return updateCriteria(idx, 'notes', e.target.value);
+      }
+    }));
+  })))), /*#__PURE__*/React.createElement("div", {
     className: "dashboard-grid-equal"
   }, /*#__PURE__*/React.createElement("div", {
     className: "card"
@@ -2356,15 +3035,23 @@ function AssessmentDetail({
     className: "card-body"
   }, /*#__PURE__*/React.createElement("div", {
     className: "findings-list"
-  }, findings.map((f, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    className: "finding-item"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "finding-item-icon"
-  }, '\uD83D\uDD0D'), /*#__PURE__*/React.createElement("p", null, typeof f === 'string' ? f : f.text || f.description), editing && /*#__PURE__*/React.createElement("button", {
-    className: "btn-remove",
-    onClick: () => setFindings(prev => prev.filter((_, j) => j !== i))
-  }, "\xD7"))), findings.length === 0 && /*#__PURE__*/React.createElement("p", {
+  }, findings.map(function (f, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      className: "finding-item"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "finding-item-icon"
+    }, "\uD83D\uDD0D"), /*#__PURE__*/React.createElement("p", null, typeof f === 'string' ? f : f.text || f.description), editing && /*#__PURE__*/React.createElement("button", {
+      className: "btn-remove",
+      onClick: function onClick() {
+        return setFindings(function (prev) {
+          return prev.filter(function (_, j) {
+            return j !== i;
+          });
+        });
+      }
+    }, "\xD7"));
+  }), findings.length === 0 && /*#__PURE__*/React.createElement("p", {
     className: "text-muted text-sm"
   }, "No findings recorded")), editing && /*#__PURE__*/React.createElement("div", {
     style: {
@@ -2376,18 +3063,24 @@ function AssessmentDetail({
     className: "form-input",
     placeholder: "Add a finding...",
     value: newFinding,
-    onChange: e => setNewFinding(e.target.value),
-    onKeyDown: e => {
+    onChange: function onChange(e) {
+      return setNewFinding(e.target.value);
+    },
+    onKeyDown: function onKeyDown(e) {
       if (e.key === 'Enter' && newFinding.trim()) {
-        setFindings(prev => [...prev, newFinding.trim()]);
+        setFindings(function (prev) {
+          return [].concat(_toConsumableArray(prev), [newFinding.trim()]);
+        });
         setNewFinding('');
       }
     }
   }), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-secondary btn-sm",
-    onClick: () => {
+    onClick: function onClick() {
       if (newFinding.trim()) {
-        setFindings(prev => [...prev, newFinding.trim()]);
+        setFindings(function (prev) {
+          return [].concat(_toConsumableArray(prev), [newFinding.trim()]);
+        });
         setNewFinding('');
       }
     }
@@ -2399,15 +3092,23 @@ function AssessmentDetail({
     className: "card-body"
   }, /*#__PURE__*/React.createElement("div", {
     className: "findings-list"
-  }, recommendations.map((r, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    className: "finding-item"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "finding-item-icon"
-  }, '\uD83D\uDCA1'), /*#__PURE__*/React.createElement("p", null, typeof r === 'string' ? r : r.text || r.description), editing && /*#__PURE__*/React.createElement("button", {
-    className: "btn-remove",
-    onClick: () => setRecommendations(prev => prev.filter((_, j) => j !== i))
-  }, "\xD7"))), recommendations.length === 0 && /*#__PURE__*/React.createElement("p", {
+  }, recommendations.map(function (r, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      className: "finding-item"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "finding-item-icon"
+    }, "\uD83D\uDCA1"), /*#__PURE__*/React.createElement("p", null, typeof r === 'string' ? r : r.text || r.description), editing && /*#__PURE__*/React.createElement("button", {
+      className: "btn-remove",
+      onClick: function onClick() {
+        return setRecommendations(function (prev) {
+          return prev.filter(function (_, j) {
+            return j !== i;
+          });
+        });
+      }
+    }, "\xD7"));
+  }), recommendations.length === 0 && /*#__PURE__*/React.createElement("p", {
     className: "text-muted text-sm"
   }, "No recommendations yet")), editing && /*#__PURE__*/React.createElement("div", {
     style: {
@@ -2419,18 +3120,24 @@ function AssessmentDetail({
     className: "form-input",
     placeholder: "Add a recommendation...",
     value: newRec,
-    onChange: e => setNewRec(e.target.value),
-    onKeyDown: e => {
+    onChange: function onChange(e) {
+      return setNewRec(e.target.value);
+    },
+    onKeyDown: function onKeyDown(e) {
       if (e.key === 'Enter' && newRec.trim()) {
-        setRecommendations(prev => [...prev, newRec.trim()]);
+        setRecommendations(function (prev) {
+          return [].concat(_toConsumableArray(prev), [newRec.trim()]);
+        });
         setNewRec('');
       }
     }
   }), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-secondary btn-sm",
-    onClick: () => {
+    onClick: function onClick() {
       if (newRec.trim()) {
-        setRecommendations(prev => [...prev, newRec.trim()]);
+        setRecommendations(function (prev) {
+          return [].concat(_toConsumableArray(prev), [newRec.trim()]);
+        });
         setNewRec('');
       }
     }
@@ -2442,18 +3149,26 @@ function AssessmentDetail({
     className: "card-body"
   }, /*#__PURE__*/React.createElement("div", {
     className: "findings-list"
-  }, blockers.map((b, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    className: "finding-item",
-    style: {
-      background: 'var(--danger-bg)'
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "finding-item-icon"
-  }, '\uD83D\uDED1'), /*#__PURE__*/React.createElement("p", null, typeof b === 'string' ? b : b.text || b.description), editing && /*#__PURE__*/React.createElement("button", {
-    className: "btn-remove",
-    onClick: () => setBlockers(prev => prev.filter((_, j) => j !== i))
-  }, "\xD7"))), blockers.length === 0 && /*#__PURE__*/React.createElement("p", {
+  }, blockers.map(function (b, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      className: "finding-item",
+      style: {
+        background: 'var(--danger-bg)'
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "finding-item-icon"
+    }, "\uD83D\uDED1"), /*#__PURE__*/React.createElement("p", null, typeof b === 'string' ? b : b.text || b.description), editing && /*#__PURE__*/React.createElement("button", {
+      className: "btn-remove",
+      onClick: function onClick() {
+        return setBlockers(function (prev) {
+          return prev.filter(function (_, j) {
+            return j !== i;
+          });
+        });
+      }
+    }, "\xD7"));
+  }), blockers.length === 0 && /*#__PURE__*/React.createElement("p", {
     className: "text-muted text-sm"
   }, "No blockers identified")), editing && /*#__PURE__*/React.createElement("div", {
     style: {
@@ -2465,18 +3180,24 @@ function AssessmentDetail({
     className: "form-input",
     placeholder: "Add a blocker...",
     value: newBlocker,
-    onChange: e => setNewBlocker(e.target.value),
-    onKeyDown: e => {
+    onChange: function onChange(e) {
+      return setNewBlocker(e.target.value);
+    },
+    onKeyDown: function onKeyDown(e) {
       if (e.key === 'Enter' && newBlocker.trim()) {
-        setBlockers(prev => [...prev, newBlocker.trim()]);
+        setBlockers(function (prev) {
+          return [].concat(_toConsumableArray(prev), [newBlocker.trim()]);
+        });
         setNewBlocker('');
       }
     }
   }), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-danger btn-sm",
-    onClick: () => {
+    onClick: function onClick() {
       if (newBlocker.trim()) {
-        setBlockers(prev => [...prev, newBlocker.trim()]);
+        setBlockers(function (prev) {
+          return [].concat(_toConsumableArray(prev), [newBlocker.trim()]);
+        });
         setNewBlocker('');
       }
     }
@@ -2487,53 +3208,115 @@ function AssessmentDetail({
 // Tasks Tab
 // ============================================================
 
-function TasksTab({
-  projectId
-}) {
-  const [view, setView] = useState('board');
-  const [division, setDivision] = useState('all');
-  const [tasks, setTasks] = useState([]);
-  const [boardData, setBoardData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [showCreate, setShowCreate] = useState(false);
-  const [viewTask, setViewTask] = useState(null);
-  const [statusFilter, setStatusFilter] = useState('');
-  const [users, setUsers] = useState([]);
-  const toast = useToast();
-  const load = () => {
+function TasksTab(_ref25) {
+  var projectId = _ref25.projectId;
+  var _useState113 = useState('board'),
+    _useState114 = _slicedToArray(_useState113, 2),
+    view = _useState114[0],
+    setView = _useState114[1];
+  var _useState115 = useState('all'),
+    _useState116 = _slicedToArray(_useState115, 2),
+    division = _useState116[0],
+    setDivision = _useState116[1];
+  var _useState117 = useState([]),
+    _useState118 = _slicedToArray(_useState117, 2),
+    tasks = _useState118[0],
+    setTasks = _useState118[1];
+  var _useState119 = useState(null),
+    _useState120 = _slicedToArray(_useState119, 2),
+    boardData = _useState120[0],
+    setBoardData = _useState120[1];
+  var _useState121 = useState(true),
+    _useState122 = _slicedToArray(_useState121, 2),
+    loading = _useState122[0],
+    setLoading = _useState122[1];
+  var _useState123 = useState(false),
+    _useState124 = _slicedToArray(_useState123, 2),
+    showCreate = _useState124[0],
+    setShowCreate = _useState124[1];
+  var _useState125 = useState(null),
+    _useState126 = _slicedToArray(_useState125, 2),
+    viewTask = _useState126[0],
+    setViewTask = _useState126[1];
+  var _useState127 = useState(''),
+    _useState128 = _slicedToArray(_useState127, 2),
+    statusFilter = _useState128[0],
+    setStatusFilter = _useState128[1];
+  var _useState129 = useState([]),
+    _useState130 = _slicedToArray(_useState129, 2),
+    users = _useState130[0],
+    setUsers = _useState130[1];
+  var toast = useToast();
+  var load = function load() {
     setLoading(true);
-    const params = division !== 'all' ? '?division=' + division : '';
+    var params = division !== 'all' ? '?division=' + division : '';
     if (view === 'board') {
-      api.get('/tasks/project/' + projectId + '/board' + params).then(d => setBoardData(d.board || d)).catch(() => {
+      api.get('/tasks/project/' + projectId + '/board' + params).then(function (d) {
+        return setBoardData(d.board || d);
+      })["catch"](function () {
         // fallback to list
-        api.get('/tasks/project/' + projectId + params).then(d => {
-          const list = d.tasks || [];
-          const board = {};
-          TASK_STATUSES.forEach(s => board[s] = list.filter(t => t.status === s));
+        api.get('/tasks/project/' + projectId + params).then(function (d) {
+          var list = d.tasks || [];
+          var board = {};
+          TASK_STATUSES.forEach(function (s) {
+            return board[s] = list.filter(function (t) {
+              return t.status === s;
+            });
+          });
           setBoardData(board);
-        }).catch(e => toast(e.message, 'error'));
-      }).finally(() => setLoading(false));
+        })["catch"](function (e) {
+          return toast(e.message, 'error');
+        });
+      })["finally"](function () {
+        return setLoading(false);
+      });
     } else {
-      let q = '?';
+      var q = '?';
       if (division !== 'all') q += 'division=' + division + '&';
       if (statusFilter) q += 'status=' + statusFilter;
-      api.get('/tasks/project/' + projectId + q).then(d => setTasks(d.tasks || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+      api.get('/tasks/project/' + projectId + q).then(function (d) {
+        return setTasks(d.tasks || []);
+      })["catch"](function (e) {
+        return toast(e.message, 'error');
+      })["finally"](function () {
+        return setLoading(false);
+      });
     }
   };
   useEffect(load, [projectId, view, division, statusFilter]);
-  useEffect(() => {
-    api.get('/users').then(d => setUsers(d.users || [])).catch(() => {});
+  useEffect(function () {
+    api.get('/users').then(function (d) {
+      return setUsers(d.users || []);
+    })["catch"](function () {});
   }, []);
-  const moveTask = async (taskId, newStatus) => {
-    try {
-      await api.put('/tasks/' + taskId, {
-        status: newStatus
-      });
-      load();
-    } catch (err) {
-      toast(err.message, 'error');
-    }
-  };
+  var moveTask = /*#__PURE__*/function () {
+    var _ref26 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1(taskId, newStatus) {
+      var _t8;
+      return _regenerator().w(function (_context1) {
+        while (1) switch (_context1.p = _context1.n) {
+          case 0:
+            _context1.p = 0;
+            _context1.n = 1;
+            return api.put('/tasks/' + taskId, {
+              status: newStatus
+            });
+          case 1:
+            load();
+            _context1.n = 3;
+            break;
+          case 2:
+            _context1.p = 2;
+            _t8 = _context1.v;
+            toast(_t8.message, 'error');
+          case 3:
+            return _context1.a(2);
+        }
+      }, _callee1, null, [[0, 2]]);
+    }));
+    return function moveTask(_x7, _x8) {
+      return _ref26.apply(this, arguments);
+    };
+  }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "flex-between mb-4"
@@ -2550,24 +3333,34 @@ function TasksTab({
   }, /*#__PURE__*/React.createElement("div", {
     className: "view-toggle"
   }, /*#__PURE__*/React.createElement("button", {
-    className: `view-toggle-btn ${view === 'board' ? 'active' : ''}`,
-    onClick: () => setView('board')
-  }, '\u2593'), /*#__PURE__*/React.createElement("button", {
-    className: `view-toggle-btn ${view === 'list' ? 'active' : ''}`,
-    onClick: () => setView('list')
-  }, '\u2630')), /*#__PURE__*/React.createElement("button", {
+    className: "view-toggle-btn ".concat(view === 'board' ? 'active' : ''),
+    onClick: function onClick() {
+      return setView('board');
+    }
+  }, "\u2593"), /*#__PURE__*/React.createElement("button", {
+    className: "view-toggle-btn ".concat(view === 'list' ? 'active' : ''),
+    onClick: function onClick() {
+      return setView('list');
+    }
+  }, "\u2630")), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-sm",
-    onClick: () => setShowCreate(true)
+    onClick: function onClick() {
+      return setShowCreate(true);
+    }
   }, "+ New Task"))), /*#__PURE__*/React.createElement("div", {
     className: "kanban-divisions"
-  }, ['all', ...DIVISIONS].map(d => /*#__PURE__*/React.createElement("button", {
-    key: d,
-    className: `kanban-div-tab ${division === d ? 'active' : ''}`,
-    onClick: () => setDivision(d)
-  }, d === 'all' ? 'All' : d.charAt(0).toUpperCase() + d.slice(1)))), view === 'board' ? /*#__PURE__*/React.createElement("div", {
+  }, ['all'].concat(DIVISIONS).map(function (d) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: d,
+      className: "kanban-div-tab ".concat(division === d ? 'active' : ''),
+      onClick: function onClick() {
+        return setDivision(d);
+      }
+    }, d === 'all' ? 'All' : d.charAt(0).toUpperCase() + d.slice(1));
+  })), view === 'board' ? /*#__PURE__*/React.createElement("div", {
     className: "kanban-board"
-  }, TASK_STATUSES.map(status => {
-    const columnTasks = boardData ? boardData[status] || [] : [];
+  }, TASK_STATUSES.map(function (status) {
+    var columnTasks = boardData ? boardData[status] || [] : [];
     return /*#__PURE__*/React.createElement("div", {
       key: status,
       className: "kanban-column"
@@ -2579,29 +3372,33 @@ function TasksTab({
       className: "kanban-column-count"
     }, columnTasks.length)), /*#__PURE__*/React.createElement("div", {
       className: "kanban-column-body"
-    }, columnTasks.map(task => /*#__PURE__*/React.createElement("div", {
-      key: task.id || task._id,
-      className: "kanban-card",
-      onClick: () => setViewTask(task.id || task._id)
-    }, /*#__PURE__*/React.createElement("div", {
-      className: "kanban-card-title"
-    }, task.title), /*#__PURE__*/React.createElement("div", {
-      className: "kanban-card-meta"
-    }, /*#__PURE__*/React.createElement("div", {
-      className: "kanban-card-meta-left"
-    }, /*#__PURE__*/React.createElement("span", {
-      className: `priority-dot priority-${task.priority || 1}`
-    }), /*#__PURE__*/React.createElement("span", {
-      className: "badge badge-sm badge-secondary"
-    }, task.division || 'general')), task.due_date && /*#__PURE__*/React.createElement("span", {
-      className: "kanban-card-date"
-    }, formatDate(task.due_date))), task.assigned_to_user && /*#__PURE__*/React.createElement("div", {
-      style: {
-        marginTop: 8
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      className: "kanban-card-assignee"
-    }, initials(task.assigned_to_user))))), columnTasks.length === 0 && /*#__PURE__*/React.createElement("div", {
+    }, columnTasks.map(function (task) {
+      return /*#__PURE__*/React.createElement("div", {
+        key: task.id || task._id,
+        className: "kanban-card",
+        onClick: function onClick() {
+          return setViewTask(task.id || task._id);
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "kanban-card-title"
+      }, task.title), /*#__PURE__*/React.createElement("div", {
+        className: "kanban-card-meta"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "kanban-card-meta-left"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "priority-dot priority-".concat(task.priority || 1)
+      }), /*#__PURE__*/React.createElement("span", {
+        className: "badge badge-sm badge-secondary"
+      }, task.division || 'general')), task.due_date && /*#__PURE__*/React.createElement("span", {
+        className: "kanban-card-date"
+      }, formatDate(task.due_date))), task.assigned_to_user && /*#__PURE__*/React.createElement("div", {
+        style: {
+          marginTop: 8
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "kanban-card-assignee"
+      }, initials(task.assigned_to_user))));
+    }), columnTasks.length === 0 && /*#__PURE__*/React.createElement("div", {
       style: {
         textAlign: 'center',
         padding: 20,
@@ -2614,35 +3411,43 @@ function TasksTab({
   }, /*#__PURE__*/React.createElement("select", {
     className: "form-select",
     value: statusFilter,
-    onChange: e => setStatusFilter(e.target.value)
+    onChange: function onChange(e) {
+      return setStatusFilter(e.target.value);
+    }
   }, /*#__PURE__*/React.createElement("option", {
     value: ""
-  }, "All Statuses"), TASK_STATUSES.map(s => /*#__PURE__*/React.createElement("option", {
-    key: s,
-    value: s
-  }, STATUS_LABELS[s])))), /*#__PURE__*/React.createElement("div", {
+  }, "All Statuses"), TASK_STATUSES.map(function (s) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: s,
+      value: s
+    }, STATUS_LABELS[s]);
+  }))), /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "table-wrap"
-  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Priority"), /*#__PURE__*/React.createElement("th", null, "Title"), /*#__PURE__*/React.createElement("th", null, "Status"), /*#__PURE__*/React.createElement("th", null, "Division"), /*#__PURE__*/React.createElement("th", null, "Assignee"), /*#__PURE__*/React.createElement("th", null, "Due Date"))), /*#__PURE__*/React.createElement("tbody", null, tasks.map(t => /*#__PURE__*/React.createElement("tr", {
-    key: t.id || t._id,
-    style: {
-      cursor: 'pointer'
-    },
-    onClick: () => setViewTask(t.id || t._id)
-  }, /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
-    className: `priority-dot priority-${t.priority || 1}`
-  }), " ", priorityLabel(t.priority)), /*#__PURE__*/React.createElement("td", {
-    style: {
-      fontWeight: 500
-    }
-  }, t.title), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
-    className: `badge badge-${statusBadgeClass(t.status)}`
-  }, STATUS_LABELS[t.status] || t.status)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
-    className: "badge badge-secondary"
-  }, t.division)), /*#__PURE__*/React.createElement("td", null, t.assigned_to_user ? userName(t.assigned_to_user) : '-'), /*#__PURE__*/React.createElement("td", {
-    className: "text-muted text-sm"
-  }, formatDate(t.due_date)))), tasks.length === 0 && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Priority"), /*#__PURE__*/React.createElement("th", null, "Title"), /*#__PURE__*/React.createElement("th", null, "Status"), /*#__PURE__*/React.createElement("th", null, "Division"), /*#__PURE__*/React.createElement("th", null, "Assignee"), /*#__PURE__*/React.createElement("th", null, "Due Date"))), /*#__PURE__*/React.createElement("tbody", null, tasks.map(function (t) {
+    return /*#__PURE__*/React.createElement("tr", {
+      key: t.id || t._id,
+      style: {
+        cursor: 'pointer'
+      },
+      onClick: function onClick() {
+        return setViewTask(t.id || t._id);
+      }
+    }, /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+      className: "priority-dot priority-".concat(t.priority || 1)
+    }), " ", priorityLabel(t.priority)), /*#__PURE__*/React.createElement("td", {
+      style: {
+        fontWeight: 500
+      }
+    }, t.title), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+      className: "badge badge-".concat(statusBadgeClass(t.status))
+    }, STATUS_LABELS[t.status] || t.status)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+      className: "badge badge-secondary"
+    }, t.division)), /*#__PURE__*/React.createElement("td", null, t.assigned_to_user ? userName(t.assigned_to_user) : '-'), /*#__PURE__*/React.createElement("td", {
+      className: "text-muted text-sm"
+    }, formatDate(t.due_date)));
+  }), tasks.length === 0 && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
     colSpan: "6",
     style: {
       textAlign: 'center',
@@ -2652,61 +3457,93 @@ function TasksTab({
   }, "No tasks found"))))))), showCreate && /*#__PURE__*/React.createElement(CreateTaskModal, {
     projectId: projectId,
     users: users,
-    onClose: () => setShowCreate(false),
-    onCreated: () => {
+    onClose: function onClose() {
+      return setShowCreate(false);
+    },
+    onCreated: function onCreated() {
       setShowCreate(false);
       load();
     }
   }), viewTask && /*#__PURE__*/React.createElement(TaskDetailModal, {
     taskId: viewTask,
     users: users,
-    onClose: () => {
+    onClose: function onClose() {
       setViewTask(null);
       load();
     }
   }));
 }
-function CreateTaskModal({
-  projectId,
-  users,
-  onClose,
-  onCreated
-}) {
-  const [form, setForm] = useState({
-    project_id: projectId,
-    title: '',
-    description: '',
-    division: 'fullstack',
-    priority: 3,
-    assigned_to: '',
-    due_date: ''
-  });
-  const [saving, setSaving] = useState(false);
-  const toast = useToast();
-  const set = (k, v) => setForm(prev => ({
-    ...prev,
-    [k]: v
-  }));
-  const handleSubmit = async e => {
-    e.preventDefault();
-    if (!form.title) return toast('Title is required', 'warning');
-    setSaving(true);
-    try {
-      const payload = {
-        ...form,
-        priority: Number(form.priority)
-      };
-      if (!payload.assigned_to) delete payload.assigned_to;
-      if (!payload.due_date) delete payload.due_date;
-      await api.post('/tasks', payload);
-      toast('Task created!', 'success');
-      onCreated();
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setSaving(false);
-    }
+function CreateTaskModal(_ref27) {
+  var projectId = _ref27.projectId,
+    users = _ref27.users,
+    onClose = _ref27.onClose,
+    onCreated = _ref27.onCreated;
+  var _useState131 = useState({
+      project_id: projectId,
+      title: '',
+      description: '',
+      division: 'fullstack',
+      priority: 3,
+      assigned_to: '',
+      due_date: ''
+    }),
+    _useState132 = _slicedToArray(_useState131, 2),
+    form = _useState132[0],
+    setForm = _useState132[1];
+  var _useState133 = useState(false),
+    _useState134 = _slicedToArray(_useState133, 2),
+    saving = _useState134[0],
+    setSaving = _useState134[1];
+  var toast = useToast();
+  var set = function set(k, v) {
+    return setForm(function (prev) {
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, k, v));
+    });
   };
+  var handleSubmit = /*#__PURE__*/function () {
+    var _ref28 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10(e) {
+      var payload, _t9;
+      return _regenerator().w(function (_context10) {
+        while (1) switch (_context10.p = _context10.n) {
+          case 0:
+            e.preventDefault();
+            if (form.title) {
+              _context10.n = 1;
+              break;
+            }
+            return _context10.a(2, toast('Title is required', 'warning'));
+          case 1:
+            setSaving(true);
+            _context10.p = 2;
+            payload = _objectSpread(_objectSpread({}, form), {}, {
+              priority: Number(form.priority)
+            });
+            if (!payload.assigned_to) delete payload.assigned_to;
+            if (!payload.due_date) delete payload.due_date;
+            _context10.n = 3;
+            return api.post('/tasks', payload);
+          case 3:
+            toast('Task created!', 'success');
+            onCreated();
+            _context10.n = 5;
+            break;
+          case 4:
+            _context10.p = 4;
+            _t9 = _context10.v;
+            toast(_t9.message, 'error');
+          case 5:
+            _context10.p = 5;
+            setSaving(false);
+            return _context10.f(5);
+          case 6:
+            return _context10.a(2);
+        }
+      }, _callee10, null, [[2, 4, 5, 6]]);
+    }));
+    return function handleSubmit(_x9) {
+      return _ref28.apply(this, arguments);
+    };
+  }();
   return /*#__PURE__*/React.createElement(Modal, {
     title: "Create Task",
     onClose: onClose,
@@ -2730,7 +3567,9 @@ function CreateTaskModal({
     className: "form-input",
     placeholder: "Task title",
     value: form.title,
-    onChange: e => set('title', e.target.value)
+    onChange: function onChange(e) {
+      return set('title', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -2739,7 +3578,9 @@ function CreateTaskModal({
     className: "form-textarea",
     placeholder: "Describe the task...",
     value: form.description,
-    onChange: e => set('description', e.target.value)
+    onChange: function onChange(e) {
+      return set('description', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-row"
   }, /*#__PURE__*/React.createElement("div", {
@@ -2749,22 +3590,30 @@ function CreateTaskModal({
   }, "Division"), /*#__PURE__*/React.createElement("select", {
     className: "form-select",
     value: form.division,
-    onChange: e => set('division', e.target.value)
-  }, DIVISIONS.map(d => /*#__PURE__*/React.createElement("option", {
-    key: d,
-    value: d
-  }, d.charAt(0).toUpperCase() + d.slice(1))))), /*#__PURE__*/React.createElement("div", {
+    onChange: function onChange(e) {
+      return set('division', e.target.value);
+    }
+  }, DIVISIONS.map(function (d) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: d,
+      value: d
+    }, d.charAt(0).toUpperCase() + d.slice(1));
+  }))), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
     className: "form-label"
   }, "Priority (1-5)"), /*#__PURE__*/React.createElement("select", {
     className: "form-select",
     value: form.priority,
-    onChange: e => set('priority', e.target.value)
-  }, [1, 2, 3, 4, 5].map(p => /*#__PURE__*/React.createElement("option", {
-    key: p,
-    value: p
-  }, p, " - ", priorityLabel(p)))))), /*#__PURE__*/React.createElement("div", {
+    onChange: function onChange(e) {
+      return set('priority', e.target.value);
+    }
+  }, [1, 2, 3, 4, 5].map(function (p) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: p,
+      value: p
+    }, p, " - ", priorityLabel(p));
+  })))), /*#__PURE__*/React.createElement("div", {
     className: "form-row"
   }, /*#__PURE__*/React.createElement("div", {
     className: "form-group"
@@ -2773,13 +3622,17 @@ function CreateTaskModal({
   }, "Assign To"), /*#__PURE__*/React.createElement("select", {
     className: "form-select",
     value: form.assigned_to,
-    onChange: e => set('assigned_to', e.target.value)
+    onChange: function onChange(e) {
+      return set('assigned_to', e.target.value);
+    }
   }, /*#__PURE__*/React.createElement("option", {
     value: ""
-  }, "Unassigned"), users.map(u => /*#__PURE__*/React.createElement("option", {
-    key: u.id || u._id,
-    value: u.id || u._id
-  }, userName(u))))), /*#__PURE__*/React.createElement("div", {
+  }, "Unassigned"), users.map(function (u) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: u.id || u._id,
+      value: u.id || u._id
+    }, userName(u));
+  }))), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
     className: "form-label"
@@ -2787,66 +3640,150 @@ function CreateTaskModal({
     className: "form-input",
     type: "date",
     value: form.due_date,
-    onChange: e => set('due_date', e.target.value)
+    onChange: function onChange(e) {
+      return set('due_date', e.target.value);
+    }
   })))));
 }
-function TaskDetailModal({
-  taskId,
-  users,
-  onClose
-}) {
-  const [task, setTask] = useState(null);
-  const [comments, setComments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [newComment, setNewComment] = useState('');
-  const [posting, setPosting] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [editForm, setEditForm] = useState({});
-  const toast = useToast();
-  useEffect(() => {
-    Promise.all([api.get('/tasks/' + taskId).catch(() => null), api.get('/tasks/' + taskId + '/comments').catch(() => ({
-      comments: []
-    }))]).then(([t, c]) => {
-      const taskData = t?.task || t;
+function TaskDetailModal(_ref29) {
+  var taskId = _ref29.taskId,
+    users = _ref29.users,
+    onClose = _ref29.onClose;
+  var _useState135 = useState(null),
+    _useState136 = _slicedToArray(_useState135, 2),
+    task = _useState136[0],
+    setTask = _useState136[1];
+  var _useState137 = useState([]),
+    _useState138 = _slicedToArray(_useState137, 2),
+    comments = _useState138[0],
+    setComments = _useState138[1];
+  var _useState139 = useState(true),
+    _useState140 = _slicedToArray(_useState139, 2),
+    loading = _useState140[0],
+    setLoading = _useState140[1];
+  var _useState141 = useState(''),
+    _useState142 = _slicedToArray(_useState141, 2),
+    newComment = _useState142[0],
+    setNewComment = _useState142[1];
+  var _useState143 = useState(false),
+    _useState144 = _slicedToArray(_useState143, 2),
+    posting = _useState144[0],
+    setPosting = _useState144[1];
+  var _useState145 = useState(false),
+    _useState146 = _slicedToArray(_useState145, 2),
+    editing = _useState146[0],
+    setEditing = _useState146[1];
+  var _useState147 = useState({}),
+    _useState148 = _slicedToArray(_useState147, 2),
+    editForm = _useState148[0],
+    setEditForm = _useState148[1];
+  var toast = useToast();
+  useEffect(function () {
+    Promise.all([api.get('/tasks/' + taskId)["catch"](function () {
+      return null;
+    }), api.get('/tasks/' + taskId + '/comments')["catch"](function () {
+      return {
+        comments: []
+      };
+    })]).then(function (_ref30) {
+      var _ref31 = _slicedToArray(_ref30, 2),
+        t = _ref31[0],
+        c = _ref31[1];
+      var taskData = (t === null || t === void 0 ? void 0 : t.task) || t;
       setTask(taskData);
       setEditForm({
-        status: taskData?.status,
-        priority: taskData?.priority,
-        assigned_to: taskData?.assigned_to || ''
+        status: taskData === null || taskData === void 0 ? void 0 : taskData.status,
+        priority: taskData === null || taskData === void 0 ? void 0 : taskData.priority,
+        assigned_to: (taskData === null || taskData === void 0 ? void 0 : taskData.assigned_to) || ''
       });
-      setComments(c?.comments || []);
-    }).finally(() => setLoading(false));
+      setComments((c === null || c === void 0 ? void 0 : c.comments) || []);
+    })["finally"](function () {
+      return setLoading(false);
+    });
   }, [taskId]);
-  const postComment = async () => {
-    if (!newComment.trim()) return;
-    setPosting(true);
-    try {
-      await api.post('/tasks/' + taskId + '/comments', {
-        content: newComment
-      });
-      setNewComment('');
-      const c = await api.get('/tasks/' + taskId + '/comments').catch(() => ({
-        comments: []
-      }));
-      setComments(c.comments || []);
-      toast('Comment added', 'success');
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setPosting(false);
-    }
-  };
-  const saveEdit = async () => {
-    try {
-      await api.put('/tasks/' + taskId, editForm);
-      toast('Task updated!', 'success');
-      setEditing(false);
-      const t = await api.get('/tasks/' + taskId).catch(() => null);
-      if (t) setTask(t.task || t);
-    } catch (err) {
-      toast(err.message, 'error');
-    }
-  };
+  var postComment = /*#__PURE__*/function () {
+    var _ref32 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11() {
+      var c, _t0;
+      return _regenerator().w(function (_context11) {
+        while (1) switch (_context11.p = _context11.n) {
+          case 0:
+            if (newComment.trim()) {
+              _context11.n = 1;
+              break;
+            }
+            return _context11.a(2);
+          case 1:
+            setPosting(true);
+            _context11.p = 2;
+            _context11.n = 3;
+            return api.post('/tasks/' + taskId + '/comments', {
+              content: newComment
+            });
+          case 3:
+            setNewComment('');
+            _context11.n = 4;
+            return api.get('/tasks/' + taskId + '/comments')["catch"](function () {
+              return {
+                comments: []
+              };
+            });
+          case 4:
+            c = _context11.v;
+            setComments(c.comments || []);
+            toast('Comment added', 'success');
+            _context11.n = 6;
+            break;
+          case 5:
+            _context11.p = 5;
+            _t0 = _context11.v;
+            toast(_t0.message, 'error');
+          case 6:
+            _context11.p = 6;
+            setPosting(false);
+            return _context11.f(6);
+          case 7:
+            return _context11.a(2);
+        }
+      }, _callee11, null, [[2, 5, 6, 7]]);
+    }));
+    return function postComment() {
+      return _ref32.apply(this, arguments);
+    };
+  }();
+  var saveEdit = /*#__PURE__*/function () {
+    var _ref33 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12() {
+      var t, _t1;
+      return _regenerator().w(function (_context12) {
+        while (1) switch (_context12.p = _context12.n) {
+          case 0:
+            _context12.p = 0;
+            _context12.n = 1;
+            return api.put('/tasks/' + taskId, editForm);
+          case 1:
+            toast('Task updated!', 'success');
+            setEditing(false);
+            _context12.n = 2;
+            return api.get('/tasks/' + taskId)["catch"](function () {
+              return null;
+            });
+          case 2:
+            t = _context12.v;
+            if (t) setTask(t.task || t);
+            _context12.n = 4;
+            break;
+          case 3:
+            _context12.p = 3;
+            _t1 = _context12.v;
+            toast(_t1.message, 'error');
+          case 4:
+            return _context12.a(2);
+        }
+      }, _callee12, null, [[0, 3]]);
+    }));
+    return function saveEdit() {
+      return _ref33.apply(this, arguments);
+    };
+  }();
   if (loading) return /*#__PURE__*/React.createElement(Modal, {
     title: "Loading...",
     onClose: onClose
@@ -2864,7 +3801,7 @@ function TaskDetailModal({
       flexWrap: 'wrap'
     }
   }, /*#__PURE__*/React.createElement("span", {
-    className: `badge badge-${statusBadgeClass(task.status)}`
+    className: "badge badge-".concat(statusBadgeClass(task.status))
   }, STATUS_LABELS[task.status] || task.status), /*#__PURE__*/React.createElement("span", {
     className: "badge badge-secondary"
   }, task.division), /*#__PURE__*/React.createElement("span", {
@@ -2885,44 +3822,59 @@ function TaskDetailModal({
   }, "Status"), /*#__PURE__*/React.createElement("select", {
     className: "form-select",
     value: editForm.status,
-    onChange: e => setEditForm(p => ({
-      ...p,
-      status: e.target.value
-    }))
-  }, TASK_STATUSES.map(s => /*#__PURE__*/React.createElement("option", {
-    key: s,
-    value: s
-  }, STATUS_LABELS[s])))), /*#__PURE__*/React.createElement("div", {
+    onChange: function onChange(e) {
+      return setEditForm(function (p) {
+        return _objectSpread(_objectSpread({}, p), {}, {
+          status: e.target.value
+        });
+      });
+    }
+  }, TASK_STATUSES.map(function (s) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: s,
+      value: s
+    }, STATUS_LABELS[s]);
+  }))), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
     className: "form-label"
   }, "Priority"), /*#__PURE__*/React.createElement("select", {
     className: "form-select",
     value: editForm.priority,
-    onChange: e => setEditForm(p => ({
-      ...p,
-      priority: Number(e.target.value)
-    }))
-  }, [1, 2, 3, 4, 5].map(p => /*#__PURE__*/React.createElement("option", {
-    key: p,
-    value: p
-  }, p, " - ", priorityLabel(p)))))), /*#__PURE__*/React.createElement("div", {
+    onChange: function onChange(e) {
+      return setEditForm(function (p) {
+        return _objectSpread(_objectSpread({}, p), {}, {
+          priority: Number(e.target.value)
+        });
+      });
+    }
+  }, [1, 2, 3, 4, 5].map(function (p) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: p,
+      value: p
+    }, p, " - ", priorityLabel(p));
+  })))), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
     className: "form-label"
   }, "Assign To"), /*#__PURE__*/React.createElement("select", {
     className: "form-select",
     value: editForm.assigned_to,
-    onChange: e => setEditForm(p => ({
-      ...p,
-      assigned_to: e.target.value
-    }))
+    onChange: function onChange(e) {
+      return setEditForm(function (p) {
+        return _objectSpread(_objectSpread({}, p), {}, {
+          assigned_to: e.target.value
+        });
+      });
+    }
   }, /*#__PURE__*/React.createElement("option", {
     value: ""
-  }, "Unassigned"), users.map(u => /*#__PURE__*/React.createElement("option", {
-    key: u.id || u._id,
-    value: u.id || u._id
-  }, userName(u))))), /*#__PURE__*/React.createElement("div", {
+  }, "Unassigned"), users.map(function (u) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: u.id || u._id,
+      value: u.id || u._id
+    }, userName(u));
+  }))), /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       gap: 8
@@ -2932,12 +3884,16 @@ function TaskDetailModal({
     onClick: saveEdit
   }, "Save Changes"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-secondary btn-sm",
-    onClick: () => setEditing(false)
+    onClick: function onClick() {
+      return setEditing(false);
+    }
   }, "Cancel"))) : /*#__PURE__*/React.createElement("div", {
     className: "mb-4"
   }, /*#__PURE__*/React.createElement("button", {
     className: "btn btn-ghost btn-sm",
-    onClick: () => setEditing(true)
+    onClick: function onClick() {
+      return setEditing(true);
+    }
   }, "Edit Task")), task.description && /*#__PURE__*/React.createElement("div", {
     className: "mb-4"
   }, /*#__PURE__*/React.createElement("label", {
@@ -2966,22 +3922,24 @@ function TaskDetailModal({
       fontSize: 14,
       marginBottom: 12
     }
-  }, "COMMENTS (", comments.length, ")"), /*#__PURE__*/React.createElement("div", null, comments.map((c, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    className: "comment"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "comment-avatar"
-  }, initials(c.user || c.author || {})), /*#__PURE__*/React.createElement("div", {
-    className: "comment-body"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "comment-header"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "comment-author"
-  }, userName(c.user || c.author || {})), /*#__PURE__*/React.createElement("span", {
-    className: "comment-date"
-  }, timeAgo(c.created_at))), /*#__PURE__*/React.createElement("div", {
-    className: "comment-text"
-  }, c.content || c.text)))), comments.length === 0 && /*#__PURE__*/React.createElement("p", {
+  }, "COMMENTS (", comments.length, ")"), /*#__PURE__*/React.createElement("div", null, comments.map(function (c, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      className: "comment"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "comment-avatar"
+    }, initials(c.user || c.author || {})), /*#__PURE__*/React.createElement("div", {
+      className: "comment-body"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "comment-header"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "comment-author"
+    }, userName(c.user || c.author || {})), /*#__PURE__*/React.createElement("span", {
+      className: "comment-date"
+    }, timeAgo(c.created_at))), /*#__PURE__*/React.createElement("div", {
+      className: "comment-text"
+    }, c.content || c.text)));
+  }), comments.length === 0 && /*#__PURE__*/React.createElement("p", {
     className: "text-muted text-sm"
   }, "No comments yet")), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -2993,8 +3951,10 @@ function TaskDetailModal({
     className: "form-input",
     placeholder: "Write a comment...",
     value: newComment,
-    onChange: e => setNewComment(e.target.value),
-    onKeyDown: e => {
+    onChange: function onChange(e) {
+      return setNewComment(e.target.value);
+    },
+    onKeyDown: function onKeyDown(e) {
       if (e.key === 'Enter') postComment();
     }
   }), /*#__PURE__*/React.createElement("button", {
@@ -3008,26 +3968,49 @@ function TaskDetailModal({
 // Knowledge Base Tab
 // ============================================================
 
-function KnowledgeTab({
-  projectId
-}) {
-  const [files, setFiles] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [category, setCategory] = useState('');
-  const [showUpload, setShowUpload] = useState(false);
-  const [showInline, setShowInline] = useState(false);
-  const [viewFile, setViewFile] = useState(null);
-  const toast = useToast();
-  const load = () => {
+function KnowledgeTab(_ref34) {
+  var projectId = _ref34.projectId;
+  var _useState149 = useState([]),
+    _useState150 = _slicedToArray(_useState149, 2),
+    files = _useState150[0],
+    setFiles = _useState150[1];
+  var _useState151 = useState(true),
+    _useState152 = _slicedToArray(_useState151, 2),
+    loading = _useState152[0],
+    setLoading = _useState152[1];
+  var _useState153 = useState(''),
+    _useState154 = _slicedToArray(_useState153, 2),
+    category = _useState154[0],
+    setCategory = _useState154[1];
+  var _useState155 = useState(false),
+    _useState156 = _slicedToArray(_useState155, 2),
+    showUpload = _useState156[0],
+    setShowUpload = _useState156[1];
+  var _useState157 = useState(false),
+    _useState158 = _slicedToArray(_useState157, 2),
+    showInline = _useState158[0],
+    setShowInline = _useState158[1];
+  var _useState159 = useState(null),
+    _useState160 = _slicedToArray(_useState159, 2),
+    viewFile = _useState160[0],
+    setViewFile = _useState160[1];
+  var toast = useToast();
+  var load = function load() {
     setLoading(true);
-    const q = category ? '?category=' + category : '';
-    api.get('/knowledge/project/' + projectId + q).then(d => setFiles(d.files || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    var q = category ? '?category=' + category : '';
+    api.get('/knowledge/project/' + projectId + q).then(function (d) {
+      return setFiles(d.files || []);
+    })["catch"](function (e) {
+      return toast(e.message, 'error');
+    })["finally"](function () {
+      return setLoading(false);
+    });
   };
   useEffect(load, [projectId, category]);
   if (viewFile) return /*#__PURE__*/React.createElement(KnowledgeViewer, {
     fileId: viewFile,
     projectId: projectId,
-    onBack: () => {
+    onBack: function onBack() {
       setViewFile(null);
       load();
     }
@@ -3046,102 +4029,161 @@ function KnowledgeTab({
     }
   }, /*#__PURE__*/React.createElement("button", {
     className: "btn btn-secondary btn-sm",
-    onClick: () => setShowUpload(true)
+    onClick: function onClick() {
+      return setShowUpload(true);
+    }
   }, "Upload File"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-sm",
-    onClick: () => setShowInline(true)
+    onClick: function onClick() {
+      return setShowInline(true);
+    }
   }, "+ Create Entry"))), /*#__PURE__*/React.createElement("div", {
     className: "category-filters"
   }, /*#__PURE__*/React.createElement("button", {
-    className: `category-pill ${category === '' ? 'active' : ''}`,
-    onClick: () => setCategory('')
-  }, "All"), KB_CATEGORIES.map(c => /*#__PURE__*/React.createElement("button", {
-    key: c,
-    className: `category-pill ${category === c ? 'active' : ''}`,
-    onClick: () => setCategory(c)
-  }, c))), loading ? /*#__PURE__*/React.createElement(Loading, null) : files.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
-    icon: '\uD83D\uDCDA',
+    className: "category-pill ".concat(category === '' ? 'active' : ''),
+    onClick: function onClick() {
+      return setCategory('');
+    }
+  }, "All"), KB_CATEGORIES.map(function (c) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: c,
+      className: "category-pill ".concat(category === c ? 'active' : ''),
+      onClick: function onClick() {
+        return setCategory(c);
+      }
+    }, c);
+  })), loading ? /*#__PURE__*/React.createElement(Loading, null) : files.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+    icon: "\uD83D\uDCDA",
     title: "No knowledge entries",
     description: "Upload files or create inline entries to build your knowledge base."
   }) : /*#__PURE__*/React.createElement("div", {
     className: "kb-grid"
-  }, files.map(f => /*#__PURE__*/React.createElement("div", {
-    key: f.id || f._id,
-    className: "kb-card",
-    onClick: () => setViewFile(f.id || f._id)
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "kb-card-icon"
-  }, f.category === 'skill' ? '\uD83C\uDFAF' : f.category === 'rule' ? '\uD83D\uDCCF' : f.category === 'guideline' ? '\uD83D\uDCD6' : f.category === 'template' ? '\uD83D\uDCC4' : f.category === 'reference' ? '\uD83D\uDD16' : '\uD83C\uDFD3'), /*#__PURE__*/React.createElement("div", {
-    className: "kb-card-title"
-  }, f.original_name || f.name || f.title), /*#__PURE__*/React.createElement("div", {
-    className: "kb-card-desc"
-  }, f.content ? f.content.substring(0, 120) + '...' : 'No preview available'), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginTop: 12
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    className: `badge badge-${statusBadgeClass(f.category)}`
-  }, f.category), /*#__PURE__*/React.createElement("span", {
-    className: "text-xs text-muted"
-  }, formatDate(f.updated_at || f.created_at))), f.tags && f.tags.length > 0 && /*#__PURE__*/React.createElement("div", {
-    className: "kb-card-tags"
-  }, f.tags.map(t => /*#__PURE__*/React.createElement("span", {
-    key: t,
-    className: "kb-tag"
-  }, t)))))), showUpload && /*#__PURE__*/React.createElement(UploadFileModal, {
+  }, files.map(function (f) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: f.id || f._id,
+      className: "kb-card",
+      onClick: function onClick() {
+        return setViewFile(f.id || f._id);
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "kb-card-icon"
+    }, f.category === 'skill' ? "\uD83C\uDFAF" : f.category === 'rule' ? "\uD83D\uDCCF" : f.category === 'guideline' ? "\uD83D\uDCD6" : f.category === 'template' ? "\uD83D\uDCC4" : f.category === 'reference' ? "\uD83D\uDD16" : "\uD83C\uDFD3"), /*#__PURE__*/React.createElement("div", {
+      className: "kb-card-title"
+    }, f.original_name || f.name || f.title), /*#__PURE__*/React.createElement("div", {
+      className: "kb-card-desc"
+    }, f.content ? f.content.substring(0, 120) + '...' : 'No preview available'), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginTop: 12
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "badge badge-".concat(statusBadgeClass(f.category))
+    }, f.category), /*#__PURE__*/React.createElement("span", {
+      className: "text-xs text-muted"
+    }, formatDate(f.updated_at || f.created_at))), f.tags && f.tags.length > 0 && /*#__PURE__*/React.createElement("div", {
+      className: "kb-card-tags"
+    }, f.tags.map(function (t) {
+      return /*#__PURE__*/React.createElement("span", {
+        key: t,
+        className: "kb-tag"
+      }, t);
+    })));
+  })), showUpload && /*#__PURE__*/React.createElement(UploadFileModal, {
     projectId: projectId,
-    onClose: () => setShowUpload(false),
-    onDone: () => {
+    onClose: function onClose() {
+      return setShowUpload(false);
+    },
+    onDone: function onDone() {
       setShowUpload(false);
       load();
     }
   }), showInline && /*#__PURE__*/React.createElement(InlineCreateModal, {
     projectId: projectId,
-    onClose: () => setShowInline(false),
-    onDone: () => {
+    onClose: function onClose() {
+      return setShowInline(false);
+    },
+    onDone: function onDone() {
       setShowInline(false);
       load();
     }
   }));
 }
-function UploadFileModal({
-  projectId,
-  onClose,
-  onDone
-}) {
-  const [file, setFile] = useState(null);
-  const [cat, setCat] = useState('reference');
-  const [tags, setTags] = useState('');
-  const [dragOver, setDragOver] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const fileRef = useRef();
-  const toast = useToast();
-  const handleDrop = e => {
+function UploadFileModal(_ref35) {
+  var projectId = _ref35.projectId,
+    onClose = _ref35.onClose,
+    onDone = _ref35.onDone;
+  var _useState161 = useState(null),
+    _useState162 = _slicedToArray(_useState161, 2),
+    file = _useState162[0],
+    setFile = _useState162[1];
+  var _useState163 = useState('reference'),
+    _useState164 = _slicedToArray(_useState163, 2),
+    cat = _useState164[0],
+    setCat = _useState164[1];
+  var _useState165 = useState(''),
+    _useState166 = _slicedToArray(_useState165, 2),
+    tags = _useState166[0],
+    setTags = _useState166[1];
+  var _useState167 = useState(false),
+    _useState168 = _slicedToArray(_useState167, 2),
+    dragOver = _useState168[0],
+    setDragOver = _useState168[1];
+  var _useState169 = useState(false),
+    _useState170 = _slicedToArray(_useState169, 2),
+    uploading = _useState170[0],
+    setUploading = _useState170[1];
+  var fileRef = useRef();
+  var toast = useToast();
+  var handleDrop = function handleDrop(e) {
     e.preventDefault();
     setDragOver(false);
     if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
   };
-  const handleUpload = async () => {
-    if (!file) return toast('Please select a file', 'warning');
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('project_id', projectId);
-      fd.append('category', cat);
-      fd.append('tags', tags);
-      await api.upload('/knowledge/upload', fd);
-      toast('File uploaded!', 'success');
-      onDone();
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setUploading(false);
-    }
-  };
+  var handleUpload = /*#__PURE__*/function () {
+    var _ref36 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13() {
+      var fd, _t10;
+      return _regenerator().w(function (_context13) {
+        while (1) switch (_context13.p = _context13.n) {
+          case 0:
+            if (file) {
+              _context13.n = 1;
+              break;
+            }
+            return _context13.a(2, toast('Please select a file', 'warning'));
+          case 1:
+            setUploading(true);
+            _context13.p = 2;
+            fd = new FormData();
+            fd.append('file', file);
+            fd.append('project_id', projectId);
+            fd.append('category', cat);
+            fd.append('tags', tags);
+            _context13.n = 3;
+            return api.upload('/knowledge/upload', fd);
+          case 3:
+            toast('File uploaded!', 'success');
+            onDone();
+            _context13.n = 5;
+            break;
+          case 4:
+            _context13.p = 4;
+            _t10 = _context13.v;
+            toast(_t10.message, 'error');
+          case 5:
+            _context13.p = 5;
+            setUploading(false);
+            return _context13.f(5);
+          case 6:
+            return _context13.a(2);
+        }
+      }, _callee13, null, [[2, 4, 5, 6]]);
+    }));
+    return function handleUpload() {
+      return _ref36.apply(this, arguments);
+    };
+  }();
   return /*#__PURE__*/React.createElement(Modal, {
     title: "Upload Knowledge File",
     onClose: onClose,
@@ -3154,17 +4196,21 @@ function UploadFileModal({
       disabled: uploading
     }, uploading ? 'Uploading...' : 'Upload'))
   }, /*#__PURE__*/React.createElement("div", {
-    className: `upload-zone ${dragOver ? 'drag-over' : ''}`,
-    onDragOver: e => {
+    className: "upload-zone ".concat(dragOver ? 'drag-over' : ''),
+    onDragOver: function onDragOver(e) {
       e.preventDefault();
       setDragOver(true);
     },
-    onDragLeave: () => setDragOver(false),
+    onDragLeave: function onDragLeave() {
+      return setDragOver(false);
+    },
     onDrop: handleDrop,
-    onClick: () => fileRef.current.click()
+    onClick: function onClick() {
+      return fileRef.current.click();
+    }
   }, /*#__PURE__*/React.createElement("span", {
     className: "upload-zone-icon"
-  }, '\uD83D\uDCC2'), /*#__PURE__*/React.createElement("div", {
+  }, "\uD83D\uDCC2"), /*#__PURE__*/React.createElement("div", {
     className: "upload-zone-text"
   }, file ? file.name : 'Drop file here or click to browse'), /*#__PURE__*/React.createElement("div", {
     className: "upload-zone-hint"
@@ -3174,7 +4220,7 @@ function UploadFileModal({
     style: {
       display: 'none'
     },
-    onChange: e => {
+    onChange: function onChange(e) {
       if (e.target.files[0]) setFile(e.target.files[0]);
     }
   })), /*#__PURE__*/React.createElement("div", {
@@ -3186,11 +4232,15 @@ function UploadFileModal({
   }, "Category"), /*#__PURE__*/React.createElement("select", {
     className: "form-select",
     value: cat,
-    onChange: e => setCat(e.target.value)
-  }, KB_CATEGORIES.map(c => /*#__PURE__*/React.createElement("option", {
-    key: c,
-    value: c
-  }, c.charAt(0).toUpperCase() + c.slice(1))))), /*#__PURE__*/React.createElement("div", {
+    onChange: function onChange(e) {
+      return setCat(e.target.value);
+    }
+  }, KB_CATEGORIES.map(function (c) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: c,
+      value: c
+    }, c.charAt(0).toUpperCase() + c.slice(1));
+  }))), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
     className: "form-label"
@@ -3198,41 +4248,87 @@ function UploadFileModal({
     className: "form-input",
     placeholder: "react, best-practices",
     value: tags,
-    onChange: e => setTags(e.target.value)
+    onChange: function onChange(e) {
+      return setTags(e.target.value);
+    }
   }))));
 }
-function InlineCreateModal({
-  projectId,
-  onClose,
-  onDone
-}) {
-  const [name, setName] = useState('');
-  const [content, setContent] = useState('');
-  const [cat, setCat] = useState('guideline');
-  const [tags, setTags] = useState('');
-  const [previewMode, setPreviewMode] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const toast = useToast();
-  const handleSave = async () => {
-    if (!name || !content) return toast('Name and content are required', 'warning');
-    setSaving(true);
-    try {
-      const tagArr = tags.split(',').map(t => t.trim()).filter(Boolean);
-      await api.post('/knowledge', {
-        project_id: projectId,
-        original_name: name,
-        content,
-        category: cat,
-        tags: tagArr
-      });
-      toast('Knowledge entry created!', 'success');
-      onDone();
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
+function InlineCreateModal(_ref37) {
+  var projectId = _ref37.projectId,
+    onClose = _ref37.onClose,
+    onDone = _ref37.onDone;
+  var _useState171 = useState(''),
+    _useState172 = _slicedToArray(_useState171, 2),
+    name = _useState172[0],
+    setName = _useState172[1];
+  var _useState173 = useState(''),
+    _useState174 = _slicedToArray(_useState173, 2),
+    content = _useState174[0],
+    setContent = _useState174[1];
+  var _useState175 = useState('guideline'),
+    _useState176 = _slicedToArray(_useState175, 2),
+    cat = _useState176[0],
+    setCat = _useState176[1];
+  var _useState177 = useState(''),
+    _useState178 = _slicedToArray(_useState177, 2),
+    tags = _useState178[0],
+    setTags = _useState178[1];
+  var _useState179 = useState(false),
+    _useState180 = _slicedToArray(_useState179, 2),
+    previewMode = _useState180[0],
+    setPreviewMode = _useState180[1];
+  var _useState181 = useState(false),
+    _useState182 = _slicedToArray(_useState181, 2),
+    saving = _useState182[0],
+    setSaving = _useState182[1];
+  var toast = useToast();
+  var handleSave = /*#__PURE__*/function () {
+    var _ref38 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14() {
+      var tagArr, _t11;
+      return _regenerator().w(function (_context14) {
+        while (1) switch (_context14.p = _context14.n) {
+          case 0:
+            if (!(!name || !content)) {
+              _context14.n = 1;
+              break;
+            }
+            return _context14.a(2, toast('Name and content are required', 'warning'));
+          case 1:
+            setSaving(true);
+            _context14.p = 2;
+            tagArr = tags.split(',').map(function (t) {
+              return t.trim();
+            }).filter(Boolean);
+            _context14.n = 3;
+            return api.post('/knowledge', {
+              project_id: projectId,
+              original_name: name,
+              content: content,
+              category: cat,
+              tags: tagArr
+            });
+          case 3:
+            toast('Knowledge entry created!', 'success');
+            onDone();
+            _context14.n = 5;
+            break;
+          case 4:
+            _context14.p = 4;
+            _t11 = _context14.v;
+            toast(_t11.message, 'error');
+          case 5:
+            _context14.p = 5;
+            setSaving(false);
+            return _context14.f(5);
+          case 6:
+            return _context14.a(2);
+        }
+      }, _callee14, null, [[2, 4, 5, 6]]);
+    }));
+    return function handleSave() {
+      return _ref38.apply(this, arguments);
+    };
+  }();
   return /*#__PURE__*/React.createElement(Modal, {
     title: "Create Knowledge Entry",
     onClose: onClose,
@@ -3255,7 +4351,9 @@ function InlineCreateModal({
     className: "form-input",
     placeholder: "Entry name",
     value: name,
-    onChange: e => setName(e.target.value)
+    onChange: function onChange(e) {
+      return setName(e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-row"
   }, /*#__PURE__*/React.createElement("div", {
@@ -3265,11 +4363,15 @@ function InlineCreateModal({
   }, "Category"), /*#__PURE__*/React.createElement("select", {
     className: "form-select",
     value: cat,
-    onChange: e => setCat(e.target.value)
-  }, KB_CATEGORIES.map(c => /*#__PURE__*/React.createElement("option", {
-    key: c,
-    value: c
-  }, c.charAt(0).toUpperCase() + c.slice(1))))), /*#__PURE__*/React.createElement("div", {
+    onChange: function onChange(e) {
+      return setCat(e.target.value);
+    }
+  }, KB_CATEGORIES.map(function (c) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: c,
+      value: c
+    }, c.charAt(0).toUpperCase() + c.slice(1));
+  }))), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
     className: "form-label"
@@ -3277,7 +4379,9 @@ function InlineCreateModal({
     className: "form-input",
     placeholder: "react, patterns",
     value: tags,
-    onChange: e => setTags(e.target.value)
+    onChange: function onChange(e) {
+      return setTags(e.target.value);
+    }
   }))), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -3290,10 +4394,14 @@ function InlineCreateModal({
     className: "inline-editor-toolbar"
   }, /*#__PURE__*/React.createElement("button", {
     className: !previewMode ? 'active' : '',
-    onClick: () => setPreviewMode(false)
+    onClick: function onClick() {
+      return setPreviewMode(false);
+    }
   }, "Write"), /*#__PURE__*/React.createElement("button", {
     className: previewMode ? 'active' : '',
-    onClick: () => setPreviewMode(true)
+    onClick: function onClick() {
+      return setPreviewMode(true);
+    }
   }, "Preview")), previewMode ? /*#__PURE__*/React.createElement("div", {
     className: "md-viewer",
     style: {
@@ -3316,55 +4424,119 @@ function InlineCreateModal({
     },
     placeholder: "Write your content in Markdown...",
     value: content,
-    onChange: e => setContent(e.target.value)
+    onChange: function onChange(e) {
+      return setContent(e.target.value);
+    }
   }))));
 }
-function KnowledgeViewer({
-  fileId,
-  projectId,
-  onBack
-}) {
-  const [file, setFile] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState(false);
-  const [editContent, setEditContent] = useState('');
-  const [saving, setSaving] = useState(false);
-  const toast = useToast();
-  useEffect(() => {
-    api.get('/knowledge/' + fileId).then(d => {
-      const f = d.file || d.knowledge || d;
+function KnowledgeViewer(_ref39) {
+  var fileId = _ref39.fileId,
+    projectId = _ref39.projectId,
+    onBack = _ref39.onBack;
+  var _useState183 = useState(null),
+    _useState184 = _slicedToArray(_useState183, 2),
+    file = _useState184[0],
+    setFile = _useState184[1];
+  var _useState185 = useState(true),
+    _useState186 = _slicedToArray(_useState185, 2),
+    loading = _useState186[0],
+    setLoading = _useState186[1];
+  var _useState187 = useState(false),
+    _useState188 = _slicedToArray(_useState187, 2),
+    editing = _useState188[0],
+    setEditing = _useState188[1];
+  var _useState189 = useState(''),
+    _useState190 = _slicedToArray(_useState189, 2),
+    editContent = _useState190[0],
+    setEditContent = _useState190[1];
+  var _useState191 = useState(false),
+    _useState192 = _slicedToArray(_useState191, 2),
+    saving = _useState192[0],
+    setSaving = _useState192[1];
+  var toast = useToast();
+  useEffect(function () {
+    api.get('/knowledge/' + fileId).then(function (d) {
+      var f = d.file || d.knowledge || d;
       setFile(f);
       setEditContent(f.content || '');
-    }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    })["catch"](function (e) {
+      return toast(e.message, 'error');
+    })["finally"](function () {
+      return setLoading(false);
+    });
   }, [fileId]);
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      await api.put('/knowledge/' + fileId, {
-        content: editContent
-      });
-      toast('Entry updated!', 'success');
-      setFile(prev => ({
-        ...prev,
-        content: editContent
-      }));
-      setEditing(false);
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
-  const handleDelete = async () => {
-    if (!confirm('Delete this knowledge entry?')) return;
-    try {
-      await api.del('/knowledge/' + fileId);
-      toast('Entry deleted', 'success');
-      onBack();
-    } catch (err) {
-      toast(err.message, 'error');
-    }
-  };
+  var handleSave = /*#__PURE__*/function () {
+    var _ref40 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15() {
+      var _t12;
+      return _regenerator().w(function (_context15) {
+        while (1) switch (_context15.p = _context15.n) {
+          case 0:
+            setSaving(true);
+            _context15.p = 1;
+            _context15.n = 2;
+            return api.put('/knowledge/' + fileId, {
+              content: editContent
+            });
+          case 2:
+            toast('Entry updated!', 'success');
+            setFile(function (prev) {
+              return _objectSpread(_objectSpread({}, prev), {}, {
+                content: editContent
+              });
+            });
+            setEditing(false);
+            _context15.n = 4;
+            break;
+          case 3:
+            _context15.p = 3;
+            _t12 = _context15.v;
+            toast(_t12.message, 'error');
+          case 4:
+            _context15.p = 4;
+            setSaving(false);
+            return _context15.f(4);
+          case 5:
+            return _context15.a(2);
+        }
+      }, _callee15, null, [[1, 3, 4, 5]]);
+    }));
+    return function handleSave() {
+      return _ref40.apply(this, arguments);
+    };
+  }();
+  var handleDelete = /*#__PURE__*/function () {
+    var _ref41 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee16() {
+      var _t13;
+      return _regenerator().w(function (_context16) {
+        while (1) switch (_context16.p = _context16.n) {
+          case 0:
+            if (confirm('Delete this knowledge entry?')) {
+              _context16.n = 1;
+              break;
+            }
+            return _context16.a(2);
+          case 1:
+            _context16.p = 1;
+            _context16.n = 2;
+            return api.del('/knowledge/' + fileId);
+          case 2:
+            toast('Entry deleted', 'success');
+            onBack();
+            _context16.n = 4;
+            break;
+          case 3:
+            _context16.p = 3;
+            _t13 = _context16.v;
+            toast(_t13.message, 'error');
+          case 4:
+            return _context16.a(2);
+        }
+      }, _callee16, null, [[1, 3]]);
+    }));
+    return function handleDelete() {
+      return _ref41.apply(this, arguments);
+    };
+  }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
   if (!file) return null;
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
@@ -3389,25 +4561,31 @@ function KnowledgeViewer({
       marginTop: 8
     }
   }, /*#__PURE__*/React.createElement("span", {
-    className: `badge badge-${statusBadgeClass(file.category)}`
-  }, file.category), (file.tags || []).map(t => /*#__PURE__*/React.createElement("span", {
-    key: t,
-    className: "kb-tag"
-  }, t)))), /*#__PURE__*/React.createElement("div", {
+    className: "badge badge-".concat(statusBadgeClass(file.category))
+  }, file.category), (file.tags || []).map(function (t) {
+    return /*#__PURE__*/React.createElement("span", {
+      key: t,
+      className: "kb-tag"
+    }, t);
+  }))), /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       gap: 8
     }
   }, editing ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
     className: "btn btn-secondary btn-sm",
-    onClick: () => setEditing(false)
+    onClick: function onClick() {
+      return setEditing(false);
+    }
   }, "Cancel"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-sm",
     onClick: handleSave,
     disabled: saving
   }, saving ? 'Saving...' : 'Save')) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
     className: "btn btn-secondary btn-sm",
-    onClick: () => setEditing(true)
+    onClick: function onClick() {
+      return setEditing(true);
+    }
   }, "Edit"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-danger btn-sm",
     onClick: handleDelete
@@ -3423,7 +4601,9 @@ function KnowledgeViewer({
       fontSize: 14
     },
     value: editContent,
-    onChange: e => setEditContent(e.target.value)
+    onChange: function onChange(e) {
+      return setEditContent(e.target.value);
+    }
   }) : /*#__PURE__*/React.createElement("div", {
     className: "md-viewer",
     dangerouslySetInnerHTML: {
@@ -3436,22 +4616,39 @@ function KnowledgeViewer({
 // Coaching Tab
 // ============================================================
 
-function CoachingTab({
-  projectId
-}) {
-  const [sessions, setSessions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showCreate, setShowCreate] = useState(false);
-  const [viewSession, setViewSession] = useState(null);
-  const toast = useToast();
-  const load = () => {
+function CoachingTab(_ref42) {
+  var projectId = _ref42.projectId;
+  var _useState193 = useState([]),
+    _useState194 = _slicedToArray(_useState193, 2),
+    sessions = _useState194[0],
+    setSessions = _useState194[1];
+  var _useState195 = useState(true),
+    _useState196 = _slicedToArray(_useState195, 2),
+    loading = _useState196[0],
+    setLoading = _useState196[1];
+  var _useState197 = useState(false),
+    _useState198 = _slicedToArray(_useState197, 2),
+    showCreate = _useState198[0],
+    setShowCreate = _useState198[1];
+  var _useState199 = useState(null),
+    _useState200 = _slicedToArray(_useState199, 2),
+    viewSession = _useState200[0],
+    setViewSession = _useState200[1];
+  var toast = useToast();
+  var load = function load() {
     setLoading(true);
-    api.get('/coaching/project/' + projectId).then(d => setSessions(d.sessions || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    api.get('/coaching/project/' + projectId).then(function (d) {
+      return setSessions(d.sessions || []);
+    })["catch"](function (e) {
+      return toast(e.message, 'error');
+    })["finally"](function () {
+      return setLoading(false);
+    });
   };
   useEffect(load, [projectId]);
   if (viewSession) return /*#__PURE__*/React.createElement(CoachingDetail, {
     sessionId: viewSession,
-    onBack: () => {
+    onBack: function onBack() {
       setViewSession(null);
       load();
     }
@@ -3465,64 +4662,107 @@ function CoachingTab({
     }
   }, "Coaching Sessions"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-sm",
-    onClick: () => setShowCreate(true)
+    onClick: function onClick() {
+      return setShowCreate(true);
+    }
   }, "+ New Session")), loading ? /*#__PURE__*/React.createElement(Loading, null) : sessions.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
-    icon: '\uD83C\uDFAF',
+    icon: "\uD83C\uDFAF",
     title: "No coaching sessions",
     description: "Create a coaching session to track team development.",
     action: /*#__PURE__*/React.createElement("button", {
       className: "btn btn-primary",
-      onClick: () => setShowCreate(true)
+      onClick: function onClick() {
+        return setShowCreate(true);
+      }
     }, "Create Session")
-  }) : sessions.map(s => /*#__PURE__*/React.createElement("div", {
-    key: s.id || s._id,
-    className: "coaching-card",
-    onClick: () => setViewSession(s.id || s._id)
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "coaching-card-header"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "coaching-card-title"
-  }, s.title || s.topic || 'Coaching Session'), /*#__PURE__*/React.createElement("span", {
-    className: `badge badge-${statusBadgeClass(s.status)}`
-  }, (s.status || 'scheduled').replace(/_/g, ' '))), /*#__PURE__*/React.createElement("div", {
-    className: "coaching-card-desc"
-  }, s.notes || s.description || 'No description'), /*#__PURE__*/React.createElement("div", {
-    className: "coaching-meta"
-  }, s.coach_name && /*#__PURE__*/React.createElement("span", null, "Coach: ", s.coach_name), s.session_date && /*#__PURE__*/React.createElement("span", null, "Scheduled: ", formatDate(s.session_date)), /*#__PURE__*/React.createElement("span", null, "Created: ", formatDate(s.created_at))))), showCreate && /*#__PURE__*/React.createElement(CreateCoachingModal, {
+  }) : sessions.map(function (s) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: s.id || s._id,
+      className: "coaching-card",
+      onClick: function onClick() {
+        return setViewSession(s.id || s._id);
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "coaching-card-header"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "coaching-card-title"
+    }, s.title || s.topic || 'Coaching Session'), /*#__PURE__*/React.createElement("span", {
+      className: "badge badge-".concat(statusBadgeClass(s.status))
+    }, (s.status || 'scheduled').replace(/_/g, ' '))), /*#__PURE__*/React.createElement("div", {
+      className: "coaching-card-desc"
+    }, s.notes || s.description || 'No description'), /*#__PURE__*/React.createElement("div", {
+      className: "coaching-meta"
+    }, s.coach_name && /*#__PURE__*/React.createElement("span", null, "Coach: ", s.coach_name), s.session_date && /*#__PURE__*/React.createElement("span", null, "Scheduled: ", formatDate(s.session_date)), /*#__PURE__*/React.createElement("span", null, "Created: ", formatDate(s.created_at))));
+  }), showCreate && /*#__PURE__*/React.createElement(CreateCoachingModal, {
     projectId: projectId,
-    onClose: () => setShowCreate(false),
-    onDone: () => {
+    onClose: function onClose() {
+      return setShowCreate(false);
+    },
+    onDone: function onDone() {
       setShowCreate(false);
       load();
     }
   }));
 }
-function CreateCoachingModal({
-  projectId,
-  onClose,
-  onDone
-}) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [saving, setSaving] = useState(false);
-  const toast = useToast();
-  const handleCreate = async () => {
-    if (!title) return toast('Title is required', 'warning');
-    setSaving(true);
-    try {
-      await api.post('/coaching', {
-        project_id: projectId,
-        title,
-        description
-      });
-      toast('Coaching session created!', 'success');
-      onDone();
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
+function CreateCoachingModal(_ref43) {
+  var projectId = _ref43.projectId,
+    onClose = _ref43.onClose,
+    onDone = _ref43.onDone;
+  var _useState201 = useState(''),
+    _useState202 = _slicedToArray(_useState201, 2),
+    title = _useState202[0],
+    setTitle = _useState202[1];
+  var _useState203 = useState(''),
+    _useState204 = _slicedToArray(_useState203, 2),
+    description = _useState204[0],
+    setDescription = _useState204[1];
+  var _useState205 = useState(false),
+    _useState206 = _slicedToArray(_useState205, 2),
+    saving = _useState206[0],
+    setSaving = _useState206[1];
+  var toast = useToast();
+  var handleCreate = /*#__PURE__*/function () {
+    var _ref44 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee17() {
+      var _t14;
+      return _regenerator().w(function (_context17) {
+        while (1) switch (_context17.p = _context17.n) {
+          case 0:
+            if (title) {
+              _context17.n = 1;
+              break;
+            }
+            return _context17.a(2, toast('Title is required', 'warning'));
+          case 1:
+            setSaving(true);
+            _context17.p = 2;
+            _context17.n = 3;
+            return api.post('/coaching', {
+              project_id: projectId,
+              title: title,
+              description: description
+            });
+          case 3:
+            toast('Coaching session created!', 'success');
+            onDone();
+            _context17.n = 5;
+            break;
+          case 4:
+            _context17.p = 4;
+            _t14 = _context17.v;
+            toast(_t14.message, 'error');
+          case 5:
+            _context17.p = 5;
+            setSaving(false);
+            return _context17.f(5);
+          case 6:
+            return _context17.a(2);
+        }
+      }, _callee17, null, [[2, 4, 5, 6]]);
+    }));
+    return function handleCreate() {
+      return _ref44.apply(this, arguments);
+    };
+  }();
   return /*#__PURE__*/React.createElement(Modal, {
     title: "New Coaching Session",
     onClose: onClose,
@@ -3544,7 +4784,9 @@ function CreateCoachingModal({
     className: "form-input",
     placeholder: "e.g. Code Review Best Practices",
     value: title,
-    onChange: e => setTitle(e.target.value)
+    onChange: function onChange(e) {
+      return setTitle(e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -3553,61 +4795,109 @@ function CreateCoachingModal({
     className: "form-textarea",
     placeholder: "Describe the coaching session agenda...",
     value: description,
-    onChange: e => setDescription(e.target.value)
+    onChange: function onChange(e) {
+      return setDescription(e.target.value);
+    }
   })));
 }
-function CoachingDetail({
-  sessionId,
-  onBack
-}) {
-  const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [actionItems, setActionItems] = useState([]);
-  const [newAction, setNewAction] = useState('');
-  const [notes, setNotes] = useState('');
-  const [saving, setSaving] = useState(false);
-  const toast = useToast();
-  useEffect(() => {
-    api.get('/coaching/' + sessionId).then(d => {
-      const s = d.session || d.coaching || d;
+function CoachingDetail(_ref45) {
+  var sessionId = _ref45.sessionId,
+    onBack = _ref45.onBack;
+  var _useState207 = useState(null),
+    _useState208 = _slicedToArray(_useState207, 2),
+    session = _useState208[0],
+    setSession = _useState208[1];
+  var _useState209 = useState(true),
+    _useState210 = _slicedToArray(_useState209, 2),
+    loading = _useState210[0],
+    setLoading = _useState210[1];
+  var _useState211 = useState([]),
+    _useState212 = _slicedToArray(_useState211, 2),
+    actionItems = _useState212[0],
+    setActionItems = _useState212[1];
+  var _useState213 = useState(''),
+    _useState214 = _slicedToArray(_useState213, 2),
+    newAction = _useState214[0],
+    setNewAction = _useState214[1];
+  var _useState215 = useState(''),
+    _useState216 = _slicedToArray(_useState215, 2),
+    notes = _useState216[0],
+    setNotes = _useState216[1];
+  var _useState217 = useState(false),
+    _useState218 = _slicedToArray(_useState217, 2),
+    saving = _useState218[0],
+    setSaving = _useState218[1];
+  var toast = useToast();
+  useEffect(function () {
+    api.get('/coaching/' + sessionId).then(function (d) {
+      var s = d.session || d.coaching || d;
       setSession(s);
       setActionItems(s.action_items || []);
       setNotes(s.notes || s.description || '');
-    }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    })["catch"](function (e) {
+      return toast(e.message, 'error');
+    })["finally"](function () {
+      return setLoading(false);
+    });
   }, [sessionId]);
-  const toggleAction = idx => {
-    const updated = [...actionItems];
-    updated[idx] = {
-      ...updated[idx],
+  var toggleAction = function toggleAction(idx) {
+    var updated = _toConsumableArray(actionItems);
+    updated[idx] = _objectSpread(_objectSpread({}, updated[idx]), {}, {
       completed: !updated[idx].completed
-    };
+    });
     setActionItems(updated);
   };
-  const addAction = () => {
+  var addAction = function addAction() {
     if (!newAction.trim()) return;
-    setActionItems(prev => [...prev, {
-      text: newAction.trim(),
-      completed: false
-    }]);
+    setActionItems(function (prev) {
+      return [].concat(_toConsumableArray(prev), [{
+        text: newAction.trim(),
+        completed: false
+      }]);
+    });
     setNewAction('');
   };
-  const removeAction = idx => {
-    setActionItems(prev => prev.filter((_, i) => i !== idx));
-  };
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      await api.put('/coaching/' + sessionId, {
-        notes,
-        action_items: actionItems
+  var removeAction = function removeAction(idx) {
+    setActionItems(function (prev) {
+      return prev.filter(function (_, i) {
+        return i !== idx;
       });
-      toast('Session updated!', 'success');
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setSaving(false);
-    }
+    });
   };
+  var handleSave = /*#__PURE__*/function () {
+    var _ref46 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18() {
+      var _t15;
+      return _regenerator().w(function (_context18) {
+        while (1) switch (_context18.p = _context18.n) {
+          case 0:
+            setSaving(true);
+            _context18.p = 1;
+            _context18.n = 2;
+            return api.put('/coaching/' + sessionId, {
+              notes: notes,
+              action_items: actionItems
+            });
+          case 2:
+            toast('Session updated!', 'success');
+            _context18.n = 4;
+            break;
+          case 3:
+            _context18.p = 3;
+            _t15 = _context18.v;
+            toast(_t15.message, 'error');
+          case 4:
+            _context18.p = 4;
+            setSaving(false);
+            return _context18.f(4);
+          case 5:
+            return _context18.a(2);
+        }
+      }, _callee18, null, [[1, 3, 4, 5]]);
+    }));
+    return function handleSave() {
+      return _ref46.apply(this, arguments);
+    };
+  }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
   if (!session) return null;
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
@@ -3632,7 +4922,7 @@ function CoachingDetail({
       marginTop: 8
     }
   }, /*#__PURE__*/React.createElement("span", {
-    className: `badge badge-${statusBadgeClass(session.status)}`
+    className: "badge badge-".concat(statusBadgeClass(session.status))
   }, (session.status || 'scheduled').replace(/_/g, ' ')))), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-sm",
     onClick: handleSave,
@@ -3652,24 +4942,32 @@ function CoachingDetail({
     },
     placeholder: "Write session notes...",
     value: notes,
-    onChange: e => setNotes(e.target.value)
+    onChange: function onChange(e) {
+      return setNotes(e.target.value);
+    }
   }))), /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-header"
   }, /*#__PURE__*/React.createElement("h3", null, "Action Items")), /*#__PURE__*/React.createElement("div", {
     className: "card-body"
-  }, actionItems.map((item, idx) => /*#__PURE__*/React.createElement("div", {
-    key: idx,
-    className: `action-item ${item.completed ? 'completed' : ''}`
-  }, /*#__PURE__*/React.createElement("input", {
-    type: "checkbox",
-    checked: item.completed,
-    onChange: () => toggleAction(idx)
-  }), /*#__PURE__*/React.createElement("span", null, typeof item === 'string' ? item : item.text), /*#__PURE__*/React.createElement("button", {
-    className: "btn-remove",
-    onClick: () => removeAction(idx)
-  }, "\xD7"))), actionItems.length === 0 && /*#__PURE__*/React.createElement("p", {
+  }, actionItems.map(function (item, idx) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: idx,
+      className: "action-item ".concat(item.completed ? 'completed' : '')
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "checkbox",
+      checked: item.completed,
+      onChange: function onChange() {
+        return toggleAction(idx);
+      }
+    }), /*#__PURE__*/React.createElement("span", null, typeof item === 'string' ? item : item.text), /*#__PURE__*/React.createElement("button", {
+      className: "btn-remove",
+      onClick: function onClick() {
+        return removeAction(idx);
+      }
+    }, "\xD7"));
+  }), actionItems.length === 0 && /*#__PURE__*/React.createElement("p", {
     className: "text-muted text-sm"
   }, "No action items yet"), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -3681,8 +4979,10 @@ function CoachingDetail({
     className: "form-input",
     placeholder: "Add action item...",
     value: newAction,
-    onChange: e => setNewAction(e.target.value),
-    onKeyDown: e => {
+    onChange: function onChange(e) {
+      return setNewAction(e.target.value);
+    },
+    onKeyDown: function onKeyDown(e) {
       if (e.key === 'Enter') addAction();
     }
   }), /*#__PURE__*/React.createElement("button", {
@@ -3695,42 +4995,88 @@ function CoachingDetail({
 // Git Tab
 // ============================================================
 
-function GitTab({
-  projectId,
-  projectName
-}) {
-  const [repos, setRepos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [repoName, setRepoName] = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : '');
-  const [includeSrs, setIncludeSrs] = useState(true);
-  const [includeKnowledge, setIncludeKnowledge] = useState(true);
-  const [generating, setGenerating] = useState(false);
-  const toast = useToast();
-  const load = () => {
+function GitTab(_ref47) {
+  var projectId = _ref47.projectId,
+    projectName = _ref47.projectName;
+  var _useState219 = useState([]),
+    _useState220 = _slicedToArray(_useState219, 2),
+    repos = _useState220[0],
+    setRepos = _useState220[1];
+  var _useState221 = useState(true),
+    _useState222 = _slicedToArray(_useState221, 2),
+    loading = _useState222[0],
+    setLoading = _useState222[1];
+  var _useState223 = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : ''),
+    _useState224 = _slicedToArray(_useState223, 2),
+    repoName = _useState224[0],
+    setRepoName = _useState224[1];
+  var _useState225 = useState(true),
+    _useState226 = _slicedToArray(_useState225, 2),
+    includeSrs = _useState226[0],
+    setIncludeSrs = _useState226[1];
+  var _useState227 = useState(true),
+    _useState228 = _slicedToArray(_useState227, 2),
+    includeKnowledge = _useState228[0],
+    setIncludeKnowledge = _useState228[1];
+  var _useState229 = useState(false),
+    _useState230 = _slicedToArray(_useState229, 2),
+    generating = _useState230[0],
+    setGenerating = _useState230[1];
+  var toast = useToast();
+  var load = function load() {
     setLoading(true);
-    api.get('/git/project/' + projectId).then(d => setRepos(d.repositories || d.repos || [])).catch(() => {}).finally(() => setLoading(false));
+    api.get('/git/project/' + projectId).then(function (d) {
+      return setRepos(d.repositories || d.repos || []);
+    })["catch"](function () {})["finally"](function () {
+      return setLoading(false);
+    });
   };
   useEffect(load, [projectId]);
-  const handleGenerate = async () => {
-    if (!repoName) return toast('Repository name is required', 'warning');
-    setGenerating(true);
-    try {
-      await api.post('/git/generate', {
-        project_id: projectId,
-        repo_name: repoName,
-        include_srs: includeSrs,
-        include_knowledge: includeKnowledge
-      });
-      toast('Repository generated!', 'success');
-      load();
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setGenerating(false);
-    }
-  };
-  const downloadRepo = repoId => {
-    const token = api.getToken();
+  var handleGenerate = /*#__PURE__*/function () {
+    var _ref48 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19() {
+      var _t16;
+      return _regenerator().w(function (_context19) {
+        while (1) switch (_context19.p = _context19.n) {
+          case 0:
+            if (repoName) {
+              _context19.n = 1;
+              break;
+            }
+            return _context19.a(2, toast('Repository name is required', 'warning'));
+          case 1:
+            setGenerating(true);
+            _context19.p = 2;
+            _context19.n = 3;
+            return api.post('/git/generate', {
+              project_id: projectId,
+              repo_name: repoName,
+              include_srs: includeSrs,
+              include_knowledge: includeKnowledge
+            });
+          case 3:
+            toast('Repository generated!', 'success');
+            load();
+            _context19.n = 5;
+            break;
+          case 4:
+            _context19.p = 4;
+            _t16 = _context19.v;
+            toast(_t16.message, 'error');
+          case 5:
+            _context19.p = 5;
+            setGenerating(false);
+            return _context19.f(5);
+          case 6:
+            return _context19.a(2);
+        }
+      }, _callee19, null, [[2, 4, 5, 6]]);
+    }));
+    return function handleGenerate() {
+      return _ref48.apply(this, arguments);
+    };
+  }();
+  var downloadRepo = function downloadRepo(repoId) {
+    var token = api.getToken();
     window.open(API_BASE + '/git/' + repoId + '/download?token=' + token, '_blank');
   };
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
@@ -3755,7 +5101,9 @@ function GitTab({
     className: "form-input",
     placeholder: "my-project-repo",
     value: repoName,
-    onChange: e => setRepoName(e.target.value)
+    onChange: function onChange(e) {
+      return setRepoName(e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
@@ -3767,13 +5115,17 @@ function GitTab({
   }, /*#__PURE__*/React.createElement("input", {
     type: "checkbox",
     checked: includeSrs,
-    onChange: e => setIncludeSrs(e.target.checked)
+    onChange: function onChange(e) {
+      return setIncludeSrs(e.target.checked);
+    }
   }), " Include SRS documents"), /*#__PURE__*/React.createElement("label", {
     className: "form-check"
   }, /*#__PURE__*/React.createElement("input", {
     type: "checkbox",
     checked: includeKnowledge,
-    onChange: e => setIncludeKnowledge(e.target.checked)
+    onChange: function onChange(e) {
+      return setIncludeKnowledge(e.target.checked);
+    }
   }), " Include knowledge files")), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary",
     onClick: handleGenerate,
@@ -3786,17 +5138,21 @@ function GitTab({
     className: "card-body"
   }, loading ? /*#__PURE__*/React.createElement(Loading, null) : repos.length === 0 ? /*#__PURE__*/React.createElement("p", {
     className: "text-muted text-sm"
-  }, "No repositories generated yet") : repos.map(r => /*#__PURE__*/React.createElement("div", {
-    key: r.id || r._id,
-    className: "git-repo-card"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "git-repo-name"
-  }, r.repo_name || r.name), /*#__PURE__*/React.createElement("div", {
-    className: "git-repo-meta"
-  }, "Generated ", formatDate(r.created_at), r.include_srs ? ' | SRS included' : '', r.include_knowledge ? ' | Knowledge included' : '')), /*#__PURE__*/React.createElement("button", {
-    className: "btn btn-secondary btn-sm",
-    onClick: () => downloadRepo(r.id || r._id)
-  }, "Download ZIP"))))));
+  }, "No repositories generated yet") : repos.map(function (r) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: r.id || r._id,
+      className: "git-repo-card"
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      className: "git-repo-name"
+    }, r.repo_name || r.name), /*#__PURE__*/React.createElement("div", {
+      className: "git-repo-meta"
+    }, "Generated ", formatDate(r.created_at), r.include_srs ? ' | SRS included' : '', r.include_knowledge ? ' | Knowledge included' : '')), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-secondary btn-sm",
+      onClick: function onClick() {
+        return downloadRepo(r.id || r._id);
+      }
+    }, "Download ZIP"));
+  }))));
 }
 
 // ============================================================
@@ -3804,38 +5160,62 @@ function GitTab({
 // ============================================================
 
 function SettingsPage() {
-  const {
-    user,
-    updateUser
-  } = useAuth();
-  const [form, setForm] = useState({
-    first_name: user?.first_name || '',
-    last_name: user?.last_name || '',
-    email: user?.email || '',
-    division: user?.division || 'fullstack'
-  });
-  const [saving, setSaving] = useState(false);
-  const toast = useToast();
-  const set = (k, v) => setForm(prev => ({
-    ...prev,
-    [k]: v
-  }));
-  const handleSave = async e => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      const data = await api.put('/auth/profile', form);
-      updateUser(data.user || {
-        ...user,
-        ...form
-      });
-      toast('Profile updated!', 'success');
-    } catch (err) {
-      toast(err.message, 'error');
-    } finally {
-      setSaving(false);
-    }
+  var _useAuth6 = useAuth(),
+    user = _useAuth6.user,
+    updateUser = _useAuth6.updateUser;
+  var _useState231 = useState({
+      first_name: (user === null || user === void 0 ? void 0 : user.first_name) || '',
+      last_name: (user === null || user === void 0 ? void 0 : user.last_name) || '',
+      email: (user === null || user === void 0 ? void 0 : user.email) || '',
+      division: (user === null || user === void 0 ? void 0 : user.division) || 'fullstack'
+    }),
+    _useState232 = _slicedToArray(_useState231, 2),
+    form = _useState232[0],
+    setForm = _useState232[1];
+  var _useState233 = useState(false),
+    _useState234 = _slicedToArray(_useState233, 2),
+    saving = _useState234[0],
+    setSaving = _useState234[1];
+  var toast = useToast();
+  var set = function set(k, v) {
+    return setForm(function (prev) {
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, k, v));
+    });
   };
+  var handleSave = /*#__PURE__*/function () {
+    var _ref49 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20(e) {
+      var data, _t17;
+      return _regenerator().w(function (_context20) {
+        while (1) switch (_context20.p = _context20.n) {
+          case 0:
+            e.preventDefault();
+            setSaving(true);
+            _context20.p = 1;
+            _context20.n = 2;
+            return api.put('/auth/profile', form);
+          case 2:
+            data = _context20.v;
+            updateUser(data.user || _objectSpread(_objectSpread({}, user), form));
+            toast('Profile updated!', 'success');
+            _context20.n = 4;
+            break;
+          case 3:
+            _context20.p = 3;
+            _t17 = _context20.v;
+            toast(_t17.message, 'error');
+          case 4:
+            _context20.p = 4;
+            setSaving(false);
+            return _context20.f(4);
+          case 5:
+            return _context20.a(2);
+        }
+      }, _callee20, null, [[1, 3, 4, 5]]);
+    }));
+    return function handleSave(_x0) {
+      return _ref49.apply(this, arguments);
+    };
+  }();
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "page-header"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", null, "Settings"), /*#__PURE__*/React.createElement("p", null, "Manage your account and preferences"))), /*#__PURE__*/React.createElement("div", {
@@ -3858,7 +5238,9 @@ function SettingsPage() {
   }, "First Name"), /*#__PURE__*/React.createElement("input", {
     className: "form-input",
     value: form.first_name,
-    onChange: e => set('first_name', e.target.value)
+    onChange: function onChange(e) {
+      return set('first_name', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -3866,7 +5248,9 @@ function SettingsPage() {
   }, "Last Name"), /*#__PURE__*/React.createElement("input", {
     className: "form-input",
     value: form.last_name,
-    onChange: e => set('last_name', e.target.value)
+    onChange: function onChange(e) {
+      return set('last_name', e.target.value);
+    }
   }))), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -3875,7 +5259,9 @@ function SettingsPage() {
     className: "form-input",
     type: "email",
     value: form.email,
-    onChange: e => set('email', e.target.value)
+    onChange: function onChange(e) {
+      return set('email', e.target.value);
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
@@ -3883,11 +5269,15 @@ function SettingsPage() {
   }, "Division"), /*#__PURE__*/React.createElement("select", {
     className: "form-select",
     value: form.division,
-    onChange: e => set('division', e.target.value)
-  }, DIVISIONS.map(d => /*#__PURE__*/React.createElement("option", {
-    key: d,
-    value: d
-  }, d.charAt(0).toUpperCase() + d.slice(1))))), /*#__PURE__*/React.createElement("button", {
+    onChange: function onChange(e) {
+      return set('division', e.target.value);
+    }
+  }, DIVISIONS.map(function (d) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: d,
+      value: d
+    }, d.charAt(0).toUpperCase() + d.slice(1));
+  }))), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary",
     type: "submit",
     disabled: saving
@@ -3920,82 +5310,339 @@ function SettingsPage() {
 }
 
 // ============================================================
+// Interactive Onboarding - Codey as Guide
+// ============================================================
+
+function OnboardingOverlay(_ref50) {
+  var onComplete = _ref50.onComplete;
+  var _useAuth7 = useAuth(),
+    user = _useAuth7.user;
+  var _useState235 = useState(0),
+    _useState236 = _slicedToArray(_useState235, 2),
+    step = _useState236[0],
+    setStep = _useState236[1];
+  var _useState237 = useState([]),
+    _useState238 = _slicedToArray(_useState237, 2),
+    chatMessages = _useState238[0],
+    setChatMessages = _useState238[1];
+  var _useState239 = useState(''),
+    _useState240 = _slicedToArray(_useState239, 2),
+    input = _useState240[0],
+    setInput = _useState240[1];
+  var _useState241 = useState(false),
+    _useState242 = _slicedToArray(_useState241, 2),
+    typing = _useState242[0],
+    setTyping = _useState242[1];
+  var messagesEndRef = useRef(null);
+  var scrollToBottom = function scrollToBottom() {
+    setTimeout(function () {
+      var _messagesEndRef$curre;
+      return (_messagesEndRef$curre = messagesEndRef.current) === null || _messagesEndRef$curre === void 0 ? void 0 : _messagesEndRef$curre.scrollIntoView({
+        behavior: 'smooth'
+      });
+    }, 50);
+  };
+  useEffect(function () {
+    scrollToBottom();
+  }, [chatMessages]);
+
+  // Start conversation on mount
+  useEffect(function () {
+    var firstName = (user === null || user === void 0 ? void 0 : user.first_name) || 'there';
+    addCodeyMessage("Hey ".concat(firstName, "! I'm **Codey**, your AI Code Quality Coach.\n\n") + "Welcome to **CodeyBee** - a platform for building enterprise-grade software with structured quality practices.\n\n" + "Before I show you around, I'd love to understand where you're coming from so I can be most helpful.\n\n" + "**What best describes you?**\n\n" + "**A)** I'm new to software development\n" + "**B)** I'm a developer, but new to enterprise practices\n" + "**C)** I'm experienced - just learning the platform\n" + "**D)** I'm exploring AI in enterprise software\n\n" + "Type a letter, or just tell me what you're working on!");
+  }, []);
+  function addCodeyMessage(text) {
+    setTyping(true);
+    setTimeout(function () {
+      setChatMessages(function (prev) {
+        return [].concat(_toConsumableArray(prev), [{
+          role: 'assistant',
+          content: text
+        }]);
+      });
+      setTyping(false);
+    }, 600);
+  }
+  function handleSend() {
+    var msg = input.trim();
+    if (!msg) return;
+    setInput('');
+    setChatMessages(function (prev) {
+      return [].concat(_toConsumableArray(prev), [{
+        role: 'user',
+        content: msg
+      }]);
+    });
+
+    // Process via the Codey chat API for intelligent adaptive responses
+    setTyping(true);
+    api.post('/codey/chat', {
+      message: msg
+    }).then(function (data) {
+      setChatMessages(function (prev) {
+        return [].concat(_toConsumableArray(prev), [{
+          role: 'assistant',
+          content: data.response
+        }]);
+      });
+      setTyping(false);
+      // After first exchange, show the platform tour option
+      if (step === 0) setStep(1);
+    })["catch"](function () {
+      setChatMessages(function (prev) {
+        return [].concat(_toConsumableArray(prev), [{
+          role: 'assistant',
+          content: "Let me show you around the platform instead! Click **Start Tour** below."
+        }]);
+      });
+      setTyping(false);
+      setStep(1);
+    });
+  }
+  function handleKeyDown(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  }
+  var tourSteps = [{
+    icon: "\uD83D\uDCC1",
+    title: 'Projects',
+    desc: 'Everything starts here. Create a project to organize your SRS, tasks, assessments, and code.'
+  }, {
+    icon: "\uD83D\uDCDD",
+    title: 'SRS Documents',
+    desc: 'Write clear requirements using the IEEE 830 standard. Testable, traceable, and version-controlled.'
+  }, {
+    icon: "\u2611",
+    title: 'Tasks',
+    desc: 'Break work into division-based tasks (Frontend, Backend, QA, Deployment, Fullstack). Async collaboration via comments.'
+  }, {
+    icon: "\uD83D\uDCCA",
+    title: 'Assessments',
+    desc: '8 quality gates including AI Readiness and AI Evaluation. Score your project against enterprise standards.'
+  }, {
+    icon: "\uD83D\uDCDA",
+    title: 'Knowledge Base',
+    desc: 'Store your team\'s rules, guidelines, templates, and standards. Your single source of truth.'
+  }, {
+    icon: "\uD83C\uDFAF",
+    title: 'Coaching',
+    desc: 'Schedule development sessions using proven frameworks (GROW, SBI). Track action items and growth.'
+  }, {
+    icon: "\uD83D\uDD17",
+    title: 'Git Repos',
+    desc: 'Generate a complete project scaffold with SRS docs, knowledge base, CI/CD templates, and assessment records.'
+  }, {
+    icon: "\uD83D\uDC1D",
+    title: 'Codey (Me!)',
+    desc: 'I\'m always here in the bottom-right corner. Ask me anything about code quality, security, architecture, AI, or how to use the platform.'
+  }];
+  var renderMarkdown = function renderMarkdown(text) {
+    return text.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/^- (.+)$/gm, "<span style=\"display:block;padding-left:12px\">\u2022 $1</span>").replace(/^(\d+)\. (.+)$/gm, '<span style="display:block;padding-left:12px">$1. $2</span>').replace(/\n/g, '<br/>');
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    className: "onboarding-overlay"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "onboarding-container"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "onboarding-header"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "onboarding-logo"
+  }, "\uD83D\uDC1D"), /*#__PURE__*/React.createElement("h1", null, "Welcome to CodeyBee"), /*#__PURE__*/React.createElement("p", null, "Build Better Code, Together")), /*#__PURE__*/React.createElement("div", {
+    className: "onboarding-chat"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "onboarding-messages"
+  }, chatMessages.map(function (msg, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      className: "onboarding-msg ".concat(msg.role)
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "onboarding-msg-avatar"
+    }, msg.role === 'assistant' ? "\uD83D\uDC1D" : "\uD83D\uDC64"), /*#__PURE__*/React.createElement("div", {
+      className: "onboarding-msg-bubble",
+      dangerouslySetInnerHTML: {
+        __html: msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content.replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      }
+    }));
+  }), typing && /*#__PURE__*/React.createElement("div", {
+    className: "onboarding-msg assistant"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "onboarding-msg-avatar"
+  }, "\uD83D\uDC1D"), /*#__PURE__*/React.createElement("div", {
+    className: "onboarding-msg-bubble"
+  }, /*#__PURE__*/React.createElement("em", null, "Codey is typing..."))), /*#__PURE__*/React.createElement("div", {
+    ref: messagesEndRef
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "onboarding-input-area"
+  }, /*#__PURE__*/React.createElement("textarea", {
+    value: input,
+    onChange: function onChange(e) {
+      return setInput(e.target.value);
+    },
+    onKeyDown: handleKeyDown,
+    placeholder: "Chat with Codey...",
+    rows: 1,
+    disabled: typing
+  }), /*#__PURE__*/React.createElement("button", {
+    onClick: handleSend,
+    disabled: !input.trim() || typing,
+    className: "btn btn-primary btn-sm"
+  }, "Send"))), step >= 1 && /*#__PURE__*/React.createElement("div", {
+    className: "onboarding-tour"
+  }, /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontFamily: 'var(--font-heading)',
+      fontSize: 16,
+      marginBottom: 12
+    }
+  }, "Platform Overview"), /*#__PURE__*/React.createElement("div", {
+    className: "onboarding-tour-grid"
+  }, tourSteps.map(function (s, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      className: "onboarding-tour-card"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "onboarding-tour-icon"
+    }, s.icon), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("strong", null, s.title), /*#__PURE__*/React.createElement("p", null, s.desc)));
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "onboarding-footer"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-ghost",
+    onClick: onComplete
+  }, "Skip for now"), step >= 1 && /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-lg",
+    onClick: onComplete
+  }, "Let's Get Started!"))));
+}
+
+// ============================================================
 // Codey - AI Chat Bot
 // ============================================================
 
 function CodeyChat() {
-  const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [conversationId, setConversationId] = useState(null);
-  const messagesEndRef = useRef(null);
-  const textareaRef = useRef(null);
-  const location = useLocation();
+  var _useState243 = useState(false),
+    _useState244 = _slicedToArray(_useState243, 2),
+    open = _useState244[0],
+    setOpen = _useState244[1];
+  var _useState245 = useState([]),
+    _useState246 = _slicedToArray(_useState245, 2),
+    messages = _useState246[0],
+    setMessages = _useState246[1];
+  var _useState247 = useState(''),
+    _useState248 = _slicedToArray(_useState247, 2),
+    input = _useState248[0],
+    setInput = _useState248[1];
+  var _useState249 = useState(false),
+    _useState250 = _slicedToArray(_useState249, 2),
+    loading = _useState250[0],
+    setLoading = _useState250[1];
+  var _useState251 = useState(null),
+    _useState252 = _slicedToArray(_useState251, 2),
+    conversationId = _useState252[0],
+    setConversationId = _useState252[1];
+  var messagesEndRef = useRef(null);
+  var textareaRef = useRef(null);
+  var location = useLocation();
 
   // Extract project ID from URL if we're in a project
-  const projectId = useMemo(() => {
-    const match = location.pathname.match(/\/projects\/([a-f0-9-]+)/);
+  var projectId = useMemo(function () {
+    var match = location.pathname.match(/\/projects\/([a-f0-9-]+)/);
     return match ? match[1] : null;
   }, [location.pathname]);
-  const scrollToBottom = useCallback(() => {
-    setTimeout(() => {
-      messagesEndRef.current?.scrollIntoView({
+  var scrollToBottom = useCallback(function () {
+    setTimeout(function () {
+      var _messagesEndRef$curre2;
+      (_messagesEndRef$curre2 = messagesEndRef.current) === null || _messagesEndRef$curre2 === void 0 || _messagesEndRef$curre2.scrollIntoView({
         behavior: 'smooth'
       });
     }, 50);
   }, []);
-  useEffect(() => {
+  useEffect(function () {
     scrollToBottom();
   }, [messages, scrollToBottom]);
-  const sendMessage = async text => {
-    const msg = (text || input).trim();
-    if (!msg || loading) return;
-    setInput('');
-    setMessages(prev => [...prev, {
-      role: 'user',
-      content: msg
-    }]);
-    setLoading(true);
-    try {
-      const data = await api.post('/codey/chat', {
-        message: msg,
-        conversation_id: conversationId,
-        project_id: projectId
-      });
-      setConversationId(data.conversation_id);
-      setMessages(prev => [...prev, {
-        role: 'assistant',
-        content: data.response
-      }]);
-    } catch (err) {
-      setMessages(prev => [...prev, {
-        role: 'assistant',
-        content: "Sorry, I hit a snag. Could you try rephrasing that? I'm here to help with code quality, SRS writing, assessments, security, and more."
-      }]);
-    } finally {
-      setLoading(false);
-    }
-  };
-  const handleKeyDown = e => {
+  var sendMessage = /*#__PURE__*/function () {
+    var _ref51 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21(text) {
+      var msg, data, _t18;
+      return _regenerator().w(function (_context21) {
+        while (1) switch (_context21.p = _context21.n) {
+          case 0:
+            msg = (text || input).trim();
+            if (!(!msg || loading)) {
+              _context21.n = 1;
+              break;
+            }
+            return _context21.a(2);
+          case 1:
+            setInput('');
+            setMessages(function (prev) {
+              return [].concat(_toConsumableArray(prev), [{
+                role: 'user',
+                content: msg
+              }]);
+            });
+            setLoading(true);
+            _context21.p = 2;
+            _context21.n = 3;
+            return api.post('/codey/chat', {
+              message: msg,
+              conversation_id: conversationId,
+              project_id: projectId
+            });
+          case 3:
+            data = _context21.v;
+            setConversationId(data.conversation_id);
+            setMessages(function (prev) {
+              return [].concat(_toConsumableArray(prev), [{
+                role: 'assistant',
+                content: data.response
+              }]);
+            });
+            _context21.n = 5;
+            break;
+          case 4:
+            _context21.p = 4;
+            _t18 = _context21.v;
+            setMessages(function (prev) {
+              return [].concat(_toConsumableArray(prev), [{
+                role: 'assistant',
+                content: "Sorry, I hit a snag. Could you try rephrasing that? I'm here to help with code quality, SRS writing, assessments, security, and more."
+              }]);
+            });
+          case 5:
+            _context21.p = 5;
+            setLoading(false);
+            return _context21.f(5);
+          case 6:
+            return _context21.a(2);
+        }
+      }, _callee21, null, [[2, 4, 5, 6]]);
+    }));
+    return function sendMessage(_x1) {
+      return _ref51.apply(this, arguments);
+    };
+  }();
+  var handleKeyDown = function handleKeyDown(e) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
     }
   };
-  const newConversation = () => {
+  var newConversation = function newConversation() {
     setMessages([]);
     setConversationId(null);
   };
-  const renderMarkdown = text => {
+  var renderMarkdown = function renderMarkdown(text) {
     // Simple markdown rendering for chat
     return text.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/^- (.+)$/gm, '<span style="display:block;padding-left:12px">• $1</span>').replace(/^(\d+)\. (.+)$/gm, '<span style="display:block;padding-left:12px">$1. $2</span>').replace(/\n/g, '<br/>');
   };
-  const suggestions = ['Help me write an SRS', 'Code quality tips', 'Security best practices', 'How to run assessments', 'Async workflow tips', 'My project status'];
+  var suggestions = ['Help me write an SRS', 'Code quality tips', 'Security best practices', 'How to run assessments', 'Async workflow tips', 'My project status'];
   if (!open) {
     return /*#__PURE__*/React.createElement("button", {
       className: "codey-fab",
-      onClick: () => setOpen(true),
+      onClick: function onClick() {
+        return setOpen(true);
+      },
       title: "Chat with Codey"
     }, /*#__PURE__*/React.createElement("svg", {
       viewBox: "0 0 24 24",
@@ -4029,43 +5676,51 @@ function CodeyChat() {
     className: "codey-header"
   }, /*#__PURE__*/React.createElement("div", {
     className: "codey-avatar"
-  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("div", {
+  }, "\uD83D\uDC1D"), /*#__PURE__*/React.createElement("div", {
     className: "codey-header-info"
   }, /*#__PURE__*/React.createElement("h3", null, "Codey"), /*#__PURE__*/React.createElement("span", null, "AI Code Quality Coach")), /*#__PURE__*/React.createElement("div", {
     className: "codey-header-actions"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: newConversation,
     title: "New conversation"
-  }, '\u2795'), /*#__PURE__*/React.createElement("button", {
-    onClick: () => setOpen(false),
+  }, "\u2795"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setOpen(false);
+    },
     title: "Close"
-  }, '\u2715'))), messages.length === 0 && !loading ? /*#__PURE__*/React.createElement("div", {
+  }, "\u2715"))), messages.length === 0 && !loading ? /*#__PURE__*/React.createElement("div", {
     className: "codey-welcome"
   }, /*#__PURE__*/React.createElement("div", {
     className: "codey-welcome-avatar"
-  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("h3", null, "Hey, I'm Codey!"), /*#__PURE__*/React.createElement("p", null, "Your AI Code Quality Coach. I can help with SRS documents, code reviews, security practices, assessments, and more."), /*#__PURE__*/React.createElement("div", {
+  }, "\uD83D\uDC1D"), /*#__PURE__*/React.createElement("h3", null, "Hey, I'm Codey!"), /*#__PURE__*/React.createElement("p", null, "Your AI Code Quality Coach. I can help with SRS documents, code reviews, security practices, assessments, and more."), /*#__PURE__*/React.createElement("div", {
     className: "codey-suggestions"
-  }, suggestions.map((s, i) => /*#__PURE__*/React.createElement("button", {
-    key: i,
-    className: "codey-suggestion",
-    onClick: () => sendMessage(s)
-  }, s)))) : /*#__PURE__*/React.createElement("div", {
+  }, suggestions.map(function (s, i) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: i,
+      className: "codey-suggestion",
+      onClick: function onClick() {
+        return sendMessage(s);
+      }
+    }, s);
+  }))) : /*#__PURE__*/React.createElement("div", {
     className: "codey-messages"
-  }, messages.map((msg, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    className: `codey-msg ${msg.role}`
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "codey-msg-avatar"
-  }, msg.role === 'assistant' ? '\uD83D\uDC1D' : /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 11
-    }
-  }, '\uD83D\uDC64')), /*#__PURE__*/React.createElement("div", {
-    className: "codey-msg-bubble",
-    dangerouslySetInnerHTML: {
-      __html: msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content.replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    }
-  }))), loading && /*#__PURE__*/React.createElement("div", {
+  }, messages.map(function (msg, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      className: "codey-msg ".concat(msg.role)
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "codey-msg-avatar"
+    }, msg.role === 'assistant' ? "\uD83D\uDC1D" : /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 11
+      }
+    }, "\uD83D\uDC64")), /*#__PURE__*/React.createElement("div", {
+      className: "codey-msg-bubble",
+      dangerouslySetInnerHTML: {
+        __html: msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content.replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      }
+    }));
+  }), loading && /*#__PURE__*/React.createElement("div", {
     className: "codey-typing"
   }, /*#__PURE__*/React.createElement("div", {
     className: "codey-msg-avatar",
@@ -4079,31 +5734,39 @@ function CodeyChat() {
       justifyContent: 'center',
       fontSize: 14
     }
-  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("div", {
+  }, "\uD83D\uDC1D"), /*#__PURE__*/React.createElement("div", {
     className: "codey-typing-dots"
   }, /*#__PURE__*/React.createElement("span", null), /*#__PURE__*/React.createElement("span", null), /*#__PURE__*/React.createElement("span", null))), /*#__PURE__*/React.createElement("div", {
     ref: messagesEndRef
   })), messages.length > 0 && messages.length < 3 && !loading && /*#__PURE__*/React.createElement("div", {
     className: "codey-suggestions"
-  }, suggestions.slice(0, 4).map((s, i) => /*#__PURE__*/React.createElement("button", {
-    key: i,
-    className: "codey-suggestion",
-    onClick: () => sendMessage(s)
-  }, s))), /*#__PURE__*/React.createElement("div", {
+  }, suggestions.slice(0, 4).map(function (s, i) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: i,
+      className: "codey-suggestion",
+      onClick: function onClick() {
+        return sendMessage(s);
+      }
+    }, s);
+  })), /*#__PURE__*/React.createElement("div", {
     className: "codey-input-area"
   }, /*#__PURE__*/React.createElement("div", {
     className: "codey-input-row"
   }, /*#__PURE__*/React.createElement("textarea", {
     ref: textareaRef,
     value: input,
-    onChange: e => setInput(e.target.value),
+    onChange: function onChange(e) {
+      return setInput(e.target.value);
+    },
     onKeyDown: handleKeyDown,
     placeholder: "Ask Codey anything...",
     rows: 1,
     disabled: loading
   }), /*#__PURE__*/React.createElement("button", {
     className: "codey-send-btn",
-    onClick: () => sendMessage(),
+    onClick: function onClick() {
+      return sendMessage();
+    },
     disabled: !input.trim() || loading
   }, /*#__PURE__*/React.createElement("svg", {
     viewBox: "0 0 24 24",
@@ -4140,5 +5803,5 @@ function App() {
 }
 
 // Mount
-const root = ReactDOM.createRoot(document.getElementById('root'));
+var root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(/*#__PURE__*/React.createElement(App, null));
