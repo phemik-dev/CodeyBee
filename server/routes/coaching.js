@@ -1,13 +1,13 @@
 const express = require('express');
 const { body, param } = require('express-validator');
 const { query } = require('../db');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireProjectMembership } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 
 const router = express.Router();
 
 // List coaching sessions for a project
-router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], validate, async (req, res) => {
+router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], validate, requireProjectMembership, async (req, res) => {
   try {
     const { status, division, user_id } = req.query;
     let where = 'WHERE cs.project_id = $1';
@@ -46,7 +46,7 @@ router.post('/', authenticate, [
   body('session_date').optional().isISO8601(),
   body('notes').optional().trim(),
   body('action_items').optional().isArray(),
-], validate, async (req, res) => {
+], validate, requireProjectMembership, async (req, res) => {
   try {
     const { project_id, user_id, title, topic, division, session_date, notes, action_items } = req.body;
     const result = await query(`

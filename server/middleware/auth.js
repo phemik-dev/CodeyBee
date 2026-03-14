@@ -34,4 +34,31 @@ const authorize = (...roles) => {
   };
 };
 
-module.exports = { authenticate, authorize };
+// Project membership check - ensures user has access to the project
+const requireProjectMembership = async (req, res, next) => {
+  try {
+    const projectId = req.params.projectId || req.params.id || req.body.project_id;
+    if (!projectId) return next(); // No project context, skip
+
+    const { query } = require('../db');
+    const result = await query(
+      `SELECT 1 FROM project_members WHERE project_id = $1 AND user_id = $2
+       UNION
+       SELECT 1 FROM projects WHERE id = $1 AND created_by = $2`,
+      [projectId, req.user.id]
+    );
+
+    // Admins bypass project membership checks
+    if (req.user.role === 'admin') return next();
+
+    if (result.rows.length === 0) {
+      return res.status(403).json({ error: 'You do not have access to this project' });
+    }
+    next();
+  } catch (err) {
+    console.error('Project membership check error:', err);
+    return res.status(500).json({ error: 'Authorization check failed' });
+  }
+};
+
+module.exports = { authenticate, authorize, requireProjectMembership };

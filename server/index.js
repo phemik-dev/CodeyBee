@@ -121,7 +121,7 @@ const initDatabase = async () => {
         "UPDATE users SET password_hash = $1 WHERE email = 'admin@aibizhive.com'",
         [adminPassword]
       );
-      console.log('Admin user created: admin@aibizhive.com / CodeyBee@2024!');
+      console.log('Admin user initialized');
     } else {
       // Ensure admin user has proper password hash
       const bcrypt = require('bcryptjs');
@@ -140,9 +140,11 @@ const initDatabase = async () => {
 };
 
 initDatabase().then(() => {
-  app.listen(PORT, '127.0.0.1', () => {
-    console.log(`CodeyBee API server running on port ${PORT}`);
-  });
+  if (process.env.NODE_ENV !== 'test') {
+    app.listen(PORT, '127.0.0.1', () => {
+      console.log(`CodeyBee API server running on port ${PORT}`);
+    });
+  }
 });
 
 module.exports = app;

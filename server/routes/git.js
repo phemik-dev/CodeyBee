@@ -1,7 +1,7 @@
 const express = require('express');
 const { body, param } = require('express-validator');
 const { query } = require('../db');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, requireProjectMembership } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const simpleGit = require('simple-git');
 const path = require('path');
@@ -19,7 +19,7 @@ router.post('/generate', authenticate, [
   body('include_srs').optional().isBoolean(),
   body('include_knowledge').optional().isBoolean(),
   body('include_structure').optional().isBoolean(),
-], validate, async (req, res) => {
+], validate, requireProjectMembership, async (req, res) => {
   try {
     const { project_id, repo_name, include_srs, include_knowledge, include_structure } = req.body;
 
@@ -258,7 +258,7 @@ ${JSON.stringify(srs.acceptance_criteria, null, 2)}
 });
 
 // List repositories for a project
-router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], validate, async (req, res) => {
+router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], validate, requireProjectMembership, async (req, res) => {
   try {
     const result = await query('SELECT * FROM git_repositories WHERE project_id = $1 ORDER BY created_at DESC', [req.params.projectId]);
     res.json({ repositories: result.rows });

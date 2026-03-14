@@ -1,7 +1,7 @@
 const express = require('express');
 const { body, param } = require('express-validator');
 const { query } = require('../db');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, requireProjectMembership } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 
 const router = express.Router();
@@ -54,7 +54,7 @@ router.post('/', authenticate, [
   }
 });
 
-router.get('/:id', authenticate, [param('id').isUUID()], validate, async (req, res) => {
+router.get('/:id', authenticate, [param('id').isUUID()], validate, requireProjectMembership, async (req, res) => {
   try {
     const result = await query(`
       SELECT p.*, u.first_name || ' ' || u.last_name as creator_name
@@ -93,7 +93,7 @@ router.put('/:id', authenticate, [
   body('description').optional().trim().escape(),
   body('status').optional().isIn(['draft', 'planning', 'active', 'review', 'completed', 'archived']),
   body('tech_stack').optional().isArray(),
-], validate, async (req, res) => {
+], validate, requireProjectMembership, async (req, res) => {
   try {
     const { name, description, status, tech_stack } = req.body;
     const updates = [];
@@ -126,7 +126,7 @@ router.post('/:id/members', authenticate, [
   param('id').isUUID(),
   body('user_id').isUUID(),
   body('role').optional().isIn(['owner', 'member', 'viewer']),
-], validate, async (req, res) => {
+], validate, requireProjectMembership, async (req, res) => {
   try {
     const { user_id, role } = req.body;
     await query('INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, $3) ON CONFLICT (project_id, user_id) DO UPDATE SET role = $3',
@@ -138,7 +138,7 @@ router.post('/:id/members', authenticate, [
   }
 });
 
-router.get('/:id/activity', authenticate, [param('id').isUUID()], validate, async (req, res) => {
+router.get('/:id/activity', authenticate, [param('id').isUUID()], validate, requireProjectMembership, async (req, res) => {
   try {
     const limit = Math.min(parseInt(req.query.limit) || 50, 100);
     const result = await query(`

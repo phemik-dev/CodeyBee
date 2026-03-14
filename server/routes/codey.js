@@ -925,7 +925,7 @@ router.get('/conversations/:id/messages', authenticate, [param('id').isUUID()], 
 
 // Send message to Codey
 router.post('/chat', authenticate, [
-  body('message').trim().notEmpty().withMessage('Message is required'),
+  body('message').trim().notEmpty().isLength({ max: 5000 }).withMessage('Message is required (max 5000 characters)'),
   body('conversation_id').optional().isUUID(),
   body('project_id').optional().isUUID(),
 ], validate, async (req, res) => {

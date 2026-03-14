@@ -1,7 +1,7 @@
 const express = require('express');
 const { body, param } = require('express-validator');
 const { query } = require('../db');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireProjectMembership } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 
 const router = express.Router();
@@ -106,7 +106,7 @@ router.get('/templates', authenticate, (req, res) => {
 });
 
 // List assessments for a project
-router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], validate, async (req, res) => {
+router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], validate, requireProjectMembership, async (req, res) => {
   try {
     const typeFilter = req.query.type ? 'AND a.type = $2' : '';
     const params = [req.params.projectId];
@@ -133,7 +133,7 @@ router.post('/', authenticate, [
   body('description').optional().trim().escape(),
   body('criteria').optional().isArray(),
   body('use_template').optional().isBoolean(),
-], validate, async (req, res) => {
+], validate, requireProjectMembership, async (req, res) => {
   try {
     const { project_id, type, title, description, criteria, use_template } = req.body;
     const assessmentCriteria = (use_template !== false && ASSESSMENT_TEMPLATES[type])

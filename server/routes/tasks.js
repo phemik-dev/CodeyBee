@@ -1,13 +1,13 @@
 const express = require('express');
 const { body, param } = require('express-validator');
 const { query } = require('../db');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireProjectMembership } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 
 const router = express.Router();
 
 // List tasks for a project with filtering
-router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], validate, async (req, res) => {
+router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], validate, requireProjectMembership, async (req, res) => {
   try {
     const { division, status, assigned_to, priority } = req.query;
     let where = 'WHERE t.project_id = $1';
@@ -76,7 +76,7 @@ router.post('/', authenticate, [
   body('assigned_to').optional().isUUID(),
   body('parent_task_id').optional().isUUID(),
   body('due_date').optional().isISO8601(),
-], validate, async (req, res) => {
+], validate, requireProjectMembership, async (req, res) => {
   try {
     const { project_id, title, description, division, priority, assigned_to, parent_task_id, due_date } = req.body;
     const result = await query(`
@@ -173,7 +173,7 @@ router.get('/:id/comments', authenticate, [param('id').isUUID()], validate, asyn
 });
 
 // Board view - kanban by division
-router.get('/project/:projectId/board', authenticate, [param('projectId').isUUID()], validate, async (req, res) => {
+router.get('/project/:projectId/board', authenticate, [param('projectId').isUUID()], validate, requireProjectMembership, async (req, res) => {
   try {
     const result = await query(`
       SELECT t.*, u.first_name || ' ' || u.last_name as assignee_name

@@ -4,7 +4,7 @@ const path = require('path');
 const fs = require('fs').promises;
 const { body, param } = require('express-validator');
 const { query } = require('../db');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireProjectMembership } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const sanitizeHtml = require('sanitize-html');
 const { marked } = require('marked');
@@ -39,7 +39,7 @@ const upload = multer({
 });
 
 // List knowledge files for a project
-router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], validate, async (req, res) => {
+router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], validate, requireProjectMembership, async (req, res) => {
   try {
     const { category } = req.query;
     let where = 'WHERE k.project_id = $1';
@@ -90,7 +90,7 @@ router.post('/', authenticate, [
   body('content').trim().notEmpty(),
   body('category').isIn(['skill', 'rule', 'guideline', 'template', 'reference', 'coaching']),
   body('tags').optional().isArray(),
-], validate, async (req, res) => {
+], validate, requireProjectMembership, async (req, res) => {
   try {
     const { project_id, original_name, content, category, tags } = req.body;
     const filename = `${Date.now()}-${original_name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;

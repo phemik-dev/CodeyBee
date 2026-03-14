@@ -1,13 +1,13 @@
 const express = require('express');
 const { body, param } = require('express-validator');
 const { query, getClient } = require('../db');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireProjectMembership } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 
 const router = express.Router();
 
 // List SRS documents for a project
-router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], validate, async (req, res) => {
+router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], validate, requireProjectMembership, async (req, res) => {
   try {
     const result = await query(`
       SELECT s.*, u.first_name || ' ' || u.last_name as author_name,
@@ -44,7 +44,7 @@ router.post('/', authenticate, [
   body('external_interfaces').optional().trim(),
   body('system_requirements').optional().trim(),
   body('acceptance_criteria').optional().isArray(),
-], validate, async (req, res) => {
+], validate, requireProjectMembership, async (req, res) => {
   try {
     const {
       project_id, title, introduction, purpose, scope, definitions,
