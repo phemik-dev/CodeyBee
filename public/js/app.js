@@ -1,0 +1,4144 @@
+/* ============================================================
+   CodeyBee Platform - Complete React SPA
+   Brand: AI BizHive (www.aibizhive.com)
+   "Build Better Code, Together"
+   ============================================================ */
+
+const {
+  useState,
+  useEffect,
+  useCallback,
+  useContext,
+  createContext,
+  useRef,
+  useMemo
+} = React;
+const {
+  HashRouter,
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+  useParams,
+  useLocation,
+  Link
+} = ReactRouterDOM;
+
+// ============================================================
+// API Utility
+// ============================================================
+const API_BASE = '/api';
+const api = {
+  getToken() {
+    return localStorage.getItem('codeybee_token');
+  },
+  setToken(t) {
+    localStorage.setItem('codeybee_token', t);
+  },
+  clearToken() {
+    localStorage.removeItem('codeybee_token');
+  },
+  async request(method, path, body, isFormData) {
+    const headers = {};
+    const token = this.getToken();
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    if (!isFormData) headers['Content-Type'] = 'application/json';
+    const opts = {
+      method,
+      headers
+    };
+    if (body) opts.body = isFormData ? body : JSON.stringify(body);
+    const res = await fetch(API_BASE + path, opts);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = data.message || data.error || 'Request failed';
+      throw new Error(msg);
+    }
+    return data;
+  },
+  get(p) {
+    return this.request('GET', p);
+  },
+  post(p, b) {
+    return this.request('POST', p, b);
+  },
+  put(p, b) {
+    return this.request('PUT', p, b);
+  },
+  del(p) {
+    return this.request('DELETE', p);
+  },
+  upload(p, formData) {
+    return this.request('POST', p, formData, true);
+  }
+};
+
+// ============================================================
+// Toast Context
+// ============================================================
+const ToastContext = createContext();
+function ToastProvider({
+  children
+}) {
+  const [toasts, setToasts] = useState([]);
+  const idRef = useRef(0);
+  const addToast = useCallback((message, type = 'info') => {
+    const id = ++idRef.current;
+    setToasts(prev => [...prev, {
+      id,
+      message,
+      type
+    }]);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 4000);
+  }, []);
+  const removeToast = useCallback(id => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
+  return /*#__PURE__*/React.createElement(ToastContext.Provider, {
+    value: addToast
+  }, children, /*#__PURE__*/React.createElement("div", {
+    className: "toast-container"
+  }, toasts.map(t => /*#__PURE__*/React.createElement("div", {
+    key: t.id,
+    className: `toast toast-${t.type}`
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "toast-icon"
+  }, t.type === 'success' ? '\u2713' : t.type === 'error' ? '\u2717' : t.type === 'warning' ? '\u26A0' : '\u2139'), /*#__PURE__*/React.createElement("span", {
+    className: "toast-message"
+  }, t.message), /*#__PURE__*/React.createElement("button", {
+    className: "toast-close",
+    onClick: () => removeToast(t.id)
+  }, "\xD7")))));
+}
+function useToast() {
+  return useContext(ToastContext);
+}
+
+// ============================================================
+// Auth Context
+// ============================================================
+const AuthContext = createContext();
+function AuthProvider({
+  children
+}) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    const token = api.getToken();
+    if (token) {
+      api.get('/auth/me').then(data => setUser(data.user || data)).catch(() => {
+        api.clearToken();
+      }).finally(() => setLoading(false));
+    } else {
+      setLoading(false);
+    }
+  }, []);
+  const login = async (email, password) => {
+    const data = await api.post('/auth/login', {
+      email,
+      password
+    });
+    api.setToken(data.token);
+    setUser(data.user);
+    return data;
+  };
+  const register = async payload => {
+    const data = await api.post('/auth/register', payload);
+    if (data.token) {
+      api.setToken(data.token);
+      setUser(data.user);
+    }
+    return data;
+  };
+  const logout = () => {
+    api.clearToken();
+    setUser(null);
+  };
+  const updateUser = u => setUser(u);
+  if (loading) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "loading",
+      style: {
+        minHeight: '100vh'
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "spinner"
+    }), /*#__PURE__*/React.createElement("span", {
+      className: "loading-text"
+    }, "Loading CodeyBee..."));
+  }
+  return /*#__PURE__*/React.createElement(AuthContext.Provider, {
+    value: {
+      user,
+      login,
+      register,
+      logout,
+      updateUser
+    }
+  }, children);
+}
+function useAuth() {
+  return useContext(AuthContext);
+}
+
+// ============================================================
+// Helpers
+// ============================================================
+function formatDate(d) {
+  if (!d) return '';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
+}
+function timeAgo(d) {
+  if (!d) return '';
+  const secs = Math.floor((Date.now() - new Date(d).getTime()) / 1000);
+  if (secs < 60) return 'just now';
+  if (secs < 3600) return Math.floor(secs / 60) + 'm ago';
+  if (secs < 86400) return Math.floor(secs / 3600) + 'h ago';
+  if (secs < 604800) return Math.floor(secs / 86400) + 'd ago';
+  return formatDate(d);
+}
+function initials(user) {
+  if (!user) return '?';
+  const f = (user.first_name || user.name || user.email || '?')[0];
+  const l = (user.last_name || '')[0] || '';
+  return (f + l).toUpperCase();
+}
+function userName(user) {
+  if (!user) return 'Unknown';
+  if (user.first_name) return user.first_name + (user.last_name ? ' ' + user.last_name : '');
+  return user.name || user.email || 'Unknown';
+}
+function statusBadgeClass(status) {
+  const map = {
+    draft: 'secondary',
+    in_review: 'info',
+    approved: 'success',
+    published: 'success',
+    rejected: 'danger',
+    active: 'success',
+    completed: 'primary',
+    archived: 'secondary',
+    backlog: 'secondary',
+    todo: 'info',
+    in_progress: 'warning',
+    done: 'success',
+    blocked: 'danger',
+    scheduled: 'info',
+    cancelled: 'secondary'
+  };
+  return map[status] || 'secondary';
+}
+function priorityLabel(p) {
+  const map = {
+    1: 'Low',
+    2: 'Medium',
+    3: 'High',
+    4: 'Urgent',
+    5: 'Critical'
+  };
+  return map[p] || p;
+}
+const DIVISIONS = ['frontend', 'backend', 'deployment', 'fullstack', 'qa'];
+const TASK_STATUSES = ['backlog', 'todo', 'in_progress', 'in_review', 'done', 'blocked'];
+const STATUS_LABELS = {
+  backlog: 'Backlog',
+  todo: 'To Do',
+  in_progress: 'In Progress',
+  in_review: 'In Review',
+  done: 'Done',
+  blocked: 'Blocked'
+};
+const KB_CATEGORIES = ['skill', 'rule', 'guideline', 'template', 'reference', 'coaching'];
+const ASSESSMENT_TYPES = ['code_quality', 'security', 'performance', 'architecture', 'compliance', 'readiness'];
+const ASSESSMENT_LABELS = {
+  code_quality: 'Code Quality',
+  security: 'Security',
+  performance: 'Performance',
+  architecture: 'Architecture',
+  compliance: 'Compliance',
+  readiness: 'Readiness'
+};
+
+// Simple markdown renderer
+function renderMarkdown(text) {
+  if (!text) return '';
+  let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/^### (.+)$/gm, '<h3>$1</h3>').replace(/^## (.+)$/gm, '<h2>$1</h2>').replace(/^# (.+)$/gm, '<h1>$1</h1>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>').replace(/^- (.+)$/gm, '<li>$1</li>').replace(/^(\d+)\. (.+)$/gm, '<li>$2</li>').replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br/>');
+  html = '<p>' + html + '</p>';
+  html = html.replace(/<p>(<h[1-3]>)/g, '$1').replace(/(<\/h[1-3]>)<\/p>/g, '$1');
+  html = html.replace(/<p>(<li>)/g, '<ul>$1').replace(/(<\/li>)<\/p>/g, '$1</ul>');
+  html = html.replace(/<p><\/p>/g, '');
+  return html;
+}
+
+// ============================================================
+// Reusable Components
+// ============================================================
+
+function Loading({
+  text
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "loading"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "spinner"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "loading-text"
+  }, text || 'Loading...'));
+}
+function EmptyState({
+  icon,
+  title,
+  description,
+  action
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "empty-state"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "empty-state-icon"
+  }, icon || '\uD83D\uDCED'), /*#__PURE__*/React.createElement("h3", null, title || 'Nothing here yet'), /*#__PURE__*/React.createElement("p", null, description || 'Get started by creating your first item.'), action);
+}
+function Modal({
+  title,
+  children,
+  onClose,
+  size,
+  footer
+}) {
+  useEffect(() => {
+    const handler = e => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [onClose]);
+  return /*#__PURE__*/React.createElement("div", {
+    className: "modal-overlay",
+    onClick: e => {
+      if (e.target === e.currentTarget) onClose();
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: `modal ${size === 'lg' ? 'modal-lg' : size === 'xl' ? 'modal-xl' : ''}`
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "modal-header"
+  }, /*#__PURE__*/React.createElement("h2", null, title), /*#__PURE__*/React.createElement("button", {
+    className: "modal-close",
+    onClick: onClose
+  }, "\xD7")), /*#__PURE__*/React.createElement("div", {
+    className: "modal-body"
+  }, children), footer && /*#__PURE__*/React.createElement("div", {
+    className: "modal-footer"
+  }, footer)));
+}
+
+// ============================================================
+// Auth Pages
+// ============================================================
+
+function LoginPage() {
+  const {
+    login
+  } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const handleSubmit = async e => {
+    e.preventDefault();
+    if (!email || !password) return toast('Please fill in all fields', 'warning');
+    setLoading(true);
+    try {
+      await login(email, password);
+      toast('Welcome back!', 'success');
+      navigate('/');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    className: "auth-page"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "auth-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "auth-logo"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "auth-logo-icon"
+  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("h1", null, "CODEYBEE"), /*#__PURE__*/React.createElement("p", null, "Build Better Code, Together"), /*#__PURE__*/React.createElement("div", {
+    className: "auth-tagline"
+  }, "by AI BizHive")), /*#__PURE__*/React.createElement("form", {
+    onSubmit: handleSubmit
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Email"), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    type: "email",
+    placeholder: "you@company.com",
+    value: email,
+    onChange: e => setEmail(e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Password"), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    type: "password",
+    placeholder: "Enter your password",
+    value: password,
+    onChange: e => setPassword(e.target.value)
+  })), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-block btn-lg",
+    type: "submit",
+    disabled: loading
+  }, loading ? 'Signing in...' : 'Sign In')), /*#__PURE__*/React.createElement("p", {
+    style: {
+      textAlign: 'center',
+      marginTop: 20,
+      fontSize: 14,
+      color: '#6b7280'
+    }
+  }, "Don't have an account? ", /*#__PURE__*/React.createElement(Link, {
+    to: "/register"
+  }, "Create one"))));
+}
+function RegisterPage() {
+  const {
+    register
+  } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [form, setForm] = useState({
+    email: '',
+    password: '',
+    first_name: '',
+    last_name: '',
+    division: 'fullstack'
+  });
+  const [loading, setLoading] = useState(false);
+  const set = (k, v) => setForm(prev => ({
+    ...prev,
+    [k]: v
+  }));
+  const handleSubmit = async e => {
+    e.preventDefault();
+    if (!form.email || !form.password || !form.first_name) return toast('Please fill required fields', 'warning');
+    setLoading(true);
+    try {
+      await register(form);
+      toast('Account created successfully!', 'success');
+      navigate('/');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    className: "auth-page"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "auth-card register-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "auth-logo"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "auth-logo-icon"
+  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("h1", null, "CODEYBEE"), /*#__PURE__*/React.createElement("p", null, "Create your account")), /*#__PURE__*/React.createElement("form", {
+    onSubmit: handleSubmit
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-row"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "First Name ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "John",
+    value: form.first_name,
+    onChange: e => set('first_name', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Last Name"), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "Doe",
+    value: form.last_name,
+    onChange: e => set('last_name', e.target.value)
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Email ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    type: "email",
+    placeholder: "you@company.com",
+    value: form.email,
+    onChange: e => set('email', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Password ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    type: "password",
+    placeholder: "Min 8 characters",
+    value: form.password,
+    onChange: e => set('password', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Division"), /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: form.division,
+    onChange: e => set('division', e.target.value)
+  }, DIVISIONS.map(d => /*#__PURE__*/React.createElement("option", {
+    key: d,
+    value: d
+  }, d.charAt(0).toUpperCase() + d.slice(1))))), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-block btn-lg",
+    type: "submit",
+    disabled: loading
+  }, loading ? 'Creating Account...' : 'Create Account')), /*#__PURE__*/React.createElement("p", {
+    style: {
+      textAlign: 'center',
+      marginTop: 20,
+      fontSize: 14,
+      color: '#6b7280'
+    }
+  }, "Already have an account? ", /*#__PURE__*/React.createElement(Link, {
+    to: "/login"
+  }, "Sign in"))));
+}
+
+// ============================================================
+// Layout Components
+// ============================================================
+
+function Sidebar({
+  sidebarOpen,
+  onCloseSidebar
+}) {
+  const {
+    user,
+    logout
+  } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const links = [{
+    label: 'Dashboard',
+    path: '/',
+    icon: '\u2302'
+  }, {
+    label: 'Projects',
+    path: '/projects',
+    icon: '\uD83D\uDCC1'
+  }, {
+    section: 'Management'
+  }, {
+    label: 'Tasks',
+    path: '/tasks',
+    icon: '\u2611'
+  }, {
+    label: 'Knowledge Base',
+    path: '/knowledge',
+    icon: '\uD83D\uDCDA'
+  }, {
+    section: 'Quality'
+  }, {
+    label: 'SRS Documents',
+    path: '/srs',
+    icon: '\uD83D\uDCDD'
+  }, {
+    label: 'Assessments',
+    path: '/assessments',
+    icon: '\uD83D\uDCCA'
+  }, {
+    section: 'Development'
+  }, {
+    label: 'Coaching',
+    path: '/coaching',
+    icon: '\uD83C\uDFAF'
+  }, {
+    label: 'Git Repos',
+    path: '/git',
+    icon: '\uD83D\uDD17'
+  }, {
+    section: 'Account'
+  }, {
+    label: 'Settings',
+    path: '/settings',
+    icon: '\u2699'
+  }];
+  const isActive = path => {
+    if (path === '/') return location.pathname === '/' || location.pathname === '';
+    return location.pathname.startsWith(path);
+  };
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: `sidebar-overlay ${sidebarOpen ? 'active' : ''}`,
+    onClick: onCloseSidebar
+  }), /*#__PURE__*/React.createElement("aside", {
+    className: `sidebar ${sidebarOpen ? 'open' : ''}`
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "sidebar-header"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "sidebar-brand"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "sidebar-brand-icon"
+  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", null, "CODEYBEE"), /*#__PURE__*/React.createElement("small", null, "by AI BizHive")))), /*#__PURE__*/React.createElement("nav", {
+    className: "sidebar-nav"
+  }, links.map((item, i) => {
+    if (item.section) {
+      return /*#__PURE__*/React.createElement("div", {
+        key: i,
+        className: "sidebar-section-label"
+      }, item.section);
+    }
+    return /*#__PURE__*/React.createElement("a", {
+      key: item.path,
+      className: `sidebar-link ${isActive(item.path) ? 'active' : ''}`,
+      onClick: () => {
+        navigate(item.path);
+        onCloseSidebar();
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "sidebar-link-icon"
+    }, item.icon), item.label);
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "sidebar-footer"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "sidebar-user"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "sidebar-avatar"
+  }, initials(user)), /*#__PURE__*/React.createElement("div", {
+    className: "sidebar-user-info"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "sidebar-user-name"
+  }, userName(user)), /*#__PURE__*/React.createElement("div", {
+    className: "sidebar-user-role"
+  }, user?.division || 'Member')), /*#__PURE__*/React.createElement("button", {
+    className: "sidebar-logout",
+    onClick: logout,
+    title: "Logout"
+  }, '\u23FB')))));
+}
+function AppLayout() {
+  const {
+    user
+  } = useAuth();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  if (!user) return /*#__PURE__*/React.createElement(Navigate, {
+    to: "/login"
+  });
+  return /*#__PURE__*/React.createElement("div", {
+    className: "app-layout"
+  }, /*#__PURE__*/React.createElement(Sidebar, {
+    sidebarOpen: sidebarOpen,
+    onCloseSidebar: () => setSidebarOpen(false)
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "main-content"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "top-bar"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "top-bar-left"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "mobile-menu-btn",
+    onClick: () => setSidebarOpen(true)
+  }, '\u2630')), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: '#9ca3af'
+    }
+  }, "Build Better Code, Together")), /*#__PURE__*/React.createElement("div", {
+    className: "page-content"
+  }, /*#__PURE__*/React.createElement(Routes, null, /*#__PURE__*/React.createElement(Route, {
+    path: "/",
+    element: /*#__PURE__*/React.createElement(DashboardPage, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/projects",
+    element: /*#__PURE__*/React.createElement(ProjectsPage, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/projects/:id/*",
+    element: /*#__PURE__*/React.createElement(ProjectDetailPage, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/tasks",
+    element: /*#__PURE__*/React.createElement(GlobalTasksRedirect, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/knowledge",
+    element: /*#__PURE__*/React.createElement(GlobalKnowledgeRedirect, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/srs",
+    element: /*#__PURE__*/React.createElement(GlobalSRSRedirect, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/assessments",
+    element: /*#__PURE__*/React.createElement(GlobalAssessmentsRedirect, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/coaching",
+    element: /*#__PURE__*/React.createElement(GlobalCoachingRedirect, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/git",
+    element: /*#__PURE__*/React.createElement(GlobalGitRedirect, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/settings",
+    element: /*#__PURE__*/React.createElement(SettingsPage, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "*",
+    element: /*#__PURE__*/React.createElement(Navigate, {
+      to: "/"
+    })
+  })))), /*#__PURE__*/React.createElement(CodeyChat, null));
+}
+
+// Redirect components for global nav - show a project selector
+function GlobalRedirect({
+  section
+}) {
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+  useEffect(() => {
+    api.get('/projects').then(d => setProjects(d.projects || [])).catch(() => {}).finally(() => setLoading(false));
+  }, []);
+  if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  if (projects.length === 0) return /*#__PURE__*/React.createElement(EmptyState, {
+    icon: '\uD83D\uDCC1',
+    title: "No projects yet",
+    description: "Create a project first to access this section.",
+    action: /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary",
+      onClick: () => navigate('/projects')
+    }, "Go to Projects")
+  });
+  if (projects.length === 1) {
+    navigate('/projects/' + (projects[0].id || projects[0]._id) + '/' + section);
+    return null;
+  }
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "page-header"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", null, "Select a Project"), /*#__PURE__*/React.createElement("p", null, "Choose a project to view its ", section))), /*#__PURE__*/React.createElement("div", {
+    className: "project-grid"
+  }, projects.map(p => /*#__PURE__*/React.createElement("div", {
+    key: p.id || p._id,
+    className: "project-card",
+    onClick: () => navigate('/projects/' + (p.id || p._id) + '/' + section)
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "project-card-name"
+  }, p.name), /*#__PURE__*/React.createElement("div", {
+    className: "project-card-desc"
+  }, p.description || 'No description')))));
+}
+function GlobalTasksRedirect() {
+  return /*#__PURE__*/React.createElement(GlobalRedirect, {
+    section: "tasks"
+  });
+}
+function GlobalKnowledgeRedirect() {
+  return /*#__PURE__*/React.createElement(GlobalRedirect, {
+    section: "knowledge"
+  });
+}
+function GlobalSRSRedirect() {
+  return /*#__PURE__*/React.createElement(GlobalRedirect, {
+    section: "srs"
+  });
+}
+function GlobalAssessmentsRedirect() {
+  return /*#__PURE__*/React.createElement(GlobalRedirect, {
+    section: "assessments"
+  });
+}
+function GlobalCoachingRedirect() {
+  return /*#__PURE__*/React.createElement(GlobalRedirect, {
+    section: "coaching"
+  });
+}
+function GlobalGitRedirect() {
+  return /*#__PURE__*/React.createElement(GlobalRedirect, {
+    section: "git"
+  });
+}
+
+// ============================================================
+// Dashboard
+// ============================================================
+
+function DashboardPage() {
+  const {
+    user
+  } = useAuth();
+  const [stats, setStats] = useState(null);
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+  useEffect(() => {
+    Promise.all([api.get('/users/dashboard').catch(() => null), api.get('/projects').catch(() => ({
+      projects: []
+    }))]).then(([s, p]) => {
+      // Dashboard response has { tasks: [{status,count},...], recentActivity: [...], upcomingCoaching: [...] }
+      const dashData = s || {};
+      const taskRows = dashData.tasks || [];
+      const totalTasks = taskRows.reduce((sum, t) => sum + parseInt(t.count || 0), 0);
+      setStats({
+        tasks_count: totalTasks,
+        recentActivity: dashData.recentActivity || [],
+        upcomingCoaching: dashData.upcomingCoaching || []
+      });
+      setProjects(p.projects || []);
+    }).finally(() => setLoading(false));
+  }, []);
+  if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  const s = stats || {};
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "page-header"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", null, "Dashboard"), /*#__PURE__*/React.createElement("p", null, "Welcome back, ", userName(user)))), /*#__PURE__*/React.createElement("div", {
+    className: "stats-grid"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "stat-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "stat-icon primary"
+  }, '\uD83D\uDCC1'), /*#__PURE__*/React.createElement("div", {
+    className: "stat-info"
+  }, /*#__PURE__*/React.createElement("h4", null, "Projects"), /*#__PURE__*/React.createElement("div", {
+    className: "stat-value"
+  }, projects.length || 0))), /*#__PURE__*/React.createElement("div", {
+    className: "stat-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "stat-icon info"
+  }, '\u2611'), /*#__PURE__*/React.createElement("div", {
+    className: "stat-info"
+  }, /*#__PURE__*/React.createElement("h4", null, "My Tasks"), /*#__PURE__*/React.createElement("div", {
+    className: "stat-value"
+  }, s.tasks_count || 0))), /*#__PURE__*/React.createElement("div", {
+    className: "stat-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "stat-icon success"
+  }, '\uD83C\uDFAF'), /*#__PURE__*/React.createElement("div", {
+    className: "stat-info"
+  }, /*#__PURE__*/React.createElement("h4", null, "Coaching"), /*#__PURE__*/React.createElement("div", {
+    className: "stat-value"
+  }, (s.upcomingCoaching || []).length))), /*#__PURE__*/React.createElement("div", {
+    className: "stat-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "stat-icon warning"
+  }, '\uD83D\uDCDD'), /*#__PURE__*/React.createElement("div", {
+    className: "stat-info"
+  }, /*#__PURE__*/React.createElement("h4", null, "Recent Activity"), /*#__PURE__*/React.createElement("div", {
+    className: "stat-value"
+  }, (s.recentActivity || []).length)))), /*#__PURE__*/React.createElement("div", {
+    className: "dashboard-grid"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Recent Projects")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, projects.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+    icon: '\uD83D\uDCC1',
+    title: "No projects",
+    description: "Create your first project to get started.",
+    action: /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary btn-sm",
+      onClick: () => navigate('/projects')
+    }, "Create Project")
+  }) : /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap"
+  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Name"), /*#__PURE__*/React.createElement("th", null, "Tech Stack"), /*#__PURE__*/React.createElement("th", null, "Created"))), /*#__PURE__*/React.createElement("tbody", null, projects.slice(0, 5).map(p => /*#__PURE__*/React.createElement("tr", {
+    key: p.id || p._id,
+    style: {
+      cursor: 'pointer'
+    },
+    onClick: () => navigate('/projects/' + (p.id || p._id))
+  }, /*#__PURE__*/React.createElement("td", {
+    style: {
+      fontWeight: 500
+    }
+  }, p.name), /*#__PURE__*/React.createElement("td", null, (p.tech_stack || []).map(t => /*#__PURE__*/React.createElement("span", {
+    key: t,
+    className: "tech-tag",
+    style: {
+      marginRight: 4
+    }
+  }, t))), /*#__PURE__*/React.createElement("td", {
+    className: "text-muted text-sm"
+  }, formatDate(p.created_at))))))))), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Quick Actions")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body",
+    style: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 10
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-block",
+    onClick: () => navigate('/projects')
+  }, '\uD83D\uDCC1', " View Projects"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-block",
+    onClick: () => navigate('/tasks')
+  }, '\u2611', " Task Board"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-block",
+    onClick: () => navigate('/srs')
+  }, '\uD83D\uDCDD', " SRS Documents"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-block",
+    onClick: () => navigate('/assessments')
+  }, '\uD83D\uDCCA', " Assessments"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-block",
+    onClick: () => navigate('/knowledge')
+  }, '\uD83D\uDCDA', " Knowledge Base"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-block",
+    onClick: () => navigate('/coaching')
+  }, '\uD83C\uDFAF', " Coaching")))), (s.recentActivity || []).length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Recent Activity")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "activity-list"
+  }, (s.recentActivity || []).map((a, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    className: "activity-item"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "activity-dot"
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "activity-content"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "activity-text"
+  }, a.user_name ? a.user_name + ': ' : '', a.action || a.description, a.project_name ? ' in ' + a.project_name : ''), /*#__PURE__*/React.createElement("div", {
+    className: "activity-time"
+  }, timeAgo(a.created_at || a.timestamp)))))))));
+}
+
+// ============================================================
+// Projects
+// ============================================================
+
+function ProjectsPage() {
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const toast = useToast();
+  const navigate = useNavigate();
+  const load = () => {
+    setLoading(true);
+    api.get('/projects').then(d => setProjects(d.projects || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  };
+  useEffect(load, []);
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "page-header"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", null, "Projects"), /*#__PURE__*/React.createElement("p", null, "Manage your software projects")), /*#__PURE__*/React.createElement("div", {
+    className: "page-header-actions"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary",
+    onClick: () => setShowCreate(true)
+  }, "+ New Project"))), loading ? /*#__PURE__*/React.createElement(Loading, null) : projects.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+    icon: '\uD83D\uDCC1',
+    title: "No projects yet",
+    description: "Create your first project to get started with CodeyBee.",
+    action: /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary",
+      onClick: () => setShowCreate(true)
+    }, "Create Project")
+  }) : /*#__PURE__*/React.createElement("div", {
+    className: "project-grid"
+  }, projects.map(p => /*#__PURE__*/React.createElement("div", {
+    key: p.id || p._id,
+    className: "project-card",
+    onClick: () => navigate('/projects/' + (p.id || p._id))
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "project-card-name"
+  }, p.name), /*#__PURE__*/React.createElement("div", {
+    className: "project-card-desc"
+  }, p.description || 'No description provided'), /*#__PURE__*/React.createElement("div", {
+    className: "project-card-tech"
+  }, (p.tech_stack || []).map(t => /*#__PURE__*/React.createElement("span", {
+    key: t,
+    className: "tech-tag"
+  }, t))), /*#__PURE__*/React.createElement("div", {
+    className: "project-card-stats"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "project-card-stat"
+  }, /*#__PURE__*/React.createElement("strong", null, p.member_count || 0), "Members"), /*#__PURE__*/React.createElement("div", {
+    className: "project-card-stat"
+  }, /*#__PURE__*/React.createElement("strong", null, p.task_count || 0), "Tasks"), /*#__PURE__*/React.createElement("div", {
+    className: "project-card-stat"
+  }, /*#__PURE__*/React.createElement("strong", null, formatDate(p.created_at)), "Created"))))), showCreate && /*#__PURE__*/React.createElement(CreateProjectModal, {
+    onClose: () => setShowCreate(false),
+    onCreated: () => {
+      setShowCreate(false);
+      load();
+    }
+  }));
+}
+function CreateProjectModal({
+  onClose,
+  onCreated
+}) {
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [techInput, setTechInput] = useState('');
+  const [techStack, setTechStack] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  const addTech = () => {
+    const t = techInput.trim();
+    if (t && !techStack.includes(t)) {
+      setTechStack(prev => [...prev, t]);
+      setTechInput('');
+    }
+  };
+  const handleSubmit = async e => {
+    e.preventDefault();
+    if (!name) return toast('Project name is required', 'warning');
+    setSaving(true);
+    try {
+      await api.post('/projects', {
+        name,
+        description,
+        tech_stack: techStack
+      });
+      toast('Project created!', 'success');
+      onCreated();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return /*#__PURE__*/React.createElement(Modal, {
+    title: "Create New Project",
+    onClose: onClose,
+    footer: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-secondary",
+      onClick: onClose
+    }, "Cancel"), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary",
+      onClick: handleSubmit,
+      disabled: saving
+    }, saving ? 'Creating...' : 'Create Project'))
+  }, /*#__PURE__*/React.createElement("form", {
+    onSubmit: handleSubmit
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Project Name ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "My Awesome Project",
+    value: name,
+    onChange: e => setName(e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Description"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "Describe your project...",
+    value: description,
+    onChange: e => setDescription(e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Tech Stack"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "e.g. React, Node.js",
+    value: techInput,
+    onChange: e => setTechInput(e.target.value),
+    onKeyDown: e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addTech();
+      }
+    }
+  }), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "btn btn-secondary",
+    onClick: addTech
+  }, "Add")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: 6,
+      marginTop: 8
+    }
+  }, techStack.map(t => /*#__PURE__*/React.createElement("span", {
+    key: t,
+    className: "tech-tag",
+    style: {
+      cursor: 'pointer'
+    },
+    onClick: () => setTechStack(prev => prev.filter(x => x !== t))
+  }, t, " \xD7"))))));
+}
+
+// ============================================================
+// Project Detail with Tabs
+// ============================================================
+
+function ProjectDetailPage() {
+  const {
+    id
+  } = useParams();
+  const [project, setProject] = useState(null);
+  const [projectMembers, setProjectMembers] = useState([]);
+  const [projectStats, setProjectStats] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('overview');
+  const toast = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+  useEffect(() => {
+    // Check if URL has a tab suffix
+    const parts = location.pathname.split('/');
+    const lastPart = parts[parts.length - 1];
+    if (['overview', 'srs', 'assessments', 'tasks', 'knowledge', 'coaching', 'git'].includes(lastPart)) {
+      setActiveTab(lastPart);
+    }
+  }, [location.pathname]);
+  const loadProject = useCallback(() => {
+    setLoading(true);
+    api.get('/projects/' + id).then(d => {
+      setProject(d.project || d);
+      setProjectMembers(d.members || []);
+      setProjectStats(d.stats || {});
+    }).catch(e => {
+      toast(e.message, 'error');
+      navigate('/projects');
+    }).finally(() => setLoading(false));
+  }, [id]);
+  useEffect(loadProject, [id]);
+  if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  if (!project) return null;
+  const tabs = [{
+    key: 'overview',
+    label: 'Overview'
+  }, {
+    key: 'srs',
+    label: 'SRS'
+  }, {
+    key: 'assessments',
+    label: 'Assessments'
+  }, {
+    key: 'tasks',
+    label: 'Tasks'
+  }, {
+    key: 'knowledge',
+    label: 'Knowledge'
+  }, {
+    key: 'coaching',
+    label: 'Coaching'
+  }, {
+    key: 'git',
+    label: 'Git'
+  }];
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "page-header"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 8,
+      marginBottom: 4
+    }
+  }, /*#__PURE__*/React.createElement("a", {
+    style: {
+      color: 'var(--text-muted)',
+      cursor: 'pointer',
+      fontSize: 14
+    },
+    onClick: () => navigate('/projects')
+  }, "\u2190 Projects")), /*#__PURE__*/React.createElement("h1", null, project.name), /*#__PURE__*/React.createElement("p", null, project.description || 'No description'))), /*#__PURE__*/React.createElement("div", {
+    className: "tabs"
+  }, tabs.map(t => /*#__PURE__*/React.createElement("button", {
+    key: t.key,
+    className: `tab ${activeTab === t.key ? 'active' : ''}`,
+    onClick: () => setActiveTab(t.key)
+  }, t.label))), activeTab === 'overview' && /*#__PURE__*/React.createElement(ProjectOverview, {
+    project: project,
+    members: projectMembers,
+    stats: projectStats,
+    onUpdate: loadProject
+  }), activeTab === 'srs' && /*#__PURE__*/React.createElement(SRSTab, {
+    projectId: id
+  }), activeTab === 'assessments' && /*#__PURE__*/React.createElement(AssessmentsTab, {
+    projectId: id
+  }), activeTab === 'tasks' && /*#__PURE__*/React.createElement(TasksTab, {
+    projectId: id
+  }), activeTab === 'knowledge' && /*#__PURE__*/React.createElement(KnowledgeTab, {
+    projectId: id
+  }), activeTab === 'coaching' && /*#__PURE__*/React.createElement(CoachingTab, {
+    projectId: id
+  }), activeTab === 'git' && /*#__PURE__*/React.createElement(GitTab, {
+    projectId: id,
+    projectName: project.name
+  }));
+}
+function ProjectOverview({
+  project,
+  members,
+  stats,
+  onUpdate
+}) {
+  const [activity, setActivity] = useState([]);
+  const toast = useToast();
+  useEffect(() => {
+    const pid = project.id || project._id;
+    api.get('/projects/' + pid + '/activity').then(d => setActivity(d.activities || d.activity || [])).catch(() => {});
+  }, [project]);
+  return /*#__PURE__*/React.createElement("div", {
+    className: "dashboard-grid"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "card mb-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Project Info")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Name"), /*#__PURE__*/React.createElement("p", null, project.name)), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Description"), /*#__PURE__*/React.createElement("p", null, project.description || 'No description')), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Tech Stack"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: 6
+    }
+  }, (project.tech_stack || []).map(t => /*#__PURE__*/React.createElement("span", {
+    key: t,
+    className: "tech-tag"
+  }, t)), (!project.tech_stack || project.tech_stack.length === 0) && /*#__PURE__*/React.createElement("span", {
+    className: "text-muted text-sm"
+  }, "No tech stack defined"))), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Created"), /*#__PURE__*/React.createElement("p", {
+    className: "text-sm text-muted"
+  }, formatDate(project.created_at))))), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Activity")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, activity.length === 0 ? /*#__PURE__*/React.createElement("p", {
+    className: "text-muted text-sm"
+  }, "No activity yet") : /*#__PURE__*/React.createElement("div", {
+    className: "activity-list"
+  }, activity.slice(0, 10).map((a, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    className: "activity-item"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "activity-dot"
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "activity-content"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "activity-text"
+  }, a.description || a.action), /*#__PURE__*/React.createElement("div", {
+    className: "activity-time"
+  }, timeAgo(a.created_at || a.timestamp))))))))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Members")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, members.length === 0 ? /*#__PURE__*/React.createElement("p", {
+    className: "text-muted text-sm"
+  }, "No members added yet") : members.map((m, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 10,
+      padding: '8px 0',
+      borderBottom: '1px solid var(--border)'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "sidebar-avatar",
+    style: {
+      width: 32,
+      height: 32,
+      fontSize: 12
+    }
+  }, initials(m)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      fontWeight: 500
+    }
+  }, userName(m)), /*#__PURE__*/React.createElement("div", {
+    className: "text-muted text-xs"
+  }, m.project_role || m.role || 'member'))))))));
+}
+
+// ============================================================
+// SRS Tab
+// ============================================================
+
+function SRSTab({
+  projectId
+}) {
+  const [srsList, setSrsList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const [viewSrs, setViewSrs] = useState(null);
+  const [editSrs, setEditSrs] = useState(null);
+  const toast = useToast();
+  const load = () => {
+    setLoading(true);
+    api.get('/srs/project/' + projectId).then(d => setSrsList(d.documents || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  };
+  useEffect(load, [projectId]);
+  if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  if (viewSrs) return /*#__PURE__*/React.createElement(SRSViewer, {
+    srsId: viewSrs,
+    onBack: () => {
+      setViewSrs(null);
+      load();
+    },
+    onEdit: id => {
+      setViewSrs(null);
+      setEditSrs(id);
+    }
+  });
+  if (editSrs) return /*#__PURE__*/React.createElement(SRSEditor, {
+    srsId: editSrs,
+    projectId: projectId,
+    onBack: () => {
+      setEditSrs(null);
+      load();
+    }
+  });
+  if (showCreate) return /*#__PURE__*/React.createElement(SRSEditor, {
+    projectId: projectId,
+    onBack: () => {
+      setShowCreate(false);
+      load();
+    }
+  });
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex-between mb-4"
+  }, /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontFamily: 'var(--font-heading)',
+      fontSize: 16
+    }
+  }, "SRS Documents"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: () => setShowCreate(true)
+  }, "+ New SRS")), srsList.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+    icon: '\uD83D\uDCDD',
+    title: "No SRS documents",
+    description: "Create an IEEE 830 compliant Software Requirements Specification.",
+    action: /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary",
+      onClick: () => setShowCreate(true)
+    }, "Create SRS")
+  }) : /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap"
+  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Title"), /*#__PURE__*/React.createElement("th", null, "Status"), /*#__PURE__*/React.createElement("th", null, "Version"), /*#__PURE__*/React.createElement("th", null, "Updated"), /*#__PURE__*/React.createElement("th", null, "Actions"))), /*#__PURE__*/React.createElement("tbody", null, srsList.map(s => /*#__PURE__*/React.createElement("tr", {
+    key: s.id || s._id
+  }, /*#__PURE__*/React.createElement("td", {
+    style: {
+      fontWeight: 500,
+      cursor: 'pointer'
+    },
+    onClick: () => setViewSrs(s.id || s._id)
+  }, s.title), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+    className: `badge badge-${statusBadgeClass(s.status)}`
+  }, (s.status || 'draft').replace(/_/g, ' '))), /*#__PURE__*/React.createElement("td", null, "v", s.version || 1), /*#__PURE__*/React.createElement("td", {
+    className: "text-muted text-sm"
+  }, formatDate(s.updated_at)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-ghost btn-sm",
+    onClick: () => setViewSrs(s.id || s._id)
+  }, "View"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-ghost btn-sm",
+    onClick: () => setEditSrs(s.id || s._id)
+  }, "Edit"))))))));
+}
+function SRSEditor({
+  srsId,
+  projectId,
+  onBack
+}) {
+  const toast = useToast();
+  const [loading, setLoading] = useState(!!srsId);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    title: '',
+    project_id: projectId,
+    introduction: '',
+    purpose: '',
+    scope: '',
+    definitions: '',
+    overall_description: '',
+    product_perspective: '',
+    product_features: '',
+    user_characteristics: '',
+    constraints: '',
+    assumptions_dependencies: '',
+    functional_requirements: [{
+      id: 'FR-1',
+      title: '',
+      description: '',
+      priority: 'high'
+    }],
+    non_functional_requirements: [{
+      id: 'NFR-1',
+      title: '',
+      description: '',
+      category: 'performance'
+    }],
+    external_interfaces: '',
+    system_requirements: '',
+    acceptance_criteria: [{
+      id: 'AC-1',
+      description: '',
+      condition: ''
+    }]
+  });
+  useEffect(() => {
+    if (srsId) {
+      api.get('/srs/' + srsId).then(d => {
+        const s = d.document || d.srs || d;
+        setForm({
+          title: s.title || '',
+          project_id: s.project_id || projectId,
+          introduction: s.introduction || '',
+          purpose: s.purpose || '',
+          scope: s.scope || '',
+          definitions: s.definitions || '',
+          overall_description: s.overall_description || '',
+          product_perspective: s.product_perspective || '',
+          product_features: s.product_features || '',
+          user_characteristics: s.user_characteristics || '',
+          constraints: s.constraints || '',
+          assumptions_dependencies: s.assumptions_dependencies || '',
+          functional_requirements: s.functional_requirements && s.functional_requirements.length > 0 ? s.functional_requirements : [{
+            id: 'FR-1',
+            title: '',
+            description: '',
+            priority: 'high'
+          }],
+          non_functional_requirements: s.non_functional_requirements && s.non_functional_requirements.length > 0 ? s.non_functional_requirements : [{
+            id: 'NFR-1',
+            title: '',
+            description: '',
+            category: 'performance'
+          }],
+          external_interfaces: s.external_interfaces || '',
+          system_requirements: s.system_requirements || '',
+          acceptance_criteria: s.acceptance_criteria && s.acceptance_criteria.length > 0 ? s.acceptance_criteria : [{
+            id: 'AC-1',
+            description: '',
+            condition: ''
+          }]
+        });
+      }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    }
+  }, [srsId]);
+  const set = (k, v) => setForm(prev => ({
+    ...prev,
+    [k]: v
+  }));
+  const addFR = () => {
+    const next = form.functional_requirements.length + 1;
+    set('functional_requirements', [...form.functional_requirements, {
+      id: 'FR-' + next,
+      title: '',
+      description: '',
+      priority: 'medium'
+    }]);
+  };
+  const removeFR = idx => set('functional_requirements', form.functional_requirements.filter((_, i) => i !== idx));
+  const updateFR = (idx, field, val) => {
+    const updated = [...form.functional_requirements];
+    updated[idx] = {
+      ...updated[idx],
+      [field]: val
+    };
+    set('functional_requirements', updated);
+  };
+  const addNFR = () => {
+    const next = form.non_functional_requirements.length + 1;
+    set('non_functional_requirements', [...form.non_functional_requirements, {
+      id: 'NFR-' + next,
+      title: '',
+      description: '',
+      category: 'performance'
+    }]);
+  };
+  const removeNFR = idx => set('non_functional_requirements', form.non_functional_requirements.filter((_, i) => i !== idx));
+  const updateNFR = (idx, field, val) => {
+    const updated = [...form.non_functional_requirements];
+    updated[idx] = {
+      ...updated[idx],
+      [field]: val
+    };
+    set('non_functional_requirements', updated);
+  };
+  const addAC = () => {
+    const next = form.acceptance_criteria.length + 1;
+    set('acceptance_criteria', [...form.acceptance_criteria, {
+      id: 'AC-' + next,
+      description: '',
+      condition: ''
+    }]);
+  };
+  const removeAC = idx => set('acceptance_criteria', form.acceptance_criteria.filter((_, i) => i !== idx));
+  const updateAC = (idx, field, val) => {
+    const updated = [...form.acceptance_criteria];
+    updated[idx] = {
+      ...updated[idx],
+      [field]: val
+    };
+    set('acceptance_criteria', updated);
+  };
+  const handleSave = async () => {
+    if (!form.title) return toast('Title is required', 'warning');
+    setSaving(true);
+    try {
+      if (srsId) {
+        await api.put('/srs/' + srsId, form);
+        toast('SRS updated!', 'success');
+      } else {
+        await api.post('/srs', form);
+        toast('SRS created!', 'success');
+      }
+      onBack();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex-between mb-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("a", {
+    style: {
+      color: 'var(--text-muted)',
+      cursor: 'pointer',
+      fontSize: 14
+    },
+    onClick: onBack
+  }, "\u2190 Back to SRS List"), /*#__PURE__*/React.createElement("h2", {
+    style: {
+      marginTop: 8,
+      fontFamily: 'var(--font-heading)',
+      fontSize: 20
+    }
+  }, srsId ? 'Edit SRS Document' : 'Create SRS Document')), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary",
+    onClick: handleSave,
+    disabled: saving
+  }, saving ? 'Saving...' : 'Save Document')), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Document Title ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "Software Requirements Specification for...",
+    value: form.title,
+    onChange: e => set('title', e.target.value)
+  })), /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontSize: 16,
+      fontFamily: 'var(--font-heading)',
+      margin: '24px 0 16px',
+      paddingBottom: 8,
+      borderBottom: '2px solid var(--primary)'
+    }
+  }, "1. Introduction"), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Introduction"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "Overview of the document...",
+    value: form.introduction,
+    onChange: e => set('introduction', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-row"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Purpose"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "Purpose of this SRS...",
+    value: form.purpose,
+    onChange: e => set('purpose', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Scope"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "Scope of the software...",
+    value: form.scope,
+    onChange: e => set('scope', e.target.value)
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Definitions, Acronyms, Abbreviations"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "Define key terms...",
+    value: form.definitions,
+    onChange: e => set('definitions', e.target.value)
+  })), /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontSize: 16,
+      fontFamily: 'var(--font-heading)',
+      margin: '24px 0 16px',
+      paddingBottom: 8,
+      borderBottom: '2px solid var(--primary)'
+    }
+  }, "2. Overall Description"), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Overall Description"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "General description of the product...",
+    value: form.overall_description,
+    onChange: e => set('overall_description', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-row"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Product Perspective"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "How the product fits in the larger system...",
+    value: form.product_perspective,
+    onChange: e => set('product_perspective', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Product Features"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "High-level summary of features...",
+    value: form.product_features,
+    onChange: e => set('product_features', e.target.value)
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "form-row"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "User Characteristics"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "Describe the target users...",
+    value: form.user_characteristics,
+    onChange: e => set('user_characteristics', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Constraints"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "Limitations and constraints...",
+    value: form.constraints,
+    onChange: e => set('constraints', e.target.value)
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Assumptions & Dependencies"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "Assumptions made and external dependencies...",
+    value: form.assumptions_dependencies,
+    onChange: e => set('assumptions_dependencies', e.target.value)
+  })), /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontSize: 16,
+      fontFamily: 'var(--font-heading)',
+      margin: '24px 0 16px',
+      paddingBottom: 8,
+      borderBottom: '2px solid var(--primary)'
+    }
+  }, "3. Functional Requirements"), /*#__PURE__*/React.createElement("div", {
+    className: "dynamic-list"
+  }, form.functional_requirements.map((fr, idx) => /*#__PURE__*/React.createElement("div", {
+    key: idx,
+    className: "dynamic-list-item",
+    style: {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      padding: 16,
+      background: 'var(--light)',
+      borderRadius: 8,
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      justifyContent: 'space-between',
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("strong", {
+    style: {
+      fontSize: 13,
+      color: 'var(--primary)'
+    }
+  }, "FR-", idx + 1), form.functional_requirements.length > 1 && /*#__PURE__*/React.createElement("button", {
+    className: "btn-remove",
+    onClick: () => removeFR(idx)
+  }, "\xD7")), /*#__PURE__*/React.createElement("div", {
+    className: "form-row",
+    style: {
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "Requirement title",
+    value: fr.title,
+    onChange: e => updateFR(idx, 'title', e.target.value)
+  }), /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: fr.priority,
+    onChange: e => updateFR(idx, 'priority', e.target.value)
+  }, /*#__PURE__*/React.createElement("option", {
+    value: "low"
+  }, "Low Priority"), /*#__PURE__*/React.createElement("option", {
+    value: "medium"
+  }, "Medium Priority"), /*#__PURE__*/React.createElement("option", {
+    value: "high"
+  }, "High Priority"), /*#__PURE__*/React.createElement("option", {
+    value: "critical"
+  }, "Critical"))), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    style: {
+      minHeight: 60
+    },
+    placeholder: "Detailed description of this requirement...",
+    value: fr.description,
+    onChange: e => updateFR(idx, 'description', e.target.value)
+  }))), /*#__PURE__*/React.createElement("button", {
+    className: "btn-add-item",
+    onClick: addFR
+  }, "+ Add Functional Requirement")), /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontSize: 16,
+      fontFamily: 'var(--font-heading)',
+      margin: '24px 0 16px',
+      paddingBottom: 8,
+      borderBottom: '2px solid var(--primary)'
+    }
+  }, "4. Non-Functional Requirements"), /*#__PURE__*/React.createElement("div", {
+    className: "dynamic-list"
+  }, form.non_functional_requirements.map((nfr, idx) => /*#__PURE__*/React.createElement("div", {
+    key: idx,
+    className: "dynamic-list-item",
+    style: {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      padding: 16,
+      background: 'var(--light)',
+      borderRadius: 8,
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      justifyContent: 'space-between',
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("strong", {
+    style: {
+      fontSize: 13,
+      color: 'var(--info)'
+    }
+  }, "NFR-", idx + 1), form.non_functional_requirements.length > 1 && /*#__PURE__*/React.createElement("button", {
+    className: "btn-remove",
+    onClick: () => removeNFR(idx)
+  }, "\xD7")), /*#__PURE__*/React.createElement("div", {
+    className: "form-row",
+    style: {
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "Requirement title",
+    value: nfr.title,
+    onChange: e => updateNFR(idx, 'title', e.target.value)
+  }), /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: nfr.category,
+    onChange: e => updateNFR(idx, 'category', e.target.value)
+  }, /*#__PURE__*/React.createElement("option", {
+    value: "performance"
+  }, "Performance"), /*#__PURE__*/React.createElement("option", {
+    value: "security"
+  }, "Security"), /*#__PURE__*/React.createElement("option", {
+    value: "usability"
+  }, "Usability"), /*#__PURE__*/React.createElement("option", {
+    value: "reliability"
+  }, "Reliability"), /*#__PURE__*/React.createElement("option", {
+    value: "scalability"
+  }, "Scalability"), /*#__PURE__*/React.createElement("option", {
+    value: "maintainability"
+  }, "Maintainability"))), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    style: {
+      minHeight: 60
+    },
+    placeholder: "Detailed description...",
+    value: nfr.description,
+    onChange: e => updateNFR(idx, 'description', e.target.value)
+  }))), /*#__PURE__*/React.createElement("button", {
+    className: "btn-add-item",
+    onClick: addNFR
+  }, "+ Add Non-Functional Requirement")), /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontSize: 16,
+      fontFamily: 'var(--font-heading)',
+      margin: '24px 0 16px',
+      paddingBottom: 8,
+      borderBottom: '2px solid var(--primary)'
+    }
+  }, "5. Interface & System Requirements"), /*#__PURE__*/React.createElement("div", {
+    className: "form-row"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "External Interfaces"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "External interface requirements...",
+    value: form.external_interfaces,
+    onChange: e => set('external_interfaces', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "System Requirements"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "Hardware, software and other system requirements...",
+    value: form.system_requirements,
+    onChange: e => set('system_requirements', e.target.value)
+  }))), /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontSize: 16,
+      fontFamily: 'var(--font-heading)',
+      margin: '24px 0 16px',
+      paddingBottom: 8,
+      borderBottom: '2px solid var(--primary)'
+    }
+  }, "6. Acceptance Criteria"), /*#__PURE__*/React.createElement("div", {
+    className: "dynamic-list"
+  }, form.acceptance_criteria.map((ac, idx) => /*#__PURE__*/React.createElement("div", {
+    key: idx,
+    className: "dynamic-list-item",
+    style: {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      padding: 16,
+      background: 'var(--light)',
+      borderRadius: 8,
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      justifyContent: 'space-between',
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("strong", {
+    style: {
+      fontSize: 13,
+      color: 'var(--success)'
+    }
+  }, "AC-", idx + 1), form.acceptance_criteria.length > 1 && /*#__PURE__*/React.createElement("button", {
+    className: "btn-remove",
+    onClick: () => removeAC(idx)
+  }, "\xD7")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    style: {
+      marginBottom: 8
+    },
+    placeholder: "Acceptance criteria description",
+    value: ac.description,
+    onChange: e => updateAC(idx, 'description', e.target.value)
+  }), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "Pass condition",
+    value: ac.condition,
+    onChange: e => updateAC(idx, 'condition', e.target.value)
+  }))), /*#__PURE__*/React.createElement("button", {
+    className: "btn-add-item",
+    onClick: addAC
+  }, "+ Add Acceptance Criteria")))));
+}
+function SRSViewer({
+  srsId,
+  onBack,
+  onEdit
+}) {
+  const [srs, setSrs] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const toast = useToast();
+  useEffect(() => {
+    api.get('/srs/' + srsId).then(d => {
+      const doc = d.document || d.srs || d;
+      if (d.revisions) doc.revisions = d.revisions;
+      setSrs(doc);
+    }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  }, [srsId]);
+  if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  if (!srs) return null;
+  const exportSrs = () => {
+    window.open(API_BASE + '/srs/' + srsId + '/export', '_blank');
+  };
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex-between mb-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("a", {
+    style: {
+      color: 'var(--text-muted)',
+      cursor: 'pointer',
+      fontSize: 14
+    },
+    onClick: onBack
+  }, "\u2190 Back to SRS List"), /*#__PURE__*/React.createElement("h2", {
+    style: {
+      marginTop: 8,
+      fontFamily: 'var(--font-heading)',
+      fontSize: 20
+    }
+  }, srs.title), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      marginTop: 8
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: `badge badge-${statusBadgeClass(srs.status)}`
+  }, (srs.status || 'draft').replace(/_/g, ' ')), /*#__PURE__*/React.createElement("span", {
+    className: "badge badge-secondary"
+  }, "v", srs.version || 1))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-sm",
+    onClick: exportSrs
+  }, "Export"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: () => onEdit(srsId)
+  }, "Edit"))), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-body srs-doc"
+  }, srs.introduction && /*#__PURE__*/React.createElement("div", {
+    className: "srs-section"
+  }, /*#__PURE__*/React.createElement("h3", null, "1. Introduction"), /*#__PURE__*/React.createElement("p", null, srs.introduction), srs.purpose && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "1.1 Purpose"), /*#__PURE__*/React.createElement("p", null, srs.purpose)), srs.scope && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "1.2 Scope"), /*#__PURE__*/React.createElement("p", null, srs.scope)), srs.definitions && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "1.3 Definitions"), /*#__PURE__*/React.createElement("p", null, srs.definitions))), (srs.overall_description || srs.product_perspective || srs.product_features) && /*#__PURE__*/React.createElement("div", {
+    className: "srs-section"
+  }, /*#__PURE__*/React.createElement("h3", null, "2. Overall Description"), srs.overall_description && /*#__PURE__*/React.createElement("p", null, srs.overall_description), srs.product_perspective && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "2.1 Product Perspective"), /*#__PURE__*/React.createElement("p", null, srs.product_perspective)), srs.product_features && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "2.2 Product Features"), /*#__PURE__*/React.createElement("p", null, srs.product_features)), srs.user_characteristics && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "2.3 User Characteristics"), /*#__PURE__*/React.createElement("p", null, srs.user_characteristics)), srs.constraints && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "2.4 Constraints"), /*#__PURE__*/React.createElement("p", null, srs.constraints)), srs.assumptions_dependencies && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "2.5 Assumptions & Dependencies"), /*#__PURE__*/React.createElement("p", null, srs.assumptions_dependencies))), srs.functional_requirements && srs.functional_requirements.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "srs-section"
+  }, /*#__PURE__*/React.createElement("h3", null, "3. Functional Requirements"), srs.functional_requirements.map((fr, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    className: "srs-req-item"
+  }, /*#__PURE__*/React.createElement("strong", null, fr.id || 'FR-' + (i + 1), ": ", fr.title, " ", /*#__PURE__*/React.createElement("span", {
+    className: `badge badge-sm badge-${fr.priority === 'critical' || fr.priority === 'high' ? 'danger' : fr.priority === 'medium' ? 'warning' : 'info'}`
+  }, fr.priority)), /*#__PURE__*/React.createElement("p", null, fr.description)))), srs.non_functional_requirements && srs.non_functional_requirements.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "srs-section"
+  }, /*#__PURE__*/React.createElement("h3", null, "4. Non-Functional Requirements"), srs.non_functional_requirements.map((nfr, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    className: "srs-req-item",
+    style: {
+      borderLeftColor: 'var(--info)'
+    }
+  }, /*#__PURE__*/React.createElement("strong", null, nfr.id || 'NFR-' + (i + 1), ": ", nfr.title, " ", /*#__PURE__*/React.createElement("span", {
+    className: "badge badge-sm badge-info"
+  }, nfr.category)), /*#__PURE__*/React.createElement("p", null, nfr.description)))), (srs.external_interfaces || srs.system_requirements) && /*#__PURE__*/React.createElement("div", {
+    className: "srs-section"
+  }, /*#__PURE__*/React.createElement("h3", null, "5. Interface & System Requirements"), srs.external_interfaces && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "5.1 External Interfaces"), /*#__PURE__*/React.createElement("p", null, srs.external_interfaces)), srs.system_requirements && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h4", null, "5.2 System Requirements"), /*#__PURE__*/React.createElement("p", null, srs.system_requirements))), srs.acceptance_criteria && srs.acceptance_criteria.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "srs-section"
+  }, /*#__PURE__*/React.createElement("h3", null, "6. Acceptance Criteria"), srs.acceptance_criteria.map((ac, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    className: "srs-req-item",
+    style: {
+      borderLeftColor: 'var(--success)'
+    }
+  }, /*#__PURE__*/React.createElement("strong", null, ac.id || 'AC-' + (i + 1)), /*#__PURE__*/React.createElement("p", null, ac.description, ac.condition ? ' | Condition: ' + ac.condition : '')))), srs.revisions && srs.revisions.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "srs-section"
+  }, /*#__PURE__*/React.createElement("h3", null, "Revision History"), /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap"
+  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Version"), /*#__PURE__*/React.createElement("th", null, "Date"), /*#__PURE__*/React.createElement("th", null, "Changes"))), /*#__PURE__*/React.createElement("tbody", null, srs.revisions.map((r, i) => /*#__PURE__*/React.createElement("tr", {
+    key: i
+  }, /*#__PURE__*/React.createElement("td", null, "v", r.version), /*#__PURE__*/React.createElement("td", null, formatDate(r.created_at)), /*#__PURE__*/React.createElement("td", null, r.changes || r.description || 'Updated'))))))))));
+}
+
+// ============================================================
+// Assessments Tab
+// ============================================================
+
+function AssessmentsTab({
+  projectId
+}) {
+  const [assessments, setAssessments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const [viewId, setViewId] = useState(null);
+  const toast = useToast();
+  const load = () => {
+    setLoading(true);
+    api.get('/assessments/project/' + projectId).then(d => setAssessments(d.assessments || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  };
+  useEffect(load, [projectId]);
+  if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  if (viewId) return /*#__PURE__*/React.createElement(AssessmentDetail, {
+    assessmentId: viewId,
+    onBack: () => {
+      setViewId(null);
+      load();
+    }
+  });
+  if (showCreate) return /*#__PURE__*/React.createElement(CreateAssessment, {
+    projectId: projectId,
+    onBack: () => {
+      setShowCreate(false);
+      load();
+    }
+  });
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex-between mb-4"
+  }, /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontFamily: 'var(--font-heading)',
+      fontSize: 16
+    }
+  }, "Assessments"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: () => setShowCreate(true)
+  }, "+ New Assessment")), assessments.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+    icon: '\uD83D\uDCCA',
+    title: "No assessments",
+    description: "Run code quality, security, or other assessments.",
+    action: /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary",
+      onClick: () => setShowCreate(true)
+    }, "Create Assessment")
+  }) : /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap"
+  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Title"), /*#__PURE__*/React.createElement("th", null, "Type"), /*#__PURE__*/React.createElement("th", null, "Score"), /*#__PURE__*/React.createElement("th", null, "Status"), /*#__PURE__*/React.createElement("th", null, "Date"), /*#__PURE__*/React.createElement("th", null))), /*#__PURE__*/React.createElement("tbody", null, assessments.map(a => {
+    const score = a.overall_score || a.score || 0;
+    return /*#__PURE__*/React.createElement("tr", {
+      key: a.id || a._id
+    }, /*#__PURE__*/React.createElement("td", {
+      style: {
+        fontWeight: 500,
+        cursor: 'pointer'
+      },
+      onClick: () => setViewId(a.id || a._id)
+    }, a.title), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+      className: "badge badge-info"
+    }, ASSESSMENT_LABELS[a.type] || a.type)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontWeight: 600,
+        color: score >= 70 ? 'var(--success)' : score >= 50 ? 'var(--warning)' : 'var(--danger)'
+      }
+    }, score, "%")), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+      className: `badge badge-${statusBadgeClass(a.status)}`
+    }, (a.status || 'draft').replace(/_/g, ' '))), /*#__PURE__*/React.createElement("td", {
+      className: "text-muted text-sm"
+    }, formatDate(a.created_at)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-ghost btn-sm",
+      onClick: () => setViewId(a.id || a._id)
+    }, "View")));
+  })))));
+}
+function CreateAssessment({
+  projectId,
+  onBack
+}) {
+  const [type, setType] = useState('code_quality');
+  const [title, setTitle] = useState('');
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  const handleCreate = async () => {
+    if (!title) return toast('Title is required', 'warning');
+    setSaving(true);
+    try {
+      await api.post('/assessments', {
+        project_id: projectId,
+        type,
+        title,
+        use_template: true
+      });
+      toast('Assessment created!', 'success');
+      onBack();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("a", {
+    style: {
+      color: 'var(--text-muted)',
+      cursor: 'pointer',
+      fontSize: 14
+    },
+    onClick: onBack
+  }, "\u2190 Back to Assessments"), /*#__PURE__*/React.createElement("h2", {
+    style: {
+      marginTop: 8,
+      fontFamily: 'var(--font-heading)',
+      fontSize: 20,
+      marginBottom: 20
+    }
+  }, "Create Assessment"), /*#__PURE__*/React.createElement("div", {
+    className: "card",
+    style: {
+      maxWidth: 600
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Assessment Title ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "e.g. Sprint 5 Code Quality Review",
+    value: title,
+    onChange: e => setTitle(e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Assessment Type"), /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: type,
+    onChange: e => setType(e.target.value)
+  }, ASSESSMENT_TYPES.map(t => /*#__PURE__*/React.createElement("option", {
+    key: t,
+    value: t
+  }, ASSESSMENT_LABELS[t]))), /*#__PURE__*/React.createElement("div", {
+    className: "form-hint"
+  }, "Template criteria will be loaded automatically based on the type.")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 10,
+      marginTop: 24
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary",
+    onClick: onBack
+  }, "Cancel"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary",
+    onClick: handleCreate,
+    disabled: saving
+  }, saving ? 'Creating...' : 'Create Assessment')))));
+}
+function AssessmentDetail({
+  assessmentId,
+  onBack
+}) {
+  const [assessment, setAssessment] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [criteria, setCriteria] = useState([]);
+  const [findings, setFindings] = useState([]);
+  const [recommendations, setRecommendations] = useState([]);
+  const [blockers, setBlockers] = useState([]);
+  const [newFinding, setNewFinding] = useState('');
+  const [newRec, setNewRec] = useState('');
+  const [newBlocker, setNewBlocker] = useState('');
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  useEffect(() => {
+    api.get('/assessments/' + assessmentId).then(d => {
+      const a = d.assessment || d;
+      setAssessment(a);
+      setCriteria(a.criteria || []);
+      setFindings(a.findings || []);
+      setRecommendations(a.recommendations || []);
+      setBlockers(a.blockers || []);
+    }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  }, [assessmentId]);
+  const overallScore = useMemo(() => {
+    if (criteria.length === 0) return 0;
+    const total = criteria.reduce((sum, c) => sum + (c.score || 0), 0);
+    return Math.round(total / criteria.length);
+  }, [criteria]);
+  const updateCriteria = (idx, field, val) => {
+    const updated = [...criteria];
+    updated[idx] = {
+      ...updated[idx],
+      [field]: field === 'score' ? Number(val) : val
+    };
+    setCriteria(updated);
+  };
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await api.put('/assessments/' + assessmentId, {
+        criteria,
+        findings,
+        recommendations,
+        blockers
+      });
+      toast('Assessment saved!', 'success');
+      setEditing(false);
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  if (!assessment) return null;
+  const scoreClass = overallScore >= 70 ? 'pass' : overallScore >= 50 ? 'warning' : 'fail';
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex-between mb-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("a", {
+    style: {
+      color: 'var(--text-muted)',
+      cursor: 'pointer',
+      fontSize: 14
+    },
+    onClick: onBack
+  }, "\u2190 Back to Assessments"), /*#__PURE__*/React.createElement("h2", {
+    style: {
+      marginTop: 8,
+      fontFamily: 'var(--font-heading)',
+      fontSize: 20
+    }
+  }, assessment.title), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      marginTop: 8
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "badge badge-info"
+  }, ASSESSMENT_LABELS[assessment.type] || assessment.type), /*#__PURE__*/React.createElement("span", {
+    className: `badge badge-${statusBadgeClass(assessment.status)}`
+  }, (assessment.status || 'draft').replace(/_/g, ' ')))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8
+    }
+  }, editing ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-sm",
+    onClick: () => setEditing(false)
+  }, "Cancel"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: handleSave,
+    disabled: saving
+  }, saving ? 'Saving...' : 'Save')) : /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: () => setEditing(true)
+  }, "Edit Scores"))), /*#__PURE__*/React.createElement("div", {
+    className: "scorecard"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card mb-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-body scorecard-overall"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: `score-circle score-${scoreClass}`
+  }, overallScore), /*#__PURE__*/React.createElement("div", {
+    className: "score-label"
+  }, "Overall Score - ", overallScore >= 70 ? 'PASS' : overallScore >= 50 ? 'NEEDS IMPROVEMENT' : 'FAIL'))), /*#__PURE__*/React.createElement("div", {
+    className: "card mb-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Criteria Scores")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, criteria.length === 0 ? /*#__PURE__*/React.createElement("p", {
+    className: "text-muted text-sm"
+  }, "No criteria defined for this assessment.") : /*#__PURE__*/React.createElement("div", {
+    className: "criteria-list"
+  }, criteria.map((c, idx) => /*#__PURE__*/React.createElement("div", {
+    key: idx,
+    className: "criteria-item"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "criteria-name"
+  }, c.name || c.title || 'Criterion ' + (idx + 1)), editing ? /*#__PURE__*/React.createElement("div", {
+    className: "criteria-input-group"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "range",
+    className: "criteria-slider",
+    min: "0",
+    max: "100",
+    value: c.score || 0,
+    onChange: e => updateCriteria(idx, 'score', e.target.value)
+  }), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "criteria-score-input",
+    min: "0",
+    max: "100",
+    value: c.score || 0,
+    onChange: e => updateCriteria(idx, 'score', e.target.value)
+  })) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "criteria-bar-wrap"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: `criteria-bar ${(c.score || 0) >= 70 ? 'green' : (c.score || 0) >= 50 ? 'yellow' : 'red'}`,
+    style: {
+      width: (c.score || 0) + '%'
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "criteria-score",
+    style: {
+      color: (c.score || 0) >= 70 ? 'var(--success)' : (c.score || 0) >= 50 ? 'var(--warning)' : 'var(--danger)'
+    }
+  }, c.score || 0, "%"))))), editing && /*#__PURE__*/React.createElement("div", {
+    className: "form-group mt-4"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Notes"), criteria.map((c, idx) => /*#__PURE__*/React.createElement("div", {
+    key: idx,
+    style: {
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label text-sm"
+  }, c.name || 'Criterion ' + (idx + 1)), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "Notes for this criterion...",
+    value: c.notes || '',
+    onChange: e => updateCriteria(idx, 'notes', e.target.value)
+  })))))), /*#__PURE__*/React.createElement("div", {
+    className: "dashboard-grid-equal"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Findings")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "findings-list"
+  }, findings.map((f, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    className: "finding-item"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "finding-item-icon"
+  }, '\uD83D\uDD0D'), /*#__PURE__*/React.createElement("p", null, typeof f === 'string' ? f : f.text || f.description), editing && /*#__PURE__*/React.createElement("button", {
+    className: "btn-remove",
+    onClick: () => setFindings(prev => prev.filter((_, j) => j !== i))
+  }, "\xD7"))), findings.length === 0 && /*#__PURE__*/React.createElement("p", {
+    className: "text-muted text-sm"
+  }, "No findings recorded")), editing && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      marginTop: 12
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "Add a finding...",
+    value: newFinding,
+    onChange: e => setNewFinding(e.target.value),
+    onKeyDown: e => {
+      if (e.key === 'Enter' && newFinding.trim()) {
+        setFindings(prev => [...prev, newFinding.trim()]);
+        setNewFinding('');
+      }
+    }
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-sm",
+    onClick: () => {
+      if (newFinding.trim()) {
+        setFindings(prev => [...prev, newFinding.trim()]);
+        setNewFinding('');
+      }
+    }
+  }, "Add")))), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Recommendations")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "findings-list"
+  }, recommendations.map((r, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    className: "finding-item"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "finding-item-icon"
+  }, '\uD83D\uDCA1'), /*#__PURE__*/React.createElement("p", null, typeof r === 'string' ? r : r.text || r.description), editing && /*#__PURE__*/React.createElement("button", {
+    className: "btn-remove",
+    onClick: () => setRecommendations(prev => prev.filter((_, j) => j !== i))
+  }, "\xD7"))), recommendations.length === 0 && /*#__PURE__*/React.createElement("p", {
+    className: "text-muted text-sm"
+  }, "No recommendations yet")), editing && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      marginTop: 12
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "Add a recommendation...",
+    value: newRec,
+    onChange: e => setNewRec(e.target.value),
+    onKeyDown: e => {
+      if (e.key === 'Enter' && newRec.trim()) {
+        setRecommendations(prev => [...prev, newRec.trim()]);
+        setNewRec('');
+      }
+    }
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-sm",
+    onClick: () => {
+      if (newRec.trim()) {
+        setRecommendations(prev => [...prev, newRec.trim()]);
+        setNewRec('');
+      }
+    }
+  }, "Add"))))), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Blockers")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "findings-list"
+  }, blockers.map((b, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    className: "finding-item",
+    style: {
+      background: 'var(--danger-bg)'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "finding-item-icon"
+  }, '\uD83D\uDED1'), /*#__PURE__*/React.createElement("p", null, typeof b === 'string' ? b : b.text || b.description), editing && /*#__PURE__*/React.createElement("button", {
+    className: "btn-remove",
+    onClick: () => setBlockers(prev => prev.filter((_, j) => j !== i))
+  }, "\xD7"))), blockers.length === 0 && /*#__PURE__*/React.createElement("p", {
+    className: "text-muted text-sm"
+  }, "No blockers identified")), editing && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      marginTop: 12
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "Add a blocker...",
+    value: newBlocker,
+    onChange: e => setNewBlocker(e.target.value),
+    onKeyDown: e => {
+      if (e.key === 'Enter' && newBlocker.trim()) {
+        setBlockers(prev => [...prev, newBlocker.trim()]);
+        setNewBlocker('');
+      }
+    }
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-danger btn-sm",
+    onClick: () => {
+      if (newBlocker.trim()) {
+        setBlockers(prev => [...prev, newBlocker.trim()]);
+        setNewBlocker('');
+      }
+    }
+  }, "Add"))))));
+}
+
+// ============================================================
+// Tasks Tab
+// ============================================================
+
+function TasksTab({
+  projectId
+}) {
+  const [view, setView] = useState('board');
+  const [division, setDivision] = useState('all');
+  const [tasks, setTasks] = useState([]);
+  const [boardData, setBoardData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const [viewTask, setViewTask] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [users, setUsers] = useState([]);
+  const toast = useToast();
+  const load = () => {
+    setLoading(true);
+    const params = division !== 'all' ? '?division=' + division : '';
+    if (view === 'board') {
+      api.get('/tasks/project/' + projectId + '/board' + params).then(d => setBoardData(d.board || d)).catch(() => {
+        // fallback to list
+        api.get('/tasks/project/' + projectId + params).then(d => {
+          const list = d.tasks || [];
+          const board = {};
+          TASK_STATUSES.forEach(s => board[s] = list.filter(t => t.status === s));
+          setBoardData(board);
+        }).catch(e => toast(e.message, 'error'));
+      }).finally(() => setLoading(false));
+    } else {
+      let q = '?';
+      if (division !== 'all') q += 'division=' + division + '&';
+      if (statusFilter) q += 'status=' + statusFilter;
+      api.get('/tasks/project/' + projectId + q).then(d => setTasks(d.tasks || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    }
+  };
+  useEffect(load, [projectId, view, division, statusFilter]);
+  useEffect(() => {
+    api.get('/users').then(d => setUsers(d.users || [])).catch(() => {});
+  }, []);
+  const moveTask = async (taskId, newStatus) => {
+    try {
+      await api.put('/tasks/' + taskId, {
+        status: newStatus
+      });
+      load();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
+  if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex-between mb-4"
+  }, /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontFamily: 'var(--font-heading)',
+      fontSize: 16
+    }
+  }, "Task Board"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "view-toggle"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: `view-toggle-btn ${view === 'board' ? 'active' : ''}`,
+    onClick: () => setView('board')
+  }, '\u2593'), /*#__PURE__*/React.createElement("button", {
+    className: `view-toggle-btn ${view === 'list' ? 'active' : ''}`,
+    onClick: () => setView('list')
+  }, '\u2630')), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: () => setShowCreate(true)
+  }, "+ New Task"))), /*#__PURE__*/React.createElement("div", {
+    className: "kanban-divisions"
+  }, ['all', ...DIVISIONS].map(d => /*#__PURE__*/React.createElement("button", {
+    key: d,
+    className: `kanban-div-tab ${division === d ? 'active' : ''}`,
+    onClick: () => setDivision(d)
+  }, d === 'all' ? 'All' : d.charAt(0).toUpperCase() + d.slice(1)))), view === 'board' ? /*#__PURE__*/React.createElement("div", {
+    className: "kanban-board"
+  }, TASK_STATUSES.map(status => {
+    const columnTasks = boardData ? boardData[status] || [] : [];
+    return /*#__PURE__*/React.createElement("div", {
+      key: status,
+      className: "kanban-column"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "kanban-column-header"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "kanban-column-title"
+    }, STATUS_LABELS[status]), /*#__PURE__*/React.createElement("span", {
+      className: "kanban-column-count"
+    }, columnTasks.length)), /*#__PURE__*/React.createElement("div", {
+      className: "kanban-column-body"
+    }, columnTasks.map(task => /*#__PURE__*/React.createElement("div", {
+      key: task.id || task._id,
+      className: "kanban-card",
+      onClick: () => setViewTask(task.id || task._id)
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "kanban-card-title"
+    }, task.title), /*#__PURE__*/React.createElement("div", {
+      className: "kanban-card-meta"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "kanban-card-meta-left"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: `priority-dot priority-${task.priority || 1}`
+    }), /*#__PURE__*/React.createElement("span", {
+      className: "badge badge-sm badge-secondary"
+    }, task.division || 'general')), task.due_date && /*#__PURE__*/React.createElement("span", {
+      className: "kanban-card-date"
+    }, formatDate(task.due_date))), task.assigned_to_user && /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 8
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "kanban-card-assignee"
+    }, initials(task.assigned_to_user))))), columnTasks.length === 0 && /*#__PURE__*/React.createElement("div", {
+      style: {
+        textAlign: 'center',
+        padding: 20,
+        fontSize: 12,
+        color: 'var(--text-muted)'
+      }
+    }, "No tasks")));
+  })) : /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "filter-bar"
+  }, /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: statusFilter,
+    onChange: e => setStatusFilter(e.target.value)
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "All Statuses"), TASK_STATUSES.map(s => /*#__PURE__*/React.createElement("option", {
+    key: s,
+    value: s
+  }, STATUS_LABELS[s])))), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap"
+  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Priority"), /*#__PURE__*/React.createElement("th", null, "Title"), /*#__PURE__*/React.createElement("th", null, "Status"), /*#__PURE__*/React.createElement("th", null, "Division"), /*#__PURE__*/React.createElement("th", null, "Assignee"), /*#__PURE__*/React.createElement("th", null, "Due Date"))), /*#__PURE__*/React.createElement("tbody", null, tasks.map(t => /*#__PURE__*/React.createElement("tr", {
+    key: t.id || t._id,
+    style: {
+      cursor: 'pointer'
+    },
+    onClick: () => setViewTask(t.id || t._id)
+  }, /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+    className: `priority-dot priority-${t.priority || 1}`
+  }), " ", priorityLabel(t.priority)), /*#__PURE__*/React.createElement("td", {
+    style: {
+      fontWeight: 500
+    }
+  }, t.title), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+    className: `badge badge-${statusBadgeClass(t.status)}`
+  }, STATUS_LABELS[t.status] || t.status)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+    className: "badge badge-secondary"
+  }, t.division)), /*#__PURE__*/React.createElement("td", null, t.assigned_to_user ? userName(t.assigned_to_user) : '-'), /*#__PURE__*/React.createElement("td", {
+    className: "text-muted text-sm"
+  }, formatDate(t.due_date)))), tasks.length === 0 && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+    colSpan: "6",
+    style: {
+      textAlign: 'center',
+      padding: 40,
+      color: 'var(--text-muted)'
+    }
+  }, "No tasks found"))))))), showCreate && /*#__PURE__*/React.createElement(CreateTaskModal, {
+    projectId: projectId,
+    users: users,
+    onClose: () => setShowCreate(false),
+    onCreated: () => {
+      setShowCreate(false);
+      load();
+    }
+  }), viewTask && /*#__PURE__*/React.createElement(TaskDetailModal, {
+    taskId: viewTask,
+    users: users,
+    onClose: () => {
+      setViewTask(null);
+      load();
+    }
+  }));
+}
+function CreateTaskModal({
+  projectId,
+  users,
+  onClose,
+  onCreated
+}) {
+  const [form, setForm] = useState({
+    project_id: projectId,
+    title: '',
+    description: '',
+    division: 'fullstack',
+    priority: 3,
+    assigned_to: '',
+    due_date: ''
+  });
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  const set = (k, v) => setForm(prev => ({
+    ...prev,
+    [k]: v
+  }));
+  const handleSubmit = async e => {
+    e.preventDefault();
+    if (!form.title) return toast('Title is required', 'warning');
+    setSaving(true);
+    try {
+      const payload = {
+        ...form,
+        priority: Number(form.priority)
+      };
+      if (!payload.assigned_to) delete payload.assigned_to;
+      if (!payload.due_date) delete payload.due_date;
+      await api.post('/tasks', payload);
+      toast('Task created!', 'success');
+      onCreated();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return /*#__PURE__*/React.createElement(Modal, {
+    title: "Create Task",
+    onClose: onClose,
+    footer: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-secondary",
+      onClick: onClose
+    }, "Cancel"), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary",
+      onClick: handleSubmit,
+      disabled: saving
+    }, saving ? 'Creating...' : 'Create Task'))
+  }, /*#__PURE__*/React.createElement("form", {
+    onSubmit: handleSubmit
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Title ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "Task title",
+    value: form.title,
+    onChange: e => set('title', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Description"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "Describe the task...",
+    value: form.description,
+    onChange: e => set('description', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-row"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Division"), /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: form.division,
+    onChange: e => set('division', e.target.value)
+  }, DIVISIONS.map(d => /*#__PURE__*/React.createElement("option", {
+    key: d,
+    value: d
+  }, d.charAt(0).toUpperCase() + d.slice(1))))), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Priority (1-5)"), /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: form.priority,
+    onChange: e => set('priority', e.target.value)
+  }, [1, 2, 3, 4, 5].map(p => /*#__PURE__*/React.createElement("option", {
+    key: p,
+    value: p
+  }, p, " - ", priorityLabel(p)))))), /*#__PURE__*/React.createElement("div", {
+    className: "form-row"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Assign To"), /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: form.assigned_to,
+    onChange: e => set('assigned_to', e.target.value)
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "Unassigned"), users.map(u => /*#__PURE__*/React.createElement("option", {
+    key: u.id || u._id,
+    value: u.id || u._id
+  }, userName(u))))), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Due Date"), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    type: "date",
+    value: form.due_date,
+    onChange: e => set('due_date', e.target.value)
+  })))));
+}
+function TaskDetailModal({
+  taskId,
+  users,
+  onClose
+}) {
+  const [task, setTask] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [newComment, setNewComment] = useState('');
+  const [posting, setPosting] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({});
+  const toast = useToast();
+  useEffect(() => {
+    Promise.all([api.get('/tasks/' + taskId).catch(() => null), api.get('/tasks/' + taskId + '/comments').catch(() => ({
+      comments: []
+    }))]).then(([t, c]) => {
+      const taskData = t?.task || t;
+      setTask(taskData);
+      setEditForm({
+        status: taskData?.status,
+        priority: taskData?.priority,
+        assigned_to: taskData?.assigned_to || ''
+      });
+      setComments(c?.comments || []);
+    }).finally(() => setLoading(false));
+  }, [taskId]);
+  const postComment = async () => {
+    if (!newComment.trim()) return;
+    setPosting(true);
+    try {
+      await api.post('/tasks/' + taskId + '/comments', {
+        content: newComment
+      });
+      setNewComment('');
+      const c = await api.get('/tasks/' + taskId + '/comments').catch(() => ({
+        comments: []
+      }));
+      setComments(c.comments || []);
+      toast('Comment added', 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setPosting(false);
+    }
+  };
+  const saveEdit = async () => {
+    try {
+      await api.put('/tasks/' + taskId, editForm);
+      toast('Task updated!', 'success');
+      setEditing(false);
+      const t = await api.get('/tasks/' + taskId).catch(() => null);
+      if (t) setTask(t.task || t);
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
+  if (loading) return /*#__PURE__*/React.createElement(Modal, {
+    title: "Loading...",
+    onClose: onClose
+  }, /*#__PURE__*/React.createElement(Loading, null));
+  if (!task) return null;
+  return /*#__PURE__*/React.createElement(Modal, {
+    title: task.title,
+    onClose: onClose,
+    size: "lg"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      marginBottom: 16,
+      flexWrap: 'wrap'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: `badge badge-${statusBadgeClass(task.status)}`
+  }, STATUS_LABELS[task.status] || task.status), /*#__PURE__*/React.createElement("span", {
+    className: "badge badge-secondary"
+  }, task.division), /*#__PURE__*/React.createElement("span", {
+    className: "badge badge-info"
+  }, "P", task.priority, " - ", priorityLabel(task.priority))), editing ? /*#__PURE__*/React.createElement("div", {
+    className: "mb-4",
+    style: {
+      padding: 16,
+      background: 'var(--light)',
+      borderRadius: 8
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-row"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Status"), /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: editForm.status,
+    onChange: e => setEditForm(p => ({
+      ...p,
+      status: e.target.value
+    }))
+  }, TASK_STATUSES.map(s => /*#__PURE__*/React.createElement("option", {
+    key: s,
+    value: s
+  }, STATUS_LABELS[s])))), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Priority"), /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: editForm.priority,
+    onChange: e => setEditForm(p => ({
+      ...p,
+      priority: Number(e.target.value)
+    }))
+  }, [1, 2, 3, 4, 5].map(p => /*#__PURE__*/React.createElement("option", {
+    key: p,
+    value: p
+  }, p, " - ", priorityLabel(p)))))), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Assign To"), /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: editForm.assigned_to,
+    onChange: e => setEditForm(p => ({
+      ...p,
+      assigned_to: e.target.value
+    }))
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "Unassigned"), users.map(u => /*#__PURE__*/React.createElement("option", {
+    key: u.id || u._id,
+    value: u.id || u._id
+  }, userName(u))))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: saveEdit
+  }, "Save Changes"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-sm",
+    onClick: () => setEditing(false)
+  }, "Cancel"))) : /*#__PURE__*/React.createElement("div", {
+    className: "mb-4"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-ghost btn-sm",
+    onClick: () => setEditing(true)
+  }, "Edit Task")), task.description && /*#__PURE__*/React.createElement("div", {
+    className: "mb-4"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Description"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 14,
+      lineHeight: 1.6
+    }
+  }, task.description)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 16,
+      marginBottom: 16,
+      fontSize: 13,
+      color: 'var(--text-muted)'
+    }
+  }, task.assigned_to_user && /*#__PURE__*/React.createElement("span", null, "Assigned to: ", /*#__PURE__*/React.createElement("strong", null, userName(task.assigned_to_user))), task.due_date && /*#__PURE__*/React.createElement("span", null, "Due: ", /*#__PURE__*/React.createElement("strong", null, formatDate(task.due_date))), /*#__PURE__*/React.createElement("span", null, "Created: ", formatDate(task.created_at))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      borderTop: '1px solid var(--border)',
+      paddingTop: 16
+    }
+  }, /*#__PURE__*/React.createElement("h4", {
+    style: {
+      fontFamily: 'var(--font-heading)',
+      fontSize: 14,
+      marginBottom: 12
+    }
+  }, "COMMENTS (", comments.length, ")"), /*#__PURE__*/React.createElement("div", null, comments.map((c, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    className: "comment"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "comment-avatar"
+  }, initials(c.user || c.author || {})), /*#__PURE__*/React.createElement("div", {
+    className: "comment-body"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "comment-header"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "comment-author"
+  }, userName(c.user || c.author || {})), /*#__PURE__*/React.createElement("span", {
+    className: "comment-date"
+  }, timeAgo(c.created_at))), /*#__PURE__*/React.createElement("div", {
+    className: "comment-text"
+  }, c.content || c.text)))), comments.length === 0 && /*#__PURE__*/React.createElement("p", {
+    className: "text-muted text-sm"
+  }, "No comments yet")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      marginTop: 12
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "Write a comment...",
+    value: newComment,
+    onChange: e => setNewComment(e.target.value),
+    onKeyDown: e => {
+      if (e.key === 'Enter') postComment();
+    }
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: postComment,
+    disabled: posting
+  }, posting ? '...' : 'Post'))));
+}
+
+// ============================================================
+// Knowledge Base Tab
+// ============================================================
+
+function KnowledgeTab({
+  projectId
+}) {
+  const [files, setFiles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [category, setCategory] = useState('');
+  const [showUpload, setShowUpload] = useState(false);
+  const [showInline, setShowInline] = useState(false);
+  const [viewFile, setViewFile] = useState(null);
+  const toast = useToast();
+  const load = () => {
+    setLoading(true);
+    const q = category ? '?category=' + category : '';
+    api.get('/knowledge/project/' + projectId + q).then(d => setFiles(d.files || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  };
+  useEffect(load, [projectId, category]);
+  if (viewFile) return /*#__PURE__*/React.createElement(KnowledgeViewer, {
+    fileId: viewFile,
+    projectId: projectId,
+    onBack: () => {
+      setViewFile(null);
+      load();
+    }
+  });
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex-between mb-4"
+  }, /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontFamily: 'var(--font-heading)',
+      fontSize: 16
+    }
+  }, "Knowledge Base"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-sm",
+    onClick: () => setShowUpload(true)
+  }, "Upload File"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: () => setShowInline(true)
+  }, "+ Create Entry"))), /*#__PURE__*/React.createElement("div", {
+    className: "category-filters"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: `category-pill ${category === '' ? 'active' : ''}`,
+    onClick: () => setCategory('')
+  }, "All"), KB_CATEGORIES.map(c => /*#__PURE__*/React.createElement("button", {
+    key: c,
+    className: `category-pill ${category === c ? 'active' : ''}`,
+    onClick: () => setCategory(c)
+  }, c))), loading ? /*#__PURE__*/React.createElement(Loading, null) : files.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+    icon: '\uD83D\uDCDA',
+    title: "No knowledge entries",
+    description: "Upload files or create inline entries to build your knowledge base."
+  }) : /*#__PURE__*/React.createElement("div", {
+    className: "kb-grid"
+  }, files.map(f => /*#__PURE__*/React.createElement("div", {
+    key: f.id || f._id,
+    className: "kb-card",
+    onClick: () => setViewFile(f.id || f._id)
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "kb-card-icon"
+  }, f.category === 'skill' ? '\uD83C\uDFAF' : f.category === 'rule' ? '\uD83D\uDCCF' : f.category === 'guideline' ? '\uD83D\uDCD6' : f.category === 'template' ? '\uD83D\uDCC4' : f.category === 'reference' ? '\uD83D\uDD16' : '\uD83C\uDFD3'), /*#__PURE__*/React.createElement("div", {
+    className: "kb-card-title"
+  }, f.original_name || f.name || f.title), /*#__PURE__*/React.createElement("div", {
+    className: "kb-card-desc"
+  }, f.content ? f.content.substring(0, 120) + '...' : 'No preview available'), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 12
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: `badge badge-${statusBadgeClass(f.category)}`
+  }, f.category), /*#__PURE__*/React.createElement("span", {
+    className: "text-xs text-muted"
+  }, formatDate(f.updated_at || f.created_at))), f.tags && f.tags.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "kb-card-tags"
+  }, f.tags.map(t => /*#__PURE__*/React.createElement("span", {
+    key: t,
+    className: "kb-tag"
+  }, t)))))), showUpload && /*#__PURE__*/React.createElement(UploadFileModal, {
+    projectId: projectId,
+    onClose: () => setShowUpload(false),
+    onDone: () => {
+      setShowUpload(false);
+      load();
+    }
+  }), showInline && /*#__PURE__*/React.createElement(InlineCreateModal, {
+    projectId: projectId,
+    onClose: () => setShowInline(false),
+    onDone: () => {
+      setShowInline(false);
+      load();
+    }
+  }));
+}
+function UploadFileModal({
+  projectId,
+  onClose,
+  onDone
+}) {
+  const [file, setFile] = useState(null);
+  const [cat, setCat] = useState('reference');
+  const [tags, setTags] = useState('');
+  const [dragOver, setDragOver] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef();
+  const toast = useToast();
+  const handleDrop = e => {
+    e.preventDefault();
+    setDragOver(false);
+    if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+  };
+  const handleUpload = async () => {
+    if (!file) return toast('Please select a file', 'warning');
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('project_id', projectId);
+      fd.append('category', cat);
+      fd.append('tags', tags);
+      await api.upload('/knowledge/upload', fd);
+      toast('File uploaded!', 'success');
+      onDone();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setUploading(false);
+    }
+  };
+  return /*#__PURE__*/React.createElement(Modal, {
+    title: "Upload Knowledge File",
+    onClose: onClose,
+    footer: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-secondary",
+      onClick: onClose
+    }, "Cancel"), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary",
+      onClick: handleUpload,
+      disabled: uploading
+    }, uploading ? 'Uploading...' : 'Upload'))
+  }, /*#__PURE__*/React.createElement("div", {
+    className: `upload-zone ${dragOver ? 'drag-over' : ''}`,
+    onDragOver: e => {
+      e.preventDefault();
+      setDragOver(true);
+    },
+    onDragLeave: () => setDragOver(false),
+    onDrop: handleDrop,
+    onClick: () => fileRef.current.click()
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "upload-zone-icon"
+  }, '\uD83D\uDCC2'), /*#__PURE__*/React.createElement("div", {
+    className: "upload-zone-text"
+  }, file ? file.name : 'Drop file here or click to browse'), /*#__PURE__*/React.createElement("div", {
+    className: "upload-zone-hint"
+  }, "Supports .md, .txt, and other text files"), /*#__PURE__*/React.createElement("input", {
+    ref: fileRef,
+    type: "file",
+    style: {
+      display: 'none'
+    },
+    onChange: e => {
+      if (e.target.files[0]) setFile(e.target.files[0]);
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-row mt-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Category"), /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: cat,
+    onChange: e => setCat(e.target.value)
+  }, KB_CATEGORIES.map(c => /*#__PURE__*/React.createElement("option", {
+    key: c,
+    value: c
+  }, c.charAt(0).toUpperCase() + c.slice(1))))), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Tags (comma-separated)"), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "react, best-practices",
+    value: tags,
+    onChange: e => setTags(e.target.value)
+  }))));
+}
+function InlineCreateModal({
+  projectId,
+  onClose,
+  onDone
+}) {
+  const [name, setName] = useState('');
+  const [content, setContent] = useState('');
+  const [cat, setCat] = useState('guideline');
+  const [tags, setTags] = useState('');
+  const [previewMode, setPreviewMode] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  const handleSave = async () => {
+    if (!name || !content) return toast('Name and content are required', 'warning');
+    setSaving(true);
+    try {
+      const tagArr = tags.split(',').map(t => t.trim()).filter(Boolean);
+      await api.post('/knowledge', {
+        project_id: projectId,
+        original_name: name,
+        content,
+        category: cat,
+        tags: tagArr
+      });
+      toast('Knowledge entry created!', 'success');
+      onDone();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return /*#__PURE__*/React.createElement(Modal, {
+    title: "Create Knowledge Entry",
+    onClose: onClose,
+    size: "lg",
+    footer: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-secondary",
+      onClick: onClose
+    }, "Cancel"), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary",
+      onClick: handleSave,
+      disabled: saving
+    }, saving ? 'Saving...' : 'Create Entry'))
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Name ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "Entry name",
+    value: name,
+    onChange: e => setName(e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-row"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Category"), /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: cat,
+    onChange: e => setCat(e.target.value)
+  }, KB_CATEGORIES.map(c => /*#__PURE__*/React.createElement("option", {
+    key: c,
+    value: c
+  }, c.charAt(0).toUpperCase() + c.slice(1))))), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Tags (comma-separated)"), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "react, patterns",
+    value: tags,
+    onChange: e => setTags(e.target.value)
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Content (Markdown) ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("div", {
+    className: "inline-editor"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "inline-editor-toolbar"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: !previewMode ? 'active' : '',
+    onClick: () => setPreviewMode(false)
+  }, "Write"), /*#__PURE__*/React.createElement("button", {
+    className: previewMode ? 'active' : '',
+    onClick: () => setPreviewMode(true)
+  }, "Preview")), previewMode ? /*#__PURE__*/React.createElement("div", {
+    className: "md-viewer",
+    style: {
+      padding: 16,
+      minHeight: 200
+    },
+    dangerouslySetInnerHTML: {
+      __html: renderMarkdown(content)
+    }
+  }) : /*#__PURE__*/React.createElement("textarea", {
+    style: {
+      width: '100%',
+      minHeight: 200,
+      padding: 16,
+      border: 'none',
+      outline: 'none',
+      resize: 'vertical',
+      fontFamily: '"SF Mono","Fira Code",monospace',
+      fontSize: 14
+    },
+    placeholder: "Write your content in Markdown...",
+    value: content,
+    onChange: e => setContent(e.target.value)
+  }))));
+}
+function KnowledgeViewer({
+  fileId,
+  projectId,
+  onBack
+}) {
+  const [file, setFile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [editContent, setEditContent] = useState('');
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  useEffect(() => {
+    api.get('/knowledge/' + fileId).then(d => {
+      const f = d.file || d.knowledge || d;
+      setFile(f);
+      setEditContent(f.content || '');
+    }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  }, [fileId]);
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await api.put('/knowledge/' + fileId, {
+        content: editContent
+      });
+      toast('Entry updated!', 'success');
+      setFile(prev => ({
+        ...prev,
+        content: editContent
+      }));
+      setEditing(false);
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  const handleDelete = async () => {
+    if (!confirm('Delete this knowledge entry?')) return;
+    try {
+      await api.del('/knowledge/' + fileId);
+      toast('Entry deleted', 'success');
+      onBack();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
+  if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  if (!file) return null;
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex-between mb-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("a", {
+    style: {
+      color: 'var(--text-muted)',
+      cursor: 'pointer',
+      fontSize: 14
+    },
+    onClick: onBack
+  }, "\u2190 Back to Knowledge Base"), /*#__PURE__*/React.createElement("h2", {
+    style: {
+      marginTop: 8,
+      fontFamily: 'var(--font-heading)',
+      fontSize: 20
+    }
+  }, file.original_name || file.name || file.title), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      marginTop: 8
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: `badge badge-${statusBadgeClass(file.category)}`
+  }, file.category), (file.tags || []).map(t => /*#__PURE__*/React.createElement("span", {
+    key: t,
+    className: "kb-tag"
+  }, t)))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8
+    }
+  }, editing ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-sm",
+    onClick: () => setEditing(false)
+  }, "Cancel"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: handleSave,
+    disabled: saving
+  }, saving ? 'Saving...' : 'Save')) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-sm",
+    onClick: () => setEditing(true)
+  }, "Edit"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-danger btn-sm",
+    onClick: handleDelete
+  }, "Delete")))), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, editing ? /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    style: {
+      minHeight: 400,
+      fontFamily: '"SF Mono","Fira Code",monospace',
+      fontSize: 14
+    },
+    value: editContent,
+    onChange: e => setEditContent(e.target.value)
+  }) : /*#__PURE__*/React.createElement("div", {
+    className: "md-viewer",
+    dangerouslySetInnerHTML: {
+      __html: file.rendered_html || renderMarkdown(file.content || '')
+    }
+  }))));
+}
+
+// ============================================================
+// Coaching Tab
+// ============================================================
+
+function CoachingTab({
+  projectId
+}) {
+  const [sessions, setSessions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const [viewSession, setViewSession] = useState(null);
+  const toast = useToast();
+  const load = () => {
+    setLoading(true);
+    api.get('/coaching/project/' + projectId).then(d => setSessions(d.sessions || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  };
+  useEffect(load, [projectId]);
+  if (viewSession) return /*#__PURE__*/React.createElement(CoachingDetail, {
+    sessionId: viewSession,
+    onBack: () => {
+      setViewSession(null);
+      load();
+    }
+  });
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex-between mb-4"
+  }, /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontFamily: 'var(--font-heading)',
+      fontSize: 16
+    }
+  }, "Coaching Sessions"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: () => setShowCreate(true)
+  }, "+ New Session")), loading ? /*#__PURE__*/React.createElement(Loading, null) : sessions.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+    icon: '\uD83C\uDFAF',
+    title: "No coaching sessions",
+    description: "Create a coaching session to track team development.",
+    action: /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary",
+      onClick: () => setShowCreate(true)
+    }, "Create Session")
+  }) : sessions.map(s => /*#__PURE__*/React.createElement("div", {
+    key: s.id || s._id,
+    className: "coaching-card",
+    onClick: () => setViewSession(s.id || s._id)
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "coaching-card-header"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "coaching-card-title"
+  }, s.title || s.topic || 'Coaching Session'), /*#__PURE__*/React.createElement("span", {
+    className: `badge badge-${statusBadgeClass(s.status)}`
+  }, (s.status || 'scheduled').replace(/_/g, ' '))), /*#__PURE__*/React.createElement("div", {
+    className: "coaching-card-desc"
+  }, s.notes || s.description || 'No description'), /*#__PURE__*/React.createElement("div", {
+    className: "coaching-meta"
+  }, s.coach_name && /*#__PURE__*/React.createElement("span", null, "Coach: ", s.coach_name), s.session_date && /*#__PURE__*/React.createElement("span", null, "Scheduled: ", formatDate(s.session_date)), /*#__PURE__*/React.createElement("span", null, "Created: ", formatDate(s.created_at))))), showCreate && /*#__PURE__*/React.createElement(CreateCoachingModal, {
+    projectId: projectId,
+    onClose: () => setShowCreate(false),
+    onDone: () => {
+      setShowCreate(false);
+      load();
+    }
+  }));
+}
+function CreateCoachingModal({
+  projectId,
+  onClose,
+  onDone
+}) {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  const handleCreate = async () => {
+    if (!title) return toast('Title is required', 'warning');
+    setSaving(true);
+    try {
+      await api.post('/coaching', {
+        project_id: projectId,
+        title,
+        description
+      });
+      toast('Coaching session created!', 'success');
+      onDone();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return /*#__PURE__*/React.createElement(Modal, {
+    title: "New Coaching Session",
+    onClose: onClose,
+    footer: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-secondary",
+      onClick: onClose
+    }, "Cancel"), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary",
+      onClick: handleCreate,
+      disabled: saving
+    }, saving ? 'Creating...' : 'Create Session'))
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Session Title ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "e.g. Code Review Best Practices",
+    value: title,
+    onChange: e => setTitle(e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Description / Agenda"), /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    placeholder: "Describe the coaching session agenda...",
+    value: description,
+    onChange: e => setDescription(e.target.value)
+  })));
+}
+function CoachingDetail({
+  sessionId,
+  onBack
+}) {
+  const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [actionItems, setActionItems] = useState([]);
+  const [newAction, setNewAction] = useState('');
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  useEffect(() => {
+    api.get('/coaching/' + sessionId).then(d => {
+      const s = d.session || d.coaching || d;
+      setSession(s);
+      setActionItems(s.action_items || []);
+      setNotes(s.notes || s.description || '');
+    }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  }, [sessionId]);
+  const toggleAction = idx => {
+    const updated = [...actionItems];
+    updated[idx] = {
+      ...updated[idx],
+      completed: !updated[idx].completed
+    };
+    setActionItems(updated);
+  };
+  const addAction = () => {
+    if (!newAction.trim()) return;
+    setActionItems(prev => [...prev, {
+      text: newAction.trim(),
+      completed: false
+    }]);
+    setNewAction('');
+  };
+  const removeAction = idx => {
+    setActionItems(prev => prev.filter((_, i) => i !== idx));
+  };
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await api.put('/coaching/' + sessionId, {
+        notes,
+        action_items: actionItems
+      });
+      toast('Session updated!', 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  if (!session) return null;
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex-between mb-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("a", {
+    style: {
+      color: 'var(--text-muted)',
+      cursor: 'pointer',
+      fontSize: 14
+    },
+    onClick: onBack
+  }, "\u2190 Back to Coaching"), /*#__PURE__*/React.createElement("h2", {
+    style: {
+      marginTop: 8,
+      fontFamily: 'var(--font-heading)',
+      fontSize: 20
+    }
+  }, session.title || session.topic || 'Coaching Session'), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      marginTop: 8
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: `badge badge-${statusBadgeClass(session.status)}`
+  }, (session.status || 'scheduled').replace(/_/g, ' ')))), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: handleSave,
+    disabled: saving
+  }, saving ? 'Saving...' : 'Save Changes')), /*#__PURE__*/React.createElement("div", {
+    className: "dashboard-grid"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Session Notes")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, /*#__PURE__*/React.createElement("textarea", {
+    className: "form-textarea",
+    style: {
+      minHeight: 250
+    },
+    placeholder: "Write session notes...",
+    value: notes,
+    onChange: e => setNotes(e.target.value)
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Action Items")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, actionItems.map((item, idx) => /*#__PURE__*/React.createElement("div", {
+    key: idx,
+    className: `action-item ${item.completed ? 'completed' : ''}`
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: item.completed,
+    onChange: () => toggleAction(idx)
+  }), /*#__PURE__*/React.createElement("span", null, typeof item === 'string' ? item : item.text), /*#__PURE__*/React.createElement("button", {
+    className: "btn-remove",
+    onClick: () => removeAction(idx)
+  }, "\xD7"))), actionItems.length === 0 && /*#__PURE__*/React.createElement("p", {
+    className: "text-muted text-sm"
+  }, "No action items yet"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      marginTop: 12
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "Add action item...",
+    value: newAction,
+    onChange: e => setNewAction(e.target.value),
+    onKeyDown: e => {
+      if (e.key === 'Enter') addAction();
+    }
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-sm",
+    onClick: addAction
+  }, "Add"))))));
+}
+
+// ============================================================
+// Git Tab
+// ============================================================
+
+function GitTab({
+  projectId,
+  projectName
+}) {
+  const [repos, setRepos] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [repoName, setRepoName] = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : '');
+  const [includeSrs, setIncludeSrs] = useState(true);
+  const [includeKnowledge, setIncludeKnowledge] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const toast = useToast();
+  const load = () => {
+    setLoading(true);
+    api.get('/git/project/' + projectId).then(d => setRepos(d.repositories || d.repos || [])).catch(() => {}).finally(() => setLoading(false));
+  };
+  useEffect(load, [projectId]);
+  const handleGenerate = async () => {
+    if (!repoName) return toast('Repository name is required', 'warning');
+    setGenerating(true);
+    try {
+      await api.post('/git/generate', {
+        project_id: projectId,
+        repo_name: repoName,
+        include_srs: includeSrs,
+        include_knowledge: includeKnowledge
+      });
+      toast('Repository generated!', 'success');
+      load();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setGenerating(false);
+    }
+  };
+  const downloadRepo = repoId => {
+    const token = api.getToken();
+    window.open(API_BASE + '/git/' + repoId + '/download?token=' + token, '_blank');
+  };
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
+    style: {
+      fontFamily: 'var(--font-heading)',
+      fontSize: 16,
+      marginBottom: 20
+    }
+  }, "Git Repository Generation"), /*#__PURE__*/React.createElement("div", {
+    className: "card mb-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Generate Repository")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Repository Name ", /*#__PURE__*/React.createElement("span", {
+    className: "required"
+  }, "*")), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "my-project-repo",
+    value: repoName,
+    onChange: e => setRepoName(e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 20,
+      marginBottom: 20
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-check"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: includeSrs,
+    onChange: e => setIncludeSrs(e.target.checked)
+  }), " Include SRS documents"), /*#__PURE__*/React.createElement("label", {
+    className: "form-check"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: includeKnowledge,
+    onChange: e => setIncludeKnowledge(e.target.checked)
+  }), " Include knowledge files")), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary",
+    onClick: handleGenerate,
+    disabled: generating
+  }, generating ? 'Generating...' : 'Generate Repository'))), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Generated Repositories")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, loading ? /*#__PURE__*/React.createElement(Loading, null) : repos.length === 0 ? /*#__PURE__*/React.createElement("p", {
+    className: "text-muted text-sm"
+  }, "No repositories generated yet") : repos.map(r => /*#__PURE__*/React.createElement("div", {
+    key: r.id || r._id,
+    className: "git-repo-card"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "git-repo-name"
+  }, r.repo_name || r.name), /*#__PURE__*/React.createElement("div", {
+    className: "git-repo-meta"
+  }, "Generated ", formatDate(r.created_at), r.include_srs ? ' | SRS included' : '', r.include_knowledge ? ' | Knowledge included' : '')), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-sm",
+    onClick: () => downloadRepo(r.id || r._id)
+  }, "Download ZIP"))))));
+}
+
+// ============================================================
+// Settings / Profile Page
+// ============================================================
+
+function SettingsPage() {
+  const {
+    user,
+    updateUser
+  } = useAuth();
+  const [form, setForm] = useState({
+    first_name: user?.first_name || '',
+    last_name: user?.last_name || '',
+    email: user?.email || '',
+    division: user?.division || 'fullstack'
+  });
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  const set = (k, v) => setForm(prev => ({
+    ...prev,
+    [k]: v
+  }));
+  const handleSave = async e => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const data = await api.put('/auth/profile', form);
+      updateUser(data.user || {
+        ...user,
+        ...form
+      });
+      toast('Profile updated!', 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "page-header"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", null, "Settings"), /*#__PURE__*/React.createElement("p", null, "Manage your account and preferences"))), /*#__PURE__*/React.createElement("div", {
+    className: "card",
+    style: {
+      maxWidth: 600
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "Profile Information")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, /*#__PURE__*/React.createElement("form", {
+    onSubmit: handleSave
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-row"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "First Name"), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    value: form.first_name,
+    onChange: e => set('first_name', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Last Name"), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    value: form.last_name,
+    onChange: e => set('last_name', e.target.value)
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Email"), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    type: "email",
+    value: form.email,
+    onChange: e => set('email', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "Division"), /*#__PURE__*/React.createElement("select", {
+    className: "form-select",
+    value: form.division,
+    onChange: e => set('division', e.target.value)
+  }, DIVISIONS.map(d => /*#__PURE__*/React.createElement("option", {
+    key: d,
+    value: d
+  }, d.charAt(0).toUpperCase() + d.slice(1))))), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary",
+    type: "submit",
+    disabled: saving
+  }, saving ? 'Saving...' : 'Save Changes')))), /*#__PURE__*/React.createElement("div", {
+    className: "card mt-6",
+    style: {
+      maxWidth: 600
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-header"
+  }, /*#__PURE__*/React.createElement("h3", null, "About CodeyBee")), /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 14,
+      lineHeight: 1.7,
+      color: 'var(--text-secondary)',
+      marginBottom: 12
+    }
+  }, "CodeyBee is a comprehensive code quality platform built by ", /*#__PURE__*/React.createElement("a", {
+    href: "https://www.aibizhive.com",
+    target: "_blank",
+    rel: "noopener"
+  }, "AI BizHive"), ". It helps teams build better software through structured requirements, quality assessments, task management, and team coaching."), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 13,
+      color: 'var(--text-muted)'
+    }
+  }, "Build Better Code, Together."))));
+}
+
+// ============================================================
+// Codey - AI Chat Bot
+// ============================================================
+
+function CodeyChat() {
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [conversationId, setConversationId] = useState(null);
+  const messagesEndRef = useRef(null);
+  const textareaRef = useRef(null);
+  const location = useLocation();
+
+  // Extract project ID from URL if we're in a project
+  const projectId = useMemo(() => {
+    const match = location.pathname.match(/\/projects\/([a-f0-9-]+)/);
+    return match ? match[1] : null;
+  }, [location.pathname]);
+  const scrollToBottom = useCallback(() => {
+    setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({
+        behavior: 'smooth'
+      });
+    }, 50);
+  }, []);
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, scrollToBottom]);
+  const sendMessage = async text => {
+    const msg = (text || input).trim();
+    if (!msg || loading) return;
+    setInput('');
+    setMessages(prev => [...prev, {
+      role: 'user',
+      content: msg
+    }]);
+    setLoading(true);
+    try {
+      const data = await api.post('/codey/chat', {
+        message: msg,
+        conversation_id: conversationId,
+        project_id: projectId
+      });
+      setConversationId(data.conversation_id);
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: data.response
+      }]);
+    } catch (err) {
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: "Sorry, I hit a snag. Could you try rephrasing that? I'm here to help with code quality, SRS writing, assessments, security, and more."
+      }]);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const handleKeyDown = e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+  const newConversation = () => {
+    setMessages([]);
+    setConversationId(null);
+  };
+  const renderMarkdown = text => {
+    // Simple markdown rendering for chat
+    return text.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/^- (.+)$/gm, '<span style="display:block;padding-left:12px">• $1</span>').replace(/^(\d+)\. (.+)$/gm, '<span style="display:block;padding-left:12px">$1. $2</span>').replace(/\n/g, '<br/>');
+  };
+  const suggestions = ['Help me write an SRS', 'Code quality tips', 'Security best practices', 'How to run assessments', 'Async workflow tips', 'My project status'];
+  if (!open) {
+    return /*#__PURE__*/React.createElement("button", {
+      className: "codey-fab",
+      onClick: () => setOpen(true),
+      title: "Chat with Codey"
+    }, /*#__PURE__*/React.createElement("svg", {
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "#222429",
+      strokeWidth: "2.5",
+      strokeLinecap: "round",
+      strokeLinejoin: "round"
+    }, /*#__PURE__*/React.createElement("path", {
+      d: "M12 3c-4.97 0-9 3.13-9 7 0 2.38 1.41 4.5 3.6 5.85L5 21l4.5-2.5c.8.17 1.64.25 2.5.25 4.97 0 9-3.13 9-7s-4.03-7-9-7z"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "8.5",
+      cy: "10",
+      r: "0.8",
+      fill: "#222429"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "12",
+      cy: "10",
+      r: "0.8",
+      fill: "#222429"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "15.5",
+      cy: "10",
+      r: "0.8",
+      fill: "#222429"
+    })));
+  }
+  return /*#__PURE__*/React.createElement("div", {
+    className: "codey-panel"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "codey-header"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "codey-avatar"
+  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("div", {
+    className: "codey-header-info"
+  }, /*#__PURE__*/React.createElement("h3", null, "Codey"), /*#__PURE__*/React.createElement("span", null, "AI Code Quality Coach")), /*#__PURE__*/React.createElement("div", {
+    className: "codey-header-actions"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: newConversation,
+    title: "New conversation"
+  }, '\u2795'), /*#__PURE__*/React.createElement("button", {
+    onClick: () => setOpen(false),
+    title: "Close"
+  }, '\u2715'))), messages.length === 0 && !loading ? /*#__PURE__*/React.createElement("div", {
+    className: "codey-welcome"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "codey-welcome-avatar"
+  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("h3", null, "Hey, I'm Codey!"), /*#__PURE__*/React.createElement("p", null, "Your AI Code Quality Coach. I can help with SRS documents, code reviews, security practices, assessments, and more."), /*#__PURE__*/React.createElement("div", {
+    className: "codey-suggestions"
+  }, suggestions.map((s, i) => /*#__PURE__*/React.createElement("button", {
+    key: i,
+    className: "codey-suggestion",
+    onClick: () => sendMessage(s)
+  }, s)))) : /*#__PURE__*/React.createElement("div", {
+    className: "codey-messages"
+  }, messages.map((msg, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    className: `codey-msg ${msg.role}`
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "codey-msg-avatar"
+  }, msg.role === 'assistant' ? '\uD83D\uDC1D' : /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 11
+    }
+  }, '\uD83D\uDC64')), /*#__PURE__*/React.createElement("div", {
+    className: "codey-msg-bubble",
+    dangerouslySetInnerHTML: {
+      __html: msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content.replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    }
+  }))), loading && /*#__PURE__*/React.createElement("div", {
+    className: "codey-typing"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "codey-msg-avatar",
+    style: {
+      width: 30,
+      height: 30,
+      borderRadius: '50%',
+      background: 'linear-gradient(135deg, var(--primary), #e0a800)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      fontSize: 14
+    }
+  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("div", {
+    className: "codey-typing-dots"
+  }, /*#__PURE__*/React.createElement("span", null), /*#__PURE__*/React.createElement("span", null), /*#__PURE__*/React.createElement("span", null))), /*#__PURE__*/React.createElement("div", {
+    ref: messagesEndRef
+  })), messages.length > 0 && messages.length < 3 && !loading && /*#__PURE__*/React.createElement("div", {
+    className: "codey-suggestions"
+  }, suggestions.slice(0, 4).map((s, i) => /*#__PURE__*/React.createElement("button", {
+    key: i,
+    className: "codey-suggestion",
+    onClick: () => sendMessage(s)
+  }, s))), /*#__PURE__*/React.createElement("div", {
+    className: "codey-input-area"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "codey-input-row"
+  }, /*#__PURE__*/React.createElement("textarea", {
+    ref: textareaRef,
+    value: input,
+    onChange: e => setInput(e.target.value),
+    onKeyDown: handleKeyDown,
+    placeholder: "Ask Codey anything...",
+    rows: 1,
+    disabled: loading
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "codey-send-btn",
+    onClick: () => sendMessage(),
+    disabled: !input.trim() || loading
+  }, /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "#222429",
+    strokeWidth: "2.5",
+    strokeLinecap: "round",
+    strokeLinejoin: "round"
+  }, /*#__PURE__*/React.createElement("line", {
+    x1: "22",
+    y1: "2",
+    x2: "11",
+    y2: "13"
+  }), /*#__PURE__*/React.createElement("polygon", {
+    points: "22 2 15 22 11 13 2 9 22 2"
+  }))))));
+}
+
+// ============================================================
+// App Root
+// ============================================================
+
+function App() {
+  return /*#__PURE__*/React.createElement(HashRouter, null, /*#__PURE__*/React.createElement(ToastProvider, null, /*#__PURE__*/React.createElement(AuthProvider, null, /*#__PURE__*/React.createElement(Routes, null, /*#__PURE__*/React.createElement(Route, {
+    path: "/login",
+    element: /*#__PURE__*/React.createElement(LoginPage, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/register",
+    element: /*#__PURE__*/React.createElement(RegisterPage, null)
+  }), /*#__PURE__*/React.createElement(Route, {
+    path: "/*",
+    element: /*#__PURE__*/React.createElement(AppLayout, null)
+  })))));
+}
+
+// Mount
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(/*#__PURE__*/React.createElement(App, null));

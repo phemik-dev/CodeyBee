@@ -1,0 +1,2687 @@
+/* ============================================================
+   CodeyBee Platform - Complete React SPA
+   Brand: AI BizHive (www.aibizhive.com)
+   "Build Better Code, Together"
+   ============================================================ */
+
+const { useState, useEffect, useCallback, useContext, createContext, useRef, useMemo } = React;
+const { HashRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation, Link } = ReactRouterDOM;
+
+// ============================================================
+// API Utility
+// ============================================================
+const API_BASE = '/api';
+
+const api = {
+  getToken() { return localStorage.getItem('codeybee_token'); },
+  setToken(t) { localStorage.setItem('codeybee_token', t); },
+  clearToken() { localStorage.removeItem('codeybee_token'); },
+
+  async request(method, path, body, isFormData) {
+    const headers = {};
+    const token = this.getToken();
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    if (!isFormData) headers['Content-Type'] = 'application/json';
+
+    const opts = { method, headers };
+    if (body) opts.body = isFormData ? body : JSON.stringify(body);
+
+    const res = await fetch(API_BASE + path, opts);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = data.message || data.error || 'Request failed';
+      throw new Error(msg);
+    }
+    return data;
+  },
+
+  get(p) { return this.request('GET', p); },
+  post(p, b) { return this.request('POST', p, b); },
+  put(p, b) { return this.request('PUT', p, b); },
+  del(p) { return this.request('DELETE', p); },
+  upload(p, formData) { return this.request('POST', p, formData, true); },
+};
+
+// ============================================================
+// Toast Context
+// ============================================================
+const ToastContext = createContext();
+
+function ToastProvider({ children }) {
+  const [toasts, setToasts] = useState([]);
+  const idRef = useRef(0);
+
+  const addToast = useCallback((message, type = 'info') => {
+    const id = ++idRef.current;
+    setToasts(prev => [...prev, { id, message, type }]);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 4000);
+  }, []);
+
+  const removeToast = useCallback(id => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
+
+  return (
+    <ToastContext.Provider value={addToast}>
+      {children}
+      <div className="toast-container">
+        {toasts.map(t => (
+          <div key={t.id} className={`toast toast-${t.type}`}>
+            <span className="toast-icon">
+              {t.type === 'success' ? '\u2713' : t.type === 'error' ? '\u2717' : t.type === 'warning' ? '\u26A0' : '\u2139'}
+            </span>
+            <span className="toast-message">{t.message}</span>
+            <button className="toast-close" onClick={() => removeToast(t.id)}>&times;</button>
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+function useToast() { return useContext(ToastContext); }
+
+// ============================================================
+// Auth Context
+// ============================================================
+const AuthContext = createContext();
+
+function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const token = api.getToken();
+    if (token) {
+      api.get('/auth/me')
+        .then(data => setUser(data.user || data))
+        .catch(() => { api.clearToken(); })
+        .finally(() => setLoading(false));
+    } else {
+      setLoading(false);
+    }
+  }, []);
+
+  const login = async (email, password) => {
+    const data = await api.post('/auth/login', { email, password });
+    api.setToken(data.token);
+    setUser(data.user);
+    return data;
+  };
+
+  const register = async (payload) => {
+    const data = await api.post('/auth/register', payload);
+    if (data.token) {
+      api.setToken(data.token);
+      setUser(data.user);
+    }
+    return data;
+  };
+
+  const logout = () => {
+    api.clearToken();
+    setUser(null);
+  };
+
+  const updateUser = (u) => setUser(u);
+
+  if (loading) {
+    return <div className="loading" style={{minHeight:'100vh'}}><div className="spinner"></div><span className="loading-text">Loading CodeyBee...</span></div>;
+  }
+
+  return (
+    <AuthContext.Provider value={{ user, login, register, logout, updateUser }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+function useAuth() { return useContext(AuthContext); }
+
+// ============================================================
+// Helpers
+// ============================================================
+function formatDate(d) {
+  if (!d) return '';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function timeAgo(d) {
+  if (!d) return '';
+  const secs = Math.floor((Date.now() - new Date(d).getTime()) / 1000);
+  if (secs < 60) return 'just now';
+  if (secs < 3600) return Math.floor(secs / 60) + 'm ago';
+  if (secs < 86400) return Math.floor(secs / 3600) + 'h ago';
+  if (secs < 604800) return Math.floor(secs / 86400) + 'd ago';
+  return formatDate(d);
+}
+
+function initials(user) {
+  if (!user) return '?';
+  const f = (user.first_name || user.name || user.email || '?')[0];
+  const l = (user.last_name || '')[0] || '';
+  return (f + l).toUpperCase();
+}
+
+function userName(user) {
+  if (!user) return 'Unknown';
+  if (user.first_name) return user.first_name + (user.last_name ? ' ' + user.last_name : '');
+  return user.name || user.email || 'Unknown';
+}
+
+function statusBadgeClass(status) {
+  const map = { draft: 'secondary', in_review: 'info', approved: 'success', published: 'success', rejected: 'danger', active: 'success', completed: 'primary', archived: 'secondary', backlog: 'secondary', todo: 'info', in_progress: 'warning', done: 'success', blocked: 'danger', scheduled: 'info', cancelled: 'secondary' };
+  return map[status] || 'secondary';
+}
+
+function priorityLabel(p) {
+  const map = { 1: 'Low', 2: 'Medium', 3: 'High', 4: 'Urgent', 5: 'Critical' };
+  return map[p] || p;
+}
+
+const DIVISIONS = ['frontend', 'backend', 'deployment', 'fullstack', 'qa'];
+const TASK_STATUSES = ['backlog', 'todo', 'in_progress', 'in_review', 'done', 'blocked'];
+const STATUS_LABELS = { backlog: 'Backlog', todo: 'To Do', in_progress: 'In Progress', in_review: 'In Review', done: 'Done', blocked: 'Blocked' };
+const KB_CATEGORIES = ['skill', 'rule', 'guideline', 'template', 'reference', 'coaching'];
+const ASSESSMENT_TYPES = ['code_quality', 'security', 'performance', 'architecture', 'compliance', 'readiness'];
+const ASSESSMENT_LABELS = { code_quality: 'Code Quality', security: 'Security', performance: 'Performance', architecture: 'Architecture', compliance: 'Compliance', readiness: 'Readiness' };
+
+// Simple markdown renderer
+function renderMarkdown(text) {
+  if (!text) return '';
+  let html = text
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/^(\d+)\. (.+)$/gm, '<li>$2</li>')
+    .replace(/\n{2,}/g, '</p><p>')
+    .replace(/\n/g, '<br/>');
+  html = '<p>' + html + '</p>';
+  html = html.replace(/<p>(<h[1-3]>)/g, '$1').replace(/(<\/h[1-3]>)<\/p>/g, '$1');
+  html = html.replace(/<p>(<li>)/g, '<ul>$1').replace(/(<\/li>)<\/p>/g, '$1</ul>');
+  html = html.replace(/<p><\/p>/g, '');
+  return html;
+}
+
+// ============================================================
+// Reusable Components
+// ============================================================
+
+function Loading({ text }) {
+  return <div className="loading"><div className="spinner"></div><span className="loading-text">{text || 'Loading...'}</span></div>;
+}
+
+function EmptyState({ icon, title, description, action }) {
+  return (
+    <div className="empty-state">
+      <span className="empty-state-icon">{icon || '\uD83D\uDCED'}</span>
+      <h3>{title || 'Nothing here yet'}</h3>
+      <p>{description || 'Get started by creating your first item.'}</p>
+      {action}
+    </div>
+  );
+}
+
+function Modal({ title, children, onClose, size, footer }) {
+  useEffect(() => {
+    const handler = e => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [onClose]);
+
+  return (
+    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={`modal ${size === 'lg' ? 'modal-lg' : size === 'xl' ? 'modal-xl' : ''}`}>
+        <div className="modal-header">
+          <h2>{title}</h2>
+          <button className="modal-close" onClick={onClose}>&times;</button>
+        </div>
+        <div className="modal-body">{children}</div>
+        {footer && <div className="modal-footer">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Auth Pages
+// ============================================================
+
+function LoginPage() {
+  const { login } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async e => {
+    e.preventDefault();
+    if (!email || !password) return toast('Please fill in all fields', 'warning');
+    setLoading(true);
+    try {
+      await login(email, password);
+      toast('Welcome back!', 'success');
+      navigate('/');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="auth-page">
+      <div className="auth-card">
+        <div className="auth-logo">
+          <div className="auth-logo-icon">{'\uD83D\uDC1D'}</div>
+          <h1>CODEYBEE</h1>
+          <p>Build Better Code, Together</p>
+          <div className="auth-tagline">by AI BizHive</div>
+        </div>
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label className="form-label">Email</label>
+            <input className="form-input" type="email" placeholder="you@company.com" value={email} onChange={e => setEmail(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Password</label>
+            <input className="form-input" type="password" placeholder="Enter your password" value={password} onChange={e => setPassword(e.target.value)} />
+          </div>
+          <button className="btn btn-primary btn-block btn-lg" type="submit" disabled={loading}>
+            {loading ? 'Signing in...' : 'Sign In'}
+          </button>
+        </form>
+        <p style={{ textAlign: 'center', marginTop: 20, fontSize: 14, color: '#6b7280' }}>
+          Don't have an account? <Link to="/register">Create one</Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function RegisterPage() {
+  const { register } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ email: '', password: '', first_name: '', last_name: '', division: 'fullstack' });
+  const [loading, setLoading] = useState(false);
+
+  const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
+
+  const handleSubmit = async e => {
+    e.preventDefault();
+    if (!form.email || !form.password || !form.first_name) return toast('Please fill required fields', 'warning');
+    setLoading(true);
+    try {
+      await register(form);
+      toast('Account created successfully!', 'success');
+      navigate('/');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="auth-page">
+      <div className="auth-card register-card">
+        <div className="auth-logo">
+          <div className="auth-logo-icon">{'\uD83D\uDC1D'}</div>
+          <h1>CODEYBEE</h1>
+          <p>Create your account</p>
+        </div>
+        <form onSubmit={handleSubmit}>
+          <div className="form-row">
+            <div className="form-group">
+              <label className="form-label">First Name <span className="required">*</span></label>
+              <input className="form-input" placeholder="John" value={form.first_name} onChange={e => set('first_name', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Last Name</label>
+              <input className="form-input" placeholder="Doe" value={form.last_name} onChange={e => set('last_name', e.target.value)} />
+            </div>
+          </div>
+          <div className="form-group">
+            <label className="form-label">Email <span className="required">*</span></label>
+            <input className="form-input" type="email" placeholder="you@company.com" value={form.email} onChange={e => set('email', e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Password <span className="required">*</span></label>
+            <input className="form-input" type="password" placeholder="Min 8 characters" value={form.password} onChange={e => set('password', e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Division</label>
+            <select className="form-select" value={form.division} onChange={e => set('division', e.target.value)}>
+              {DIVISIONS.map(d => <option key={d} value={d}>{d.charAt(0).toUpperCase() + d.slice(1)}</option>)}
+            </select>
+          </div>
+          <button className="btn btn-primary btn-block btn-lg" type="submit" disabled={loading}>
+            {loading ? 'Creating Account...' : 'Create Account'}
+          </button>
+        </form>
+        <p style={{ textAlign: 'center', marginTop: 20, fontSize: 14, color: '#6b7280' }}>
+          Already have an account? <Link to="/login">Sign in</Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Layout Components
+// ============================================================
+
+function Sidebar({ sidebarOpen, onCloseSidebar }) {
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const links = [
+    { label: 'Dashboard', path: '/', icon: '\u2302' },
+    { label: 'Projects', path: '/projects', icon: '\uD83D\uDCC1' },
+    { section: 'Management' },
+    { label: 'Tasks', path: '/tasks', icon: '\u2611' },
+    { label: 'Knowledge Base', path: '/knowledge', icon: '\uD83D\uDCDA' },
+    { section: 'Quality' },
+    { label: 'SRS Documents', path: '/srs', icon: '\uD83D\uDCDD' },
+    { label: 'Assessments', path: '/assessments', icon: '\uD83D\uDCCA' },
+    { section: 'Development' },
+    { label: 'Coaching', path: '/coaching', icon: '\uD83C\uDFAF' },
+    { label: 'Git Repos', path: '/git', icon: '\uD83D\uDD17' },
+    { section: 'Account' },
+    { label: 'Settings', path: '/settings', icon: '\u2699' },
+  ];
+
+  const isActive = (path) => {
+    if (path === '/') return location.pathname === '/' || location.pathname === '';
+    return location.pathname.startsWith(path);
+  };
+
+  return (
+    <>
+      <div className={`sidebar-overlay ${sidebarOpen ? 'active' : ''}`} onClick={onCloseSidebar}></div>
+      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+        <div className="sidebar-header">
+          <div className="sidebar-brand">
+            <div className="sidebar-brand-icon">{'\uD83D\uDC1D'}</div>
+            <div>
+              <h2>CODEYBEE</h2>
+              <small>by AI BizHive</small>
+            </div>
+          </div>
+        </div>
+        <nav className="sidebar-nav">
+          {links.map((item, i) => {
+            if (item.section) {
+              return <div key={i} className="sidebar-section-label">{item.section}</div>;
+            }
+            return (
+              <a key={item.path} className={`sidebar-link ${isActive(item.path) ? 'active' : ''}`}
+                 onClick={() => { navigate(item.path); onCloseSidebar(); }}>
+                <span className="sidebar-link-icon">{item.icon}</span>
+                {item.label}
+              </a>
+            );
+          })}
+        </nav>
+        <div className="sidebar-footer">
+          <div className="sidebar-user">
+            <div className="sidebar-avatar">{initials(user)}</div>
+            <div className="sidebar-user-info">
+              <div className="sidebar-user-name">{userName(user)}</div>
+              <div className="sidebar-user-role">{user?.division || 'Member'}</div>
+            </div>
+            <button className="sidebar-logout" onClick={logout} title="Logout">{'\u23FB'}</button>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+function AppLayout() {
+  const { user } = useAuth();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  if (!user) return <Navigate to="/login" />;
+
+  return (
+    <div className="app-layout">
+      <Sidebar sidebarOpen={sidebarOpen} onCloseSidebar={() => setSidebarOpen(false)} />
+      <div className="main-content">
+        <div className="top-bar">
+          <div className="top-bar-left">
+            <button className="mobile-menu-btn" onClick={() => setSidebarOpen(true)}>{'\u2630'}</button>
+          </div>
+          <div style={{fontSize:12,color:'#9ca3af'}}>Build Better Code, Together</div>
+        </div>
+        <div className="page-content">
+          <Routes>
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/projects/:id/*" element={<ProjectDetailPage />} />
+            <Route path="/tasks" element={<GlobalTasksRedirect />} />
+            <Route path="/knowledge" element={<GlobalKnowledgeRedirect />} />
+            <Route path="/srs" element={<GlobalSRSRedirect />} />
+            <Route path="/assessments" element={<GlobalAssessmentsRedirect />} />
+            <Route path="/coaching" element={<GlobalCoachingRedirect />} />
+            <Route path="/git" element={<GlobalGitRedirect />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to="/" />} />
+          </Routes>
+        </div>
+      </div>
+      <CodeyChat />
+    </div>
+  );
+}
+
+// Redirect components for global nav - show a project selector
+function GlobalRedirect({ section }) {
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    api.get('/projects').then(d => setProjects(d.projects || [])).catch(() => {}).finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <Loading />;
+  if (projects.length === 0) return <EmptyState icon={'\uD83D\uDCC1'} title="No projects yet" description="Create a project first to access this section." action={<button className="btn btn-primary" onClick={() => navigate('/projects')}>Go to Projects</button>} />;
+  if (projects.length === 1) { navigate('/projects/' + (projects[0].id || projects[0]._id) + '/' + section); return null; }
+
+  return (
+    <div>
+      <div className="page-header"><div><h1>Select a Project</h1><p>Choose a project to view its {section}</p></div></div>
+      <div className="project-grid">
+        {projects.map(p => (
+          <div key={p.id || p._id} className="project-card" onClick={() => navigate('/projects/' + (p.id || p._id) + '/' + section)}>
+            <div className="project-card-name">{p.name}</div>
+            <div className="project-card-desc">{p.description || 'No description'}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function GlobalTasksRedirect() { return <GlobalRedirect section="tasks" />; }
+function GlobalKnowledgeRedirect() { return <GlobalRedirect section="knowledge" />; }
+function GlobalSRSRedirect() { return <GlobalRedirect section="srs" />; }
+function GlobalAssessmentsRedirect() { return <GlobalRedirect section="assessments" />; }
+function GlobalCoachingRedirect() { return <GlobalRedirect section="coaching" />; }
+function GlobalGitRedirect() { return <GlobalRedirect section="git" />; }
+
+// ============================================================
+// Dashboard
+// ============================================================
+
+function DashboardPage() {
+  const { user } = useAuth();
+  const [stats, setStats] = useState(null);
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    Promise.all([
+      api.get('/users/dashboard').catch(() => null),
+      api.get('/projects').catch(() => ({ projects: [] })),
+    ]).then(([s, p]) => {
+      // Dashboard response has { tasks: [{status,count},...], recentActivity: [...], upcomingCoaching: [...] }
+      const dashData = s || {};
+      const taskRows = dashData.tasks || [];
+      const totalTasks = taskRows.reduce((sum, t) => sum + parseInt(t.count || 0), 0);
+      setStats({
+        tasks_count: totalTasks,
+        recentActivity: dashData.recentActivity || [],
+        upcomingCoaching: dashData.upcomingCoaching || [],
+      });
+      setProjects(p.projects || []);
+    }).finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <Loading />;
+
+  const s = stats || {};
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p>Welcome back, {userName(user)}</p>
+        </div>
+      </div>
+
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-icon primary">{'\uD83D\uDCC1'}</div>
+          <div className="stat-info">
+            <h4>Projects</h4>
+            <div className="stat-value">{projects.length || 0}</div>
+          </div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon info">{'\u2611'}</div>
+          <div className="stat-info">
+            <h4>My Tasks</h4>
+            <div className="stat-value">{s.tasks_count || 0}</div>
+          </div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon success">{'\uD83C\uDFAF'}</div>
+          <div className="stat-info">
+            <h4>Coaching</h4>
+            <div className="stat-value">{(s.upcomingCoaching || []).length}</div>
+          </div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon warning">{'\uD83D\uDCDD'}</div>
+          <div className="stat-info">
+            <h4>Recent Activity</h4>
+            <div className="stat-value">{(s.recentActivity || []).length}</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="dashboard-grid">
+        <div className="card">
+          <div className="card-header"><h3>Recent Projects</h3></div>
+          <div className="card-body">
+            {projects.length === 0 ? (
+              <EmptyState icon={'\uD83D\uDCC1'} title="No projects" description="Create your first project to get started." action={<button className="btn btn-primary btn-sm" onClick={() => navigate('/projects')}>Create Project</button>} />
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Name</th><th>Tech Stack</th><th>Created</th></tr></thead>
+                  <tbody>
+                    {projects.slice(0, 5).map(p => (
+                      <tr key={p.id || p._id} style={{cursor:'pointer'}} onClick={() => navigate('/projects/' + (p.id || p._id))}>
+                        <td style={{fontWeight:500}}>{p.name}</td>
+                        <td>{(p.tech_stack || []).map(t => <span key={t} className="tech-tag" style={{marginRight:4}}>{t}</span>)}</td>
+                        <td className="text-muted text-sm">{formatDate(p.created_at)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-header"><h3>Quick Actions</h3></div>
+          <div className="card-body" style={{display:'flex',flexDirection:'column',gap:10}}>
+            <button className="btn btn-secondary btn-block" onClick={() => navigate('/projects')}>{'\uD83D\uDCC1'} View Projects</button>
+            <button className="btn btn-secondary btn-block" onClick={() => navigate('/tasks')}>{'\u2611'} Task Board</button>
+            <button className="btn btn-secondary btn-block" onClick={() => navigate('/srs')}>{'\uD83D\uDCDD'} SRS Documents</button>
+            <button className="btn btn-secondary btn-block" onClick={() => navigate('/assessments')}>{'\uD83D\uDCCA'} Assessments</button>
+            <button className="btn btn-secondary btn-block" onClick={() => navigate('/knowledge')}>{'\uD83D\uDCDA'} Knowledge Base</button>
+            <button className="btn btn-secondary btn-block" onClick={() => navigate('/coaching')}>{'\uD83C\uDFAF'} Coaching</button>
+          </div>
+        </div>
+      </div>
+
+      {(s.recentActivity || []).length > 0 && (
+        <div className="card">
+          <div className="card-header"><h3>Recent Activity</h3></div>
+          <div className="card-body">
+            <div className="activity-list">
+              {(s.recentActivity || []).map((a, i) => (
+                <div key={i} className="activity-item">
+                  <div className="activity-dot"></div>
+                  <div className="activity-content">
+                    <div className="activity-text">{a.user_name ? a.user_name + ': ' : ''}{a.action || a.description}{a.project_name ? ' in ' + a.project_name : ''}</div>
+                    <div className="activity-time">{timeAgo(a.created_at || a.timestamp)}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================
+// Projects
+// ============================================================
+
+function ProjectsPage() {
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const toast = useToast();
+  const navigate = useNavigate();
+
+  const load = () => {
+    setLoading(true);
+    api.get('/projects').then(d => setProjects(d.projects || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  };
+
+  useEffect(load, []);
+
+  return (
+    <div>
+      <div className="page-header">
+        <div><h1>Projects</h1><p>Manage your software projects</p></div>
+        <div className="page-header-actions">
+          <button className="btn btn-primary" onClick={() => setShowCreate(true)}>+ New Project</button>
+        </div>
+      </div>
+
+      {loading ? <Loading /> : projects.length === 0 ? (
+        <EmptyState icon={'\uD83D\uDCC1'} title="No projects yet" description="Create your first project to get started with CodeyBee." action={<button className="btn btn-primary" onClick={() => setShowCreate(true)}>Create Project</button>} />
+      ) : (
+        <div className="project-grid">
+          {projects.map(p => (
+            <div key={p.id || p._id} className="project-card" onClick={() => navigate('/projects/' + (p.id || p._id))}>
+              <div className="project-card-name">{p.name}</div>
+              <div className="project-card-desc">{p.description || 'No description provided'}</div>
+              <div className="project-card-tech">
+                {(p.tech_stack || []).map(t => <span key={t} className="tech-tag">{t}</span>)}
+              </div>
+              <div className="project-card-stats">
+                <div className="project-card-stat"><strong>{p.member_count || 0}</strong>Members</div>
+                <div className="project-card-stat"><strong>{p.task_count || 0}</strong>Tasks</div>
+                <div className="project-card-stat"><strong>{formatDate(p.created_at)}</strong>Created</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {showCreate && <CreateProjectModal onClose={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); load(); }} />}
+    </div>
+  );
+}
+
+function CreateProjectModal({ onClose, onCreated }) {
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [techInput, setTechInput] = useState('');
+  const [techStack, setTechStack] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+
+  const addTech = () => {
+    const t = techInput.trim();
+    if (t && !techStack.includes(t)) { setTechStack(prev => [...prev, t]); setTechInput(''); }
+  };
+
+  const handleSubmit = async e => {
+    e.preventDefault();
+    if (!name) return toast('Project name is required', 'warning');
+    setSaving(true);
+    try {
+      await api.post('/projects', { name, description, tech_stack: techStack });
+      toast('Project created!', 'success');
+      onCreated();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal title="Create New Project" onClose={onClose} footer={
+      <><button className="btn btn-secondary" onClick={onClose}>Cancel</button>
+      <button className="btn btn-primary" onClick={handleSubmit} disabled={saving}>{saving ? 'Creating...' : 'Create Project'}</button></>
+    }>
+      <form onSubmit={handleSubmit}>
+        <div className="form-group">
+          <label className="form-label">Project Name <span className="required">*</span></label>
+          <input className="form-input" placeholder="My Awesome Project" value={name} onChange={e => setName(e.target.value)} />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Description</label>
+          <textarea className="form-textarea" placeholder="Describe your project..." value={description} onChange={e => setDescription(e.target.value)} />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Tech Stack</label>
+          <div style={{display:'flex',gap:8}}>
+            <input className="form-input" placeholder="e.g. React, Node.js" value={techInput} onChange={e => setTechInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTech(); }}} />
+            <button type="button" className="btn btn-secondary" onClick={addTech}>Add</button>
+          </div>
+          <div style={{display:'flex',flexWrap:'wrap',gap:6,marginTop:8}}>
+            {techStack.map(t => (
+              <span key={t} className="tech-tag" style={{cursor:'pointer'}} onClick={() => setTechStack(prev => prev.filter(x => x !== t))}>{t} &times;</span>
+            ))}
+          </div>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+// ============================================================
+// Project Detail with Tabs
+// ============================================================
+
+function ProjectDetailPage() {
+  const { id } = useParams();
+  const [project, setProject] = useState(null);
+  const [projectMembers, setProjectMembers] = useState([]);
+  const [projectStats, setProjectStats] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('overview');
+  const toast = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    // Check if URL has a tab suffix
+    const parts = location.pathname.split('/');
+    const lastPart = parts[parts.length - 1];
+    if (['overview','srs','assessments','tasks','knowledge','coaching','git'].includes(lastPart)) {
+      setActiveTab(lastPart);
+    }
+  }, [location.pathname]);
+
+  const loadProject = useCallback(() => {
+    setLoading(true);
+    api.get('/projects/' + id)
+      .then(d => {
+        setProject(d.project || d);
+        setProjectMembers(d.members || []);
+        setProjectStats(d.stats || {});
+      })
+      .catch(e => { toast(e.message, 'error'); navigate('/projects'); })
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  useEffect(loadProject, [id]);
+
+  if (loading) return <Loading />;
+  if (!project) return null;
+
+  const tabs = [
+    { key: 'overview', label: 'Overview' },
+    { key: 'srs', label: 'SRS' },
+    { key: 'assessments', label: 'Assessments' },
+    { key: 'tasks', label: 'Tasks' },
+    { key: 'knowledge', label: 'Knowledge' },
+    { key: 'coaching', label: 'Coaching' },
+    { key: 'git', label: 'Git' },
+  ];
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4}}>
+            <a style={{color:'var(--text-muted)',cursor:'pointer',fontSize:14}} onClick={() => navigate('/projects')}>&larr; Projects</a>
+          </div>
+          <h1>{project.name}</h1>
+          <p>{project.description || 'No description'}</p>
+        </div>
+      </div>
+
+      <div className="tabs">
+        {tabs.map(t => (
+          <button key={t.key} className={`tab ${activeTab === t.key ? 'active' : ''}`} onClick={() => setActiveTab(t.key)}>{t.label}</button>
+        ))}
+      </div>
+
+      {activeTab === 'overview' && <ProjectOverview project={project} members={projectMembers} stats={projectStats} onUpdate={loadProject} />}
+      {activeTab === 'srs' && <SRSTab projectId={id} />}
+      {activeTab === 'assessments' && <AssessmentsTab projectId={id} />}
+      {activeTab === 'tasks' && <TasksTab projectId={id} />}
+      {activeTab === 'knowledge' && <KnowledgeTab projectId={id} />}
+      {activeTab === 'coaching' && <CoachingTab projectId={id} />}
+      {activeTab === 'git' && <GitTab projectId={id} projectName={project.name} />}
+    </div>
+  );
+}
+
+function ProjectOverview({ project, members, stats, onUpdate }) {
+  const [activity, setActivity] = useState([]);
+  const toast = useToast();
+
+  useEffect(() => {
+    const pid = project.id || project._id;
+    api.get('/projects/' + pid + '/activity').then(d => setActivity(d.activities || d.activity || [])).catch(() => {});
+  }, [project]);
+
+  return (
+    <div className="dashboard-grid">
+      <div>
+        <div className="card mb-4">
+          <div className="card-header"><h3>Project Info</h3></div>
+          <div className="card-body">
+            <div className="form-group"><label className="form-label">Name</label><p>{project.name}</p></div>
+            <div className="form-group"><label className="form-label">Description</label><p>{project.description || 'No description'}</p></div>
+            <div className="form-group">
+              <label className="form-label">Tech Stack</label>
+              <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+                {(project.tech_stack || []).map(t => <span key={t} className="tech-tag">{t}</span>)}
+                {(!project.tech_stack || project.tech_stack.length === 0) && <span className="text-muted text-sm">No tech stack defined</span>}
+              </div>
+            </div>
+            <div className="form-group"><label className="form-label">Created</label><p className="text-sm text-muted">{formatDate(project.created_at)}</p></div>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-header"><h3>Activity</h3></div>
+          <div className="card-body">
+            {activity.length === 0 ? (
+              <p className="text-muted text-sm">No activity yet</p>
+            ) : (
+              <div className="activity-list">
+                {activity.slice(0, 10).map((a, i) => (
+                  <div key={i} className="activity-item">
+                    <div className="activity-dot"></div>
+                    <div className="activity-content">
+                      <div className="activity-text">{a.description || a.action}</div>
+                      <div className="activity-time">{timeAgo(a.created_at || a.timestamp)}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      <div>
+        <div className="card">
+          <div className="card-header"><h3>Members</h3></div>
+          <div className="card-body">
+            {members.length === 0 ? (
+              <p className="text-muted text-sm">No members added yet</p>
+            ) : (
+              members.map((m, i) => (
+                <div key={i} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 0',borderBottom:'1px solid var(--border)'}}>
+                  <div className="sidebar-avatar" style={{width:32,height:32,fontSize:12}}>{initials(m)}</div>
+                  <div style={{flex:1}}>
+                    <div style={{fontSize:13,fontWeight:500}}>{userName(m)}</div>
+                    <div className="text-muted text-xs">{m.project_role || m.role || 'member'}</div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// SRS Tab
+// ============================================================
+
+function SRSTab({ projectId }) {
+  const [srsList, setSrsList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const [viewSrs, setViewSrs] = useState(null);
+  const [editSrs, setEditSrs] = useState(null);
+  const toast = useToast();
+
+  const load = () => {
+    setLoading(true);
+    api.get('/srs/project/' + projectId).then(d => setSrsList(d.documents || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  };
+
+  useEffect(load, [projectId]);
+
+  if (loading) return <Loading />;
+
+  if (viewSrs) return <SRSViewer srsId={viewSrs} onBack={() => { setViewSrs(null); load(); }} onEdit={id => { setViewSrs(null); setEditSrs(id); }} />;
+  if (editSrs) return <SRSEditor srsId={editSrs} projectId={projectId} onBack={() => { setEditSrs(null); load(); }} />;
+  if (showCreate) return <SRSEditor projectId={projectId} onBack={() => { setShowCreate(false); load(); }} />;
+
+  return (
+    <div>
+      <div className="flex-between mb-4">
+        <h3 style={{fontFamily:'var(--font-heading)',fontSize:16}}>SRS Documents</h3>
+        <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>+ New SRS</button>
+      </div>
+
+      {srsList.length === 0 ? (
+        <EmptyState icon={'\uD83D\uDCDD'} title="No SRS documents" description="Create an IEEE 830 compliant Software Requirements Specification." action={<button className="btn btn-primary" onClick={() => setShowCreate(true)}>Create SRS</button>} />
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Title</th><th>Status</th><th>Version</th><th>Updated</th><th>Actions</th></tr></thead>
+            <tbody>
+              {srsList.map(s => (
+                <tr key={s.id || s._id}>
+                  <td style={{fontWeight:500,cursor:'pointer'}} onClick={() => setViewSrs(s.id || s._id)}>{s.title}</td>
+                  <td><span className={`badge badge-${statusBadgeClass(s.status)}`}>{(s.status || 'draft').replace(/_/g, ' ')}</span></td>
+                  <td>v{s.version || 1}</td>
+                  <td className="text-muted text-sm">{formatDate(s.updated_at)}</td>
+                  <td>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setViewSrs(s.id || s._id)}>View</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setEditSrs(s.id || s._id)}>Edit</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SRSEditor({ srsId, projectId, onBack }) {
+  const toast = useToast();
+  const [loading, setLoading] = useState(!!srsId);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    title: '', project_id: projectId, introduction: '', purpose: '', scope: '', definitions: '',
+    overall_description: '', product_perspective: '', product_features: '', user_characteristics: '',
+    constraints: '', assumptions_dependencies: '',
+    functional_requirements: [{ id: 'FR-1', title: '', description: '', priority: 'high' }],
+    non_functional_requirements: [{ id: 'NFR-1', title: '', description: '', category: 'performance' }],
+    external_interfaces: '', system_requirements: '',
+    acceptance_criteria: [{ id: 'AC-1', description: '', condition: '' }],
+  });
+
+  useEffect(() => {
+    if (srsId) {
+      api.get('/srs/' + srsId).then(d => {
+        const s = d.document || d.srs || d;
+        setForm({
+          title: s.title || '',
+          project_id: s.project_id || projectId,
+          introduction: s.introduction || '',
+          purpose: s.purpose || '',
+          scope: s.scope || '',
+          definitions: s.definitions || '',
+          overall_description: s.overall_description || '',
+          product_perspective: s.product_perspective || '',
+          product_features: s.product_features || '',
+          user_characteristics: s.user_characteristics || '',
+          constraints: s.constraints || '',
+          assumptions_dependencies: s.assumptions_dependencies || '',
+          functional_requirements: s.functional_requirements && s.functional_requirements.length > 0 ? s.functional_requirements : [{ id: 'FR-1', title: '', description: '', priority: 'high' }],
+          non_functional_requirements: s.non_functional_requirements && s.non_functional_requirements.length > 0 ? s.non_functional_requirements : [{ id: 'NFR-1', title: '', description: '', category: 'performance' }],
+          external_interfaces: s.external_interfaces || '',
+          system_requirements: s.system_requirements || '',
+          acceptance_criteria: s.acceptance_criteria && s.acceptance_criteria.length > 0 ? s.acceptance_criteria : [{ id: 'AC-1', description: '', condition: '' }],
+        });
+      }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    }
+  }, [srsId]);
+
+  const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
+
+  const addFR = () => {
+    const next = form.functional_requirements.length + 1;
+    set('functional_requirements', [...form.functional_requirements, { id: 'FR-' + next, title: '', description: '', priority: 'medium' }]);
+  };
+  const removeFR = idx => set('functional_requirements', form.functional_requirements.filter((_, i) => i !== idx));
+  const updateFR = (idx, field, val) => {
+    const updated = [...form.functional_requirements];
+    updated[idx] = { ...updated[idx], [field]: val };
+    set('functional_requirements', updated);
+  };
+
+  const addNFR = () => {
+    const next = form.non_functional_requirements.length + 1;
+    set('non_functional_requirements', [...form.non_functional_requirements, { id: 'NFR-' + next, title: '', description: '', category: 'performance' }]);
+  };
+  const removeNFR = idx => set('non_functional_requirements', form.non_functional_requirements.filter((_, i) => i !== idx));
+  const updateNFR = (idx, field, val) => {
+    const updated = [...form.non_functional_requirements];
+    updated[idx] = { ...updated[idx], [field]: val };
+    set('non_functional_requirements', updated);
+  };
+
+  const addAC = () => {
+    const next = form.acceptance_criteria.length + 1;
+    set('acceptance_criteria', [...form.acceptance_criteria, { id: 'AC-' + next, description: '', condition: '' }]);
+  };
+  const removeAC = idx => set('acceptance_criteria', form.acceptance_criteria.filter((_, i) => i !== idx));
+  const updateAC = (idx, field, val) => {
+    const updated = [...form.acceptance_criteria];
+    updated[idx] = { ...updated[idx], [field]: val };
+    set('acceptance_criteria', updated);
+  };
+
+  const handleSave = async () => {
+    if (!form.title) return toast('Title is required', 'warning');
+    setSaving(true);
+    try {
+      if (srsId) {
+        await api.put('/srs/' + srsId, form);
+        toast('SRS updated!', 'success');
+      } else {
+        await api.post('/srs', form);
+        toast('SRS created!', 'success');
+      }
+      onBack();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <Loading />;
+
+  return (
+    <div>
+      <div className="flex-between mb-4">
+        <div>
+          <a style={{color:'var(--text-muted)',cursor:'pointer',fontSize:14}} onClick={onBack}>&larr; Back to SRS List</a>
+          <h2 style={{marginTop:8,fontFamily:'var(--font-heading)',fontSize:20}}>{srsId ? 'Edit SRS Document' : 'Create SRS Document'}</h2>
+        </div>
+        <button className="btn btn-primary" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save Document'}</button>
+      </div>
+
+      <div className="card">
+        <div className="card-body">
+          <div className="form-group">
+            <label className="form-label">Document Title <span className="required">*</span></label>
+            <input className="form-input" placeholder="Software Requirements Specification for..." value={form.title} onChange={e => set('title', e.target.value)} />
+          </div>
+
+          <h3 style={{fontSize:16,fontFamily:'var(--font-heading)',margin:'24px 0 16px',paddingBottom:8,borderBottom:'2px solid var(--primary)'}}>1. Introduction</h3>
+          <div className="form-group"><label className="form-label">Introduction</label><textarea className="form-textarea" placeholder="Overview of the document..." value={form.introduction} onChange={e => set('introduction', e.target.value)} /></div>
+          <div className="form-row">
+            <div className="form-group"><label className="form-label">Purpose</label><textarea className="form-textarea" placeholder="Purpose of this SRS..." value={form.purpose} onChange={e => set('purpose', e.target.value)} /></div>
+            <div className="form-group"><label className="form-label">Scope</label><textarea className="form-textarea" placeholder="Scope of the software..." value={form.scope} onChange={e => set('scope', e.target.value)} /></div>
+          </div>
+          <div className="form-group"><label className="form-label">Definitions, Acronyms, Abbreviations</label><textarea className="form-textarea" placeholder="Define key terms..." value={form.definitions} onChange={e => set('definitions', e.target.value)} /></div>
+
+          <h3 style={{fontSize:16,fontFamily:'var(--font-heading)',margin:'24px 0 16px',paddingBottom:8,borderBottom:'2px solid var(--primary)'}}>2. Overall Description</h3>
+          <div className="form-group"><label className="form-label">Overall Description</label><textarea className="form-textarea" placeholder="General description of the product..." value={form.overall_description} onChange={e => set('overall_description', e.target.value)} /></div>
+          <div className="form-row">
+            <div className="form-group"><label className="form-label">Product Perspective</label><textarea className="form-textarea" placeholder="How the product fits in the larger system..." value={form.product_perspective} onChange={e => set('product_perspective', e.target.value)} /></div>
+            <div className="form-group"><label className="form-label">Product Features</label><textarea className="form-textarea" placeholder="High-level summary of features..." value={form.product_features} onChange={e => set('product_features', e.target.value)} /></div>
+          </div>
+          <div className="form-row">
+            <div className="form-group"><label className="form-label">User Characteristics</label><textarea className="form-textarea" placeholder="Describe the target users..." value={form.user_characteristics} onChange={e => set('user_characteristics', e.target.value)} /></div>
+            <div className="form-group"><label className="form-label">Constraints</label><textarea className="form-textarea" placeholder="Limitations and constraints..." value={form.constraints} onChange={e => set('constraints', e.target.value)} /></div>
+          </div>
+          <div className="form-group"><label className="form-label">Assumptions & Dependencies</label><textarea className="form-textarea" placeholder="Assumptions made and external dependencies..." value={form.assumptions_dependencies} onChange={e => set('assumptions_dependencies', e.target.value)} /></div>
+
+          <h3 style={{fontSize:16,fontFamily:'var(--font-heading)',margin:'24px 0 16px',paddingBottom:8,borderBottom:'2px solid var(--primary)'}}>3. Functional Requirements</h3>
+          <div className="dynamic-list">
+            {form.functional_requirements.map((fr, idx) => (
+              <div key={idx} className="dynamic-list-item" style={{flexDirection:'column',alignItems:'stretch',padding:16,background:'var(--light)',borderRadius:8,marginBottom:12}}>
+                <div style={{display:'flex',justifyContent:'space-between',marginBottom:8}}>
+                  <strong style={{fontSize:13,color:'var(--primary)'}}>FR-{idx + 1}</strong>
+                  {form.functional_requirements.length > 1 && <button className="btn-remove" onClick={() => removeFR(idx)}>&times;</button>}
+                </div>
+                <div className="form-row" style={{marginBottom:8}}>
+                  <input className="form-input" placeholder="Requirement title" value={fr.title} onChange={e => updateFR(idx, 'title', e.target.value)} />
+                  <select className="form-select" value={fr.priority} onChange={e => updateFR(idx, 'priority', e.target.value)}>
+                    <option value="low">Low Priority</option><option value="medium">Medium Priority</option><option value="high">High Priority</option><option value="critical">Critical</option>
+                  </select>
+                </div>
+                <textarea className="form-textarea" style={{minHeight:60}} placeholder="Detailed description of this requirement..." value={fr.description} onChange={e => updateFR(idx, 'description', e.target.value)} />
+              </div>
+            ))}
+            <button className="btn-add-item" onClick={addFR}>+ Add Functional Requirement</button>
+          </div>
+
+          <h3 style={{fontSize:16,fontFamily:'var(--font-heading)',margin:'24px 0 16px',paddingBottom:8,borderBottom:'2px solid var(--primary)'}}>4. Non-Functional Requirements</h3>
+          <div className="dynamic-list">
+            {form.non_functional_requirements.map((nfr, idx) => (
+              <div key={idx} className="dynamic-list-item" style={{flexDirection:'column',alignItems:'stretch',padding:16,background:'var(--light)',borderRadius:8,marginBottom:12}}>
+                <div style={{display:'flex',justifyContent:'space-between',marginBottom:8}}>
+                  <strong style={{fontSize:13,color:'var(--info)'}}>NFR-{idx + 1}</strong>
+                  {form.non_functional_requirements.length > 1 && <button className="btn-remove" onClick={() => removeNFR(idx)}>&times;</button>}
+                </div>
+                <div className="form-row" style={{marginBottom:8}}>
+                  <input className="form-input" placeholder="Requirement title" value={nfr.title} onChange={e => updateNFR(idx, 'title', e.target.value)} />
+                  <select className="form-select" value={nfr.category} onChange={e => updateNFR(idx, 'category', e.target.value)}>
+                    <option value="performance">Performance</option><option value="security">Security</option><option value="usability">Usability</option>
+                    <option value="reliability">Reliability</option><option value="scalability">Scalability</option><option value="maintainability">Maintainability</option>
+                  </select>
+                </div>
+                <textarea className="form-textarea" style={{minHeight:60}} placeholder="Detailed description..." value={nfr.description} onChange={e => updateNFR(idx, 'description', e.target.value)} />
+              </div>
+            ))}
+            <button className="btn-add-item" onClick={addNFR}>+ Add Non-Functional Requirement</button>
+          </div>
+
+          <h3 style={{fontSize:16,fontFamily:'var(--font-heading)',margin:'24px 0 16px',paddingBottom:8,borderBottom:'2px solid var(--primary)'}}>5. Interface & System Requirements</h3>
+          <div className="form-row">
+            <div className="form-group"><label className="form-label">External Interfaces</label><textarea className="form-textarea" placeholder="External interface requirements..." value={form.external_interfaces} onChange={e => set('external_interfaces', e.target.value)} /></div>
+            <div className="form-group"><label className="form-label">System Requirements</label><textarea className="form-textarea" placeholder="Hardware, software and other system requirements..." value={form.system_requirements} onChange={e => set('system_requirements', e.target.value)} /></div>
+          </div>
+
+          <h3 style={{fontSize:16,fontFamily:'var(--font-heading)',margin:'24px 0 16px',paddingBottom:8,borderBottom:'2px solid var(--primary)'}}>6. Acceptance Criteria</h3>
+          <div className="dynamic-list">
+            {form.acceptance_criteria.map((ac, idx) => (
+              <div key={idx} className="dynamic-list-item" style={{flexDirection:'column',alignItems:'stretch',padding:16,background:'var(--light)',borderRadius:8,marginBottom:12}}>
+                <div style={{display:'flex',justifyContent:'space-between',marginBottom:8}}>
+                  <strong style={{fontSize:13,color:'var(--success)'}}>AC-{idx + 1}</strong>
+                  {form.acceptance_criteria.length > 1 && <button className="btn-remove" onClick={() => removeAC(idx)}>&times;</button>}
+                </div>
+                <input className="form-input" style={{marginBottom:8}} placeholder="Acceptance criteria description" value={ac.description} onChange={e => updateAC(idx, 'description', e.target.value)} />
+                <input className="form-input" placeholder="Pass condition" value={ac.condition} onChange={e => updateAC(idx, 'condition', e.target.value)} />
+              </div>
+            ))}
+            <button className="btn-add-item" onClick={addAC}>+ Add Acceptance Criteria</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SRSViewer({ srsId, onBack, onEdit }) {
+  const [srs, setSrs] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const toast = useToast();
+
+  useEffect(() => {
+    api.get('/srs/' + srsId).then(d => {
+      const doc = d.document || d.srs || d;
+      if (d.revisions) doc.revisions = d.revisions;
+      setSrs(doc);
+    }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  }, [srsId]);
+
+  if (loading) return <Loading />;
+  if (!srs) return null;
+
+  const exportSrs = () => {
+    window.open(API_BASE + '/srs/' + srsId + '/export', '_blank');
+  };
+
+  return (
+    <div>
+      <div className="flex-between mb-4">
+        <div>
+          <a style={{color:'var(--text-muted)',cursor:'pointer',fontSize:14}} onClick={onBack}>&larr; Back to SRS List</a>
+          <h2 style={{marginTop:8,fontFamily:'var(--font-heading)',fontSize:20}}>{srs.title}</h2>
+          <div style={{display:'flex',gap:8,marginTop:8}}>
+            <span className={`badge badge-${statusBadgeClass(srs.status)}`}>{(srs.status || 'draft').replace(/_/g, ' ')}</span>
+            <span className="badge badge-secondary">v{srs.version || 1}</span>
+          </div>
+        </div>
+        <div style={{display:'flex',gap:8}}>
+          <button className="btn btn-secondary btn-sm" onClick={exportSrs}>Export</button>
+          <button className="btn btn-primary btn-sm" onClick={() => onEdit(srsId)}>Edit</button>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-body srs-doc">
+          {srs.introduction && <div className="srs-section"><h3>1. Introduction</h3><p>{srs.introduction}</p>
+            {srs.purpose && <><h4>1.1 Purpose</h4><p>{srs.purpose}</p></>}
+            {srs.scope && <><h4>1.2 Scope</h4><p>{srs.scope}</p></>}
+            {srs.definitions && <><h4>1.3 Definitions</h4><p>{srs.definitions}</p></>}
+          </div>}
+
+          {(srs.overall_description || srs.product_perspective || srs.product_features) && <div className="srs-section"><h3>2. Overall Description</h3>
+            {srs.overall_description && <p>{srs.overall_description}</p>}
+            {srs.product_perspective && <><h4>2.1 Product Perspective</h4><p>{srs.product_perspective}</p></>}
+            {srs.product_features && <><h4>2.2 Product Features</h4><p>{srs.product_features}</p></>}
+            {srs.user_characteristics && <><h4>2.3 User Characteristics</h4><p>{srs.user_characteristics}</p></>}
+            {srs.constraints && <><h4>2.4 Constraints</h4><p>{srs.constraints}</p></>}
+            {srs.assumptions_dependencies && <><h4>2.5 Assumptions & Dependencies</h4><p>{srs.assumptions_dependencies}</p></>}
+          </div>}
+
+          {srs.functional_requirements && srs.functional_requirements.length > 0 && <div className="srs-section"><h3>3. Functional Requirements</h3>
+            {srs.functional_requirements.map((fr, i) => (
+              <div key={i} className="srs-req-item">
+                <strong>{fr.id || 'FR-' + (i+1)}: {fr.title} <span className={`badge badge-sm badge-${fr.priority === 'critical' || fr.priority === 'high' ? 'danger' : fr.priority === 'medium' ? 'warning' : 'info'}`}>{fr.priority}</span></strong>
+                <p>{fr.description}</p>
+              </div>
+            ))}
+          </div>}
+
+          {srs.non_functional_requirements && srs.non_functional_requirements.length > 0 && <div className="srs-section"><h3>4. Non-Functional Requirements</h3>
+            {srs.non_functional_requirements.map((nfr, i) => (
+              <div key={i} className="srs-req-item" style={{borderLeftColor:'var(--info)'}}>
+                <strong>{nfr.id || 'NFR-' + (i+1)}: {nfr.title} <span className="badge badge-sm badge-info">{nfr.category}</span></strong>
+                <p>{nfr.description}</p>
+              </div>
+            ))}
+          </div>}
+
+          {(srs.external_interfaces || srs.system_requirements) && <div className="srs-section"><h3>5. Interface & System Requirements</h3>
+            {srs.external_interfaces && <><h4>5.1 External Interfaces</h4><p>{srs.external_interfaces}</p></>}
+            {srs.system_requirements && <><h4>5.2 System Requirements</h4><p>{srs.system_requirements}</p></>}
+          </div>}
+
+          {srs.acceptance_criteria && srs.acceptance_criteria.length > 0 && <div className="srs-section"><h3>6. Acceptance Criteria</h3>
+            {srs.acceptance_criteria.map((ac, i) => (
+              <div key={i} className="srs-req-item" style={{borderLeftColor:'var(--success)'}}>
+                <strong>{ac.id || 'AC-' + (i+1)}</strong>
+                <p>{ac.description}{ac.condition ? ' | Condition: ' + ac.condition : ''}</p>
+              </div>
+            ))}
+          </div>}
+
+          {srs.revisions && srs.revisions.length > 0 && <div className="srs-section"><h3>Revision History</h3>
+            <div className="table-wrap"><table><thead><tr><th>Version</th><th>Date</th><th>Changes</th></tr></thead>
+              <tbody>{srs.revisions.map((r, i) => <tr key={i}><td>v{r.version}</td><td>{formatDate(r.created_at)}</td><td>{r.changes || r.description || 'Updated'}</td></tr>)}</tbody>
+            </table></div>
+          </div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Assessments Tab
+// ============================================================
+
+function AssessmentsTab({ projectId }) {
+  const [assessments, setAssessments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const [viewId, setViewId] = useState(null);
+  const toast = useToast();
+
+  const load = () => {
+    setLoading(true);
+    api.get('/assessments/project/' + projectId).then(d => setAssessments(d.assessments || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  };
+
+  useEffect(load, [projectId]);
+
+  if (loading) return <Loading />;
+  if (viewId) return <AssessmentDetail assessmentId={viewId} onBack={() => { setViewId(null); load(); }} />;
+  if (showCreate) return <CreateAssessment projectId={projectId} onBack={() => { setShowCreate(false); load(); }} />;
+
+  return (
+    <div>
+      <div className="flex-between mb-4">
+        <h3 style={{fontFamily:'var(--font-heading)',fontSize:16}}>Assessments</h3>
+        <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>+ New Assessment</button>
+      </div>
+
+      {assessments.length === 0 ? (
+        <EmptyState icon={'\uD83D\uDCCA'} title="No assessments" description="Run code quality, security, or other assessments." action={<button className="btn btn-primary" onClick={() => setShowCreate(true)}>Create Assessment</button>} />
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Title</th><th>Type</th><th>Score</th><th>Status</th><th>Date</th><th></th></tr></thead>
+            <tbody>
+              {assessments.map(a => {
+                const score = a.overall_score || a.score || 0;
+                return (
+                  <tr key={a.id || a._id}>
+                    <td style={{fontWeight:500,cursor:'pointer'}} onClick={() => setViewId(a.id || a._id)}>{a.title}</td>
+                    <td><span className="badge badge-info">{ASSESSMENT_LABELS[a.type] || a.type}</span></td>
+                    <td>
+                      <span style={{fontWeight:600,color: score >= 70 ? 'var(--success)' : score >= 50 ? 'var(--warning)' : 'var(--danger)'}}>{score}%</span>
+                    </td>
+                    <td><span className={`badge badge-${statusBadgeClass(a.status)}`}>{(a.status || 'draft').replace(/_/g, ' ')}</span></td>
+                    <td className="text-muted text-sm">{formatDate(a.created_at)}</td>
+                    <td><button className="btn btn-ghost btn-sm" onClick={() => setViewId(a.id || a._id)}>View</button></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CreateAssessment({ projectId, onBack }) {
+  const [type, setType] = useState('code_quality');
+  const [title, setTitle] = useState('');
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+
+  const handleCreate = async () => {
+    if (!title) return toast('Title is required', 'warning');
+    setSaving(true);
+    try {
+      await api.post('/assessments', { project_id: projectId, type, title, use_template: true });
+      toast('Assessment created!', 'success');
+      onBack();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div>
+      <a style={{color:'var(--text-muted)',cursor:'pointer',fontSize:14}} onClick={onBack}>&larr; Back to Assessments</a>
+      <h2 style={{marginTop:8,fontFamily:'var(--font-heading)',fontSize:20,marginBottom:20}}>Create Assessment</h2>
+      <div className="card" style={{maxWidth:600}}>
+        <div className="card-body">
+          <div className="form-group">
+            <label className="form-label">Assessment Title <span className="required">*</span></label>
+            <input className="form-input" placeholder="e.g. Sprint 5 Code Quality Review" value={title} onChange={e => setTitle(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Assessment Type</label>
+            <select className="form-select" value={type} onChange={e => setType(e.target.value)}>
+              {ASSESSMENT_TYPES.map(t => <option key={t} value={t}>{ASSESSMENT_LABELS[t]}</option>)}
+            </select>
+            <div className="form-hint">Template criteria will be loaded automatically based on the type.</div>
+          </div>
+          <div style={{display:'flex',gap:10,marginTop:24}}>
+            <button className="btn btn-secondary" onClick={onBack}>Cancel</button>
+            <button className="btn btn-primary" onClick={handleCreate} disabled={saving}>{saving ? 'Creating...' : 'Create Assessment'}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AssessmentDetail({ assessmentId, onBack }) {
+  const [assessment, setAssessment] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [criteria, setCriteria] = useState([]);
+  const [findings, setFindings] = useState([]);
+  const [recommendations, setRecommendations] = useState([]);
+  const [blockers, setBlockers] = useState([]);
+  const [newFinding, setNewFinding] = useState('');
+  const [newRec, setNewRec] = useState('');
+  const [newBlocker, setNewBlocker] = useState('');
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+
+  useEffect(() => {
+    api.get('/assessments/' + assessmentId).then(d => {
+      const a = d.assessment || d;
+      setAssessment(a);
+      setCriteria(a.criteria || []);
+      setFindings(a.findings || []);
+      setRecommendations(a.recommendations || []);
+      setBlockers(a.blockers || []);
+    }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  }, [assessmentId]);
+
+  const overallScore = useMemo(() => {
+    if (criteria.length === 0) return 0;
+    const total = criteria.reduce((sum, c) => sum + (c.score || 0), 0);
+    return Math.round(total / criteria.length);
+  }, [criteria]);
+
+  const updateCriteria = (idx, field, val) => {
+    const updated = [...criteria];
+    updated[idx] = { ...updated[idx], [field]: field === 'score' ? Number(val) : val };
+    setCriteria(updated);
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await api.put('/assessments/' + assessmentId, { criteria, findings, recommendations, blockers });
+      toast('Assessment saved!', 'success');
+      setEditing(false);
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <Loading />;
+  if (!assessment) return null;
+
+  const scoreClass = overallScore >= 70 ? 'pass' : overallScore >= 50 ? 'warning' : 'fail';
+
+  return (
+    <div>
+      <div className="flex-between mb-4">
+        <div>
+          <a style={{color:'var(--text-muted)',cursor:'pointer',fontSize:14}} onClick={onBack}>&larr; Back to Assessments</a>
+          <h2 style={{marginTop:8,fontFamily:'var(--font-heading)',fontSize:20}}>{assessment.title}</h2>
+          <div style={{display:'flex',gap:8,marginTop:8}}>
+            <span className="badge badge-info">{ASSESSMENT_LABELS[assessment.type] || assessment.type}</span>
+            <span className={`badge badge-${statusBadgeClass(assessment.status)}`}>{(assessment.status || 'draft').replace(/_/g, ' ')}</span>
+          </div>
+        </div>
+        <div style={{display:'flex',gap:8}}>
+          {editing ? (
+            <><button className="btn btn-secondary btn-sm" onClick={() => setEditing(false)}>Cancel</button>
+            <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save'}</button></>
+          ) : (
+            <button className="btn btn-primary btn-sm" onClick={() => setEditing(true)}>Edit Scores</button>
+          )}
+        </div>
+      </div>
+
+      <div className="scorecard">
+        <div className="card mb-4">
+          <div className="card-body scorecard-overall">
+            <div className={`score-circle score-${scoreClass}`}>{overallScore}</div>
+            <div className="score-label">
+              Overall Score - {overallScore >= 70 ? 'PASS' : overallScore >= 50 ? 'NEEDS IMPROVEMENT' : 'FAIL'}
+            </div>
+          </div>
+        </div>
+
+        <div className="card mb-4">
+          <div className="card-header"><h3>Criteria Scores</h3></div>
+          <div className="card-body">
+            {criteria.length === 0 ? (
+              <p className="text-muted text-sm">No criteria defined for this assessment.</p>
+            ) : (
+              <div className="criteria-list">
+                {criteria.map((c, idx) => (
+                  <div key={idx} className="criteria-item">
+                    <div className="criteria-name">{c.name || c.title || 'Criterion ' + (idx + 1)}</div>
+                    {editing ? (
+                      <div className="criteria-input-group">
+                        <input type="range" className="criteria-slider" min="0" max="100" value={c.score || 0}
+                          onChange={e => updateCriteria(idx, 'score', e.target.value)} />
+                        <input type="number" className="criteria-score-input" min="0" max="100" value={c.score || 0}
+                          onChange={e => updateCriteria(idx, 'score', e.target.value)} />
+                      </div>
+                    ) : (
+                      <>
+                        <div className="criteria-bar-wrap">
+                          <div className={`criteria-bar ${(c.score || 0) >= 70 ? 'green' : (c.score || 0) >= 50 ? 'yellow' : 'red'}`} style={{width: (c.score || 0) + '%'}}></div>
+                        </div>
+                        <div className="criteria-score" style={{color: (c.score || 0) >= 70 ? 'var(--success)' : (c.score || 0) >= 50 ? 'var(--warning)' : 'var(--danger)'}}>{c.score || 0}%</div>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {editing && (
+              <div className="form-group mt-4">
+                <label className="form-label">Notes</label>
+                {criteria.map((c, idx) => (
+                  <div key={idx} style={{marginBottom:8}}>
+                    <label className="form-label text-sm">{c.name || 'Criterion ' + (idx+1)}</label>
+                    <input className="form-input" placeholder="Notes for this criterion..." value={c.notes || ''} onChange={e => updateCriteria(idx, 'notes', e.target.value)} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="dashboard-grid-equal">
+          <div className="card">
+            <div className="card-header"><h3>Findings</h3></div>
+            <div className="card-body">
+              <div className="findings-list">
+                {findings.map((f, i) => (
+                  <div key={i} className="finding-item">
+                    <span className="finding-item-icon">{'\uD83D\uDD0D'}</span>
+                    <p>{typeof f === 'string' ? f : f.text || f.description}</p>
+                    {editing && <button className="btn-remove" onClick={() => setFindings(prev => prev.filter((_, j) => j !== i))}>&times;</button>}
+                  </div>
+                ))}
+                {findings.length === 0 && <p className="text-muted text-sm">No findings recorded</p>}
+              </div>
+              {editing && (
+                <div style={{display:'flex',gap:8,marginTop:12}}>
+                  <input className="form-input" placeholder="Add a finding..." value={newFinding} onChange={e => setNewFinding(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter' && newFinding.trim()) { setFindings(prev => [...prev, newFinding.trim()]); setNewFinding(''); }}} />
+                  <button className="btn btn-secondary btn-sm" onClick={() => { if (newFinding.trim()) { setFindings(prev => [...prev, newFinding.trim()]); setNewFinding(''); }}}>Add</button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-header"><h3>Recommendations</h3></div>
+            <div className="card-body">
+              <div className="findings-list">
+                {recommendations.map((r, i) => (
+                  <div key={i} className="finding-item">
+                    <span className="finding-item-icon">{'\uD83D\uDCA1'}</span>
+                    <p>{typeof r === 'string' ? r : r.text || r.description}</p>
+                    {editing && <button className="btn-remove" onClick={() => setRecommendations(prev => prev.filter((_, j) => j !== i))}>&times;</button>}
+                  </div>
+                ))}
+                {recommendations.length === 0 && <p className="text-muted text-sm">No recommendations yet</p>}
+              </div>
+              {editing && (
+                <div style={{display:'flex',gap:8,marginTop:12}}>
+                  <input className="form-input" placeholder="Add a recommendation..." value={newRec} onChange={e => setNewRec(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter' && newRec.trim()) { setRecommendations(prev => [...prev, newRec.trim()]); setNewRec(''); }}} />
+                  <button className="btn btn-secondary btn-sm" onClick={() => { if (newRec.trim()) { setRecommendations(prev => [...prev, newRec.trim()]); setNewRec(''); }}}>Add</button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-header"><h3>Blockers</h3></div>
+          <div className="card-body">
+            <div className="findings-list">
+              {blockers.map((b, i) => (
+                <div key={i} className="finding-item" style={{background:'var(--danger-bg)'}}>
+                  <span className="finding-item-icon">{'\uD83D\uDED1'}</span>
+                  <p>{typeof b === 'string' ? b : b.text || b.description}</p>
+                  {editing && <button className="btn-remove" onClick={() => setBlockers(prev => prev.filter((_, j) => j !== i))}>&times;</button>}
+                </div>
+              ))}
+              {blockers.length === 0 && <p className="text-muted text-sm">No blockers identified</p>}
+            </div>
+            {editing && (
+              <div style={{display:'flex',gap:8,marginTop:12}}>
+                <input className="form-input" placeholder="Add a blocker..." value={newBlocker} onChange={e => setNewBlocker(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && newBlocker.trim()) { setBlockers(prev => [...prev, newBlocker.trim()]); setNewBlocker(''); }}} />
+                <button className="btn btn-danger btn-sm" onClick={() => { if (newBlocker.trim()) { setBlockers(prev => [...prev, newBlocker.trim()]); setNewBlocker(''); }}}>Add</button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Tasks Tab
+// ============================================================
+
+function TasksTab({ projectId }) {
+  const [view, setView] = useState('board');
+  const [division, setDivision] = useState('all');
+  const [tasks, setTasks] = useState([]);
+  const [boardData, setBoardData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const [viewTask, setViewTask] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [users, setUsers] = useState([]);
+  const toast = useToast();
+
+  const load = () => {
+    setLoading(true);
+    const params = division !== 'all' ? '?division=' + division : '';
+    if (view === 'board') {
+      api.get('/tasks/project/' + projectId + '/board' + params).then(d => setBoardData(d.board || d)).catch(() => {
+        // fallback to list
+        api.get('/tasks/project/' + projectId + params).then(d => {
+          const list = d.tasks || [];
+          const board = {};
+          TASK_STATUSES.forEach(s => board[s] = list.filter(t => t.status === s));
+          setBoardData(board);
+        }).catch(e => toast(e.message, 'error'));
+      }).finally(() => setLoading(false));
+    } else {
+      let q = '?';
+      if (division !== 'all') q += 'division=' + division + '&';
+      if (statusFilter) q += 'status=' + statusFilter;
+      api.get('/tasks/project/' + projectId + q).then(d => setTasks(d.tasks || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    }
+  };
+
+  useEffect(load, [projectId, view, division, statusFilter]);
+  useEffect(() => {
+    api.get('/users').then(d => setUsers(d.users || [])).catch(() => {});
+  }, []);
+
+  const moveTask = async (taskId, newStatus) => {
+    try {
+      await api.put('/tasks/' + taskId, { status: newStatus });
+      load();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
+
+  if (loading) return <Loading />;
+
+  return (
+    <div>
+      <div className="flex-between mb-4">
+        <h3 style={{fontFamily:'var(--font-heading)',fontSize:16}}>Task Board</h3>
+        <div style={{display:'flex',gap:8}}>
+          <div className="view-toggle">
+            <button className={`view-toggle-btn ${view === 'board' ? 'active' : ''}`} onClick={() => setView('board')}>{'\u2593'}</button>
+            <button className={`view-toggle-btn ${view === 'list' ? 'active' : ''}`} onClick={() => setView('list')}>{'\u2630'}</button>
+          </div>
+          <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>+ New Task</button>
+        </div>
+      </div>
+
+      <div className="kanban-divisions">
+        {['all', ...DIVISIONS].map(d => (
+          <button key={d} className={`kanban-div-tab ${division === d ? 'active' : ''}`} onClick={() => setDivision(d)}>
+            {d === 'all' ? 'All' : d.charAt(0).toUpperCase() + d.slice(1)}
+          </button>
+        ))}
+      </div>
+
+      {view === 'board' ? (
+        <div className="kanban-board">
+          {TASK_STATUSES.map(status => {
+            const columnTasks = boardData ? (boardData[status] || []) : [];
+            return (
+              <div key={status} className="kanban-column">
+                <div className="kanban-column-header">
+                  <span className="kanban-column-title">{STATUS_LABELS[status]}</span>
+                  <span className="kanban-column-count">{columnTasks.length}</span>
+                </div>
+                <div className="kanban-column-body">
+                  {columnTasks.map(task => (
+                    <div key={task.id || task._id} className="kanban-card" onClick={() => setViewTask(task.id || task._id)}>
+                      <div className="kanban-card-title">{task.title}</div>
+                      <div className="kanban-card-meta">
+                        <div className="kanban-card-meta-left">
+                          <span className={`priority-dot priority-${task.priority || 1}`}></span>
+                          <span className="badge badge-sm badge-secondary">{task.division || 'general'}</span>
+                        </div>
+                        {task.due_date && <span className="kanban-card-date">{formatDate(task.due_date)}</span>}
+                      </div>
+                      {task.assigned_to_user && (
+                        <div style={{marginTop:8}}>
+                          <div className="kanban-card-assignee">{initials(task.assigned_to_user)}</div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  {columnTasks.length === 0 && <div style={{textAlign:'center',padding:20,fontSize:12,color:'var(--text-muted)'}}>No tasks</div>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div>
+          <div className="filter-bar">
+            <select className="form-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+              <option value="">All Statuses</option>
+              {TASK_STATUSES.map(s => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+            </select>
+          </div>
+          <div className="card">
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Priority</th><th>Title</th><th>Status</th><th>Division</th><th>Assignee</th><th>Due Date</th></tr></thead>
+                <tbody>
+                  {tasks.map(t => (
+                    <tr key={t.id || t._id} style={{cursor:'pointer'}} onClick={() => setViewTask(t.id || t._id)}>
+                      <td><span className={`priority-dot priority-${t.priority || 1}`}></span> {priorityLabel(t.priority)}</td>
+                      <td style={{fontWeight:500}}>{t.title}</td>
+                      <td><span className={`badge badge-${statusBadgeClass(t.status)}`}>{STATUS_LABELS[t.status] || t.status}</span></td>
+                      <td><span className="badge badge-secondary">{t.division}</span></td>
+                      <td>{t.assigned_to_user ? userName(t.assigned_to_user) : '-'}</td>
+                      <td className="text-muted text-sm">{formatDate(t.due_date)}</td>
+                    </tr>
+                  ))}
+                  {tasks.length === 0 && <tr><td colSpan="6" style={{textAlign:'center',padding:40,color:'var(--text-muted)'}}>No tasks found</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showCreate && <CreateTaskModal projectId={projectId} users={users} onClose={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); load(); }} />}
+      {viewTask && <TaskDetailModal taskId={viewTask} users={users} onClose={() => { setViewTask(null); load(); }} />}
+    </div>
+  );
+}
+
+function CreateTaskModal({ projectId, users, onClose, onCreated }) {
+  const [form, setForm] = useState({ project_id: projectId, title: '', description: '', division: 'fullstack', priority: 3, assigned_to: '', due_date: '' });
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+
+  const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
+
+  const handleSubmit = async e => {
+    e.preventDefault();
+    if (!form.title) return toast('Title is required', 'warning');
+    setSaving(true);
+    try {
+      const payload = { ...form, priority: Number(form.priority) };
+      if (!payload.assigned_to) delete payload.assigned_to;
+      if (!payload.due_date) delete payload.due_date;
+      await api.post('/tasks', payload);
+      toast('Task created!', 'success');
+      onCreated();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal title="Create Task" onClose={onClose} footer={
+      <><button className="btn btn-secondary" onClick={onClose}>Cancel</button>
+      <button className="btn btn-primary" onClick={handleSubmit} disabled={saving}>{saving ? 'Creating...' : 'Create Task'}</button></>
+    }>
+      <form onSubmit={handleSubmit}>
+        <div className="form-group"><label className="form-label">Title <span className="required">*</span></label><input className="form-input" placeholder="Task title" value={form.title} onChange={e => set('title', e.target.value)} /></div>
+        <div className="form-group"><label className="form-label">Description</label><textarea className="form-textarea" placeholder="Describe the task..." value={form.description} onChange={e => set('description', e.target.value)} /></div>
+        <div className="form-row">
+          <div className="form-group"><label className="form-label">Division</label><select className="form-select" value={form.division} onChange={e => set('division', e.target.value)}>
+            {DIVISIONS.map(d => <option key={d} value={d}>{d.charAt(0).toUpperCase() + d.slice(1)}</option>)}
+          </select></div>
+          <div className="form-group"><label className="form-label">Priority (1-5)</label><select className="form-select" value={form.priority} onChange={e => set('priority', e.target.value)}>
+            {[1,2,3,4,5].map(p => <option key={p} value={p}>{p} - {priorityLabel(p)}</option>)}
+          </select></div>
+        </div>
+        <div className="form-row">
+          <div className="form-group"><label className="form-label">Assign To</label><select className="form-select" value={form.assigned_to} onChange={e => set('assigned_to', e.target.value)}>
+            <option value="">Unassigned</option>
+            {users.map(u => <option key={u.id || u._id} value={u.id || u._id}>{userName(u)}</option>)}
+          </select></div>
+          <div className="form-group"><label className="form-label">Due Date</label><input className="form-input" type="date" value={form.due_date} onChange={e => set('due_date', e.target.value)} /></div>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function TaskDetailModal({ taskId, users, onClose }) {
+  const [task, setTask] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [newComment, setNewComment] = useState('');
+  const [posting, setPosting] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({});
+  const toast = useToast();
+
+  useEffect(() => {
+    Promise.all([
+      api.get('/tasks/' + taskId).catch(() => null),
+      api.get('/tasks/' + taskId + '/comments').catch(() => ({ comments: [] })),
+    ]).then(([t, c]) => {
+      const taskData = t?.task || t;
+      setTask(taskData);
+      setEditForm({ status: taskData?.status, priority: taskData?.priority, assigned_to: taskData?.assigned_to || '' });
+      setComments(c?.comments || []);
+    }).finally(() => setLoading(false));
+  }, [taskId]);
+
+  const postComment = async () => {
+    if (!newComment.trim()) return;
+    setPosting(true);
+    try {
+      await api.post('/tasks/' + taskId + '/comments', { content: newComment });
+      setNewComment('');
+      const c = await api.get('/tasks/' + taskId + '/comments').catch(() => ({ comments: [] }));
+      setComments(c.comments || []);
+      toast('Comment added', 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setPosting(false);
+    }
+  };
+
+  const saveEdit = async () => {
+    try {
+      await api.put('/tasks/' + taskId, editForm);
+      toast('Task updated!', 'success');
+      setEditing(false);
+      const t = await api.get('/tasks/' + taskId).catch(() => null);
+      if (t) setTask(t.task || t);
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
+
+  if (loading) return <Modal title="Loading..." onClose={onClose}><Loading /></Modal>;
+  if (!task) return null;
+
+  return (
+    <Modal title={task.title} onClose={onClose} size="lg">
+      <div style={{display:'flex',gap:8,marginBottom:16,flexWrap:'wrap'}}>
+        <span className={`badge badge-${statusBadgeClass(task.status)}`}>{STATUS_LABELS[task.status] || task.status}</span>
+        <span className="badge badge-secondary">{task.division}</span>
+        <span className="badge badge-info">P{task.priority} - {priorityLabel(task.priority)}</span>
+      </div>
+
+      {editing ? (
+        <div className="mb-4" style={{padding:16,background:'var(--light)',borderRadius:8}}>
+          <div className="form-row">
+            <div className="form-group"><label className="form-label">Status</label><select className="form-select" value={editForm.status} onChange={e => setEditForm(p => ({...p, status: e.target.value}))}>
+              {TASK_STATUSES.map(s => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+            </select></div>
+            <div className="form-group"><label className="form-label">Priority</label><select className="form-select" value={editForm.priority} onChange={e => setEditForm(p => ({...p, priority: Number(e.target.value)}))}>
+              {[1,2,3,4,5].map(p => <option key={p} value={p}>{p} - {priorityLabel(p)}</option>)}
+            </select></div>
+          </div>
+          <div className="form-group"><label className="form-label">Assign To</label><select className="form-select" value={editForm.assigned_to} onChange={e => setEditForm(p => ({...p, assigned_to: e.target.value}))}>
+            <option value="">Unassigned</option>
+            {users.map(u => <option key={u.id || u._id} value={u.id || u._id}>{userName(u)}</option>)}
+          </select></div>
+          <div style={{display:'flex',gap:8}}>
+            <button className="btn btn-primary btn-sm" onClick={saveEdit}>Save Changes</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => setEditing(false)}>Cancel</button>
+          </div>
+        </div>
+      ) : (
+        <div className="mb-4">
+          <button className="btn btn-ghost btn-sm" onClick={() => setEditing(true)}>Edit Task</button>
+        </div>
+      )}
+
+      {task.description && <div className="mb-4"><label className="form-label">Description</label><p style={{fontSize:14,lineHeight:1.6}}>{task.description}</p></div>}
+
+      <div style={{display:'flex',gap:16,marginBottom:16,fontSize:13,color:'var(--text-muted)'}}>
+        {task.assigned_to_user && <span>Assigned to: <strong>{userName(task.assigned_to_user)}</strong></span>}
+        {task.due_date && <span>Due: <strong>{formatDate(task.due_date)}</strong></span>}
+        <span>Created: {formatDate(task.created_at)}</span>
+      </div>
+
+      <div style={{borderTop:'1px solid var(--border)',paddingTop:16}}>
+        <h4 style={{fontFamily:'var(--font-heading)',fontSize:14,marginBottom:12}}>COMMENTS ({comments.length})</h4>
+        <div>
+          {comments.map((c, i) => (
+            <div key={i} className="comment">
+              <div className="comment-avatar">{initials(c.user || c.author || {})}</div>
+              <div className="comment-body">
+                <div className="comment-header">
+                  <span className="comment-author">{userName(c.user || c.author || {})}</span>
+                  <span className="comment-date">{timeAgo(c.created_at)}</span>
+                </div>
+                <div className="comment-text">{c.content || c.text}</div>
+              </div>
+            </div>
+          ))}
+          {comments.length === 0 && <p className="text-muted text-sm">No comments yet</p>}
+        </div>
+        <div style={{display:'flex',gap:8,marginTop:12}}>
+          <input className="form-input" placeholder="Write a comment..." value={newComment} onChange={e => setNewComment(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') postComment(); }} />
+          <button className="btn btn-primary btn-sm" onClick={postComment} disabled={posting}>{posting ? '...' : 'Post'}</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+// ============================================================
+// Knowledge Base Tab
+// ============================================================
+
+function KnowledgeTab({ projectId }) {
+  const [files, setFiles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [category, setCategory] = useState('');
+  const [showUpload, setShowUpload] = useState(false);
+  const [showInline, setShowInline] = useState(false);
+  const [viewFile, setViewFile] = useState(null);
+  const toast = useToast();
+
+  const load = () => {
+    setLoading(true);
+    const q = category ? '?category=' + category : '';
+    api.get('/knowledge/project/' + projectId + q).then(d => setFiles(d.files || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  };
+
+  useEffect(load, [projectId, category]);
+
+  if (viewFile) return <KnowledgeViewer fileId={viewFile} projectId={projectId} onBack={() => { setViewFile(null); load(); }} />;
+
+  return (
+    <div>
+      <div className="flex-between mb-4">
+        <h3 style={{fontFamily:'var(--font-heading)',fontSize:16}}>Knowledge Base</h3>
+        <div style={{display:'flex',gap:8}}>
+          <button className="btn btn-secondary btn-sm" onClick={() => setShowUpload(true)}>Upload File</button>
+          <button className="btn btn-primary btn-sm" onClick={() => setShowInline(true)}>+ Create Entry</button>
+        </div>
+      </div>
+
+      <div className="category-filters">
+        <button className={`category-pill ${category === '' ? 'active' : ''}`} onClick={() => setCategory('')}>All</button>
+        {KB_CATEGORIES.map(c => (
+          <button key={c} className={`category-pill ${category === c ? 'active' : ''}`} onClick={() => setCategory(c)}>{c}</button>
+        ))}
+      </div>
+
+      {loading ? <Loading /> : files.length === 0 ? (
+        <EmptyState icon={'\uD83D\uDCDA'} title="No knowledge entries" description="Upload files or create inline entries to build your knowledge base." />
+      ) : (
+        <div className="kb-grid">
+          {files.map(f => (
+            <div key={f.id || f._id} className="kb-card" onClick={() => setViewFile(f.id || f._id)}>
+              <div className="kb-card-icon">{f.category === 'skill' ? '\uD83C\uDFAF' : f.category === 'rule' ? '\uD83D\uDCCF' : f.category === 'guideline' ? '\uD83D\uDCD6' : f.category === 'template' ? '\uD83D\uDCC4' : f.category === 'reference' ? '\uD83D\uDD16' : '\uD83C\uDFD3'}</div>
+              <div className="kb-card-title">{f.original_name || f.name || f.title}</div>
+              <div className="kb-card-desc">{f.content ? f.content.substring(0, 120) + '...' : 'No preview available'}</div>
+              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginTop:12}}>
+                <span className={`badge badge-${statusBadgeClass(f.category)}`}>{f.category}</span>
+                <span className="text-xs text-muted">{formatDate(f.updated_at || f.created_at)}</span>
+              </div>
+              {f.tags && f.tags.length > 0 && (
+                <div className="kb-card-tags">
+                  {f.tags.map(t => <span key={t} className="kb-tag">{t}</span>)}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {showUpload && <UploadFileModal projectId={projectId} onClose={() => setShowUpload(false)} onDone={() => { setShowUpload(false); load(); }} />}
+      {showInline && <InlineCreateModal projectId={projectId} onClose={() => setShowInline(false)} onDone={() => { setShowInline(false); load(); }} />}
+    </div>
+  );
+}
+
+function UploadFileModal({ projectId, onClose, onDone }) {
+  const [file, setFile] = useState(null);
+  const [cat, setCat] = useState('reference');
+  const [tags, setTags] = useState('');
+  const [dragOver, setDragOver] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef();
+  const toast = useToast();
+
+  const handleDrop = e => { e.preventDefault(); setDragOver(false); if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]); };
+
+  const handleUpload = async () => {
+    if (!file) return toast('Please select a file', 'warning');
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('project_id', projectId);
+      fd.append('category', cat);
+      fd.append('tags', tags);
+      await api.upload('/knowledge/upload', fd);
+      toast('File uploaded!', 'success');
+      onDone();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <Modal title="Upload Knowledge File" onClose={onClose} footer={
+      <><button className="btn btn-secondary" onClick={onClose}>Cancel</button>
+      <button className="btn btn-primary" onClick={handleUpload} disabled={uploading}>{uploading ? 'Uploading...' : 'Upload'}</button></>
+    }>
+      <div className={`upload-zone ${dragOver ? 'drag-over' : ''}`}
+        onDragOver={e => { e.preventDefault(); setDragOver(true); }} onDragLeave={() => setDragOver(false)} onDrop={handleDrop}
+        onClick={() => fileRef.current.click()}>
+        <span className="upload-zone-icon">{'\uD83D\uDCC2'}</span>
+        <div className="upload-zone-text">{file ? file.name : 'Drop file here or click to browse'}</div>
+        <div className="upload-zone-hint">Supports .md, .txt, and other text files</div>
+        <input ref={fileRef} type="file" style={{display:'none'}} onChange={e => { if (e.target.files[0]) setFile(e.target.files[0]); }} />
+      </div>
+      <div className="form-row mt-4">
+        <div className="form-group"><label className="form-label">Category</label><select className="form-select" value={cat} onChange={e => setCat(e.target.value)}>
+          {KB_CATEGORIES.map(c => <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>)}
+        </select></div>
+        <div className="form-group"><label className="form-label">Tags (comma-separated)</label><input className="form-input" placeholder="react, best-practices" value={tags} onChange={e => setTags(e.target.value)} /></div>
+      </div>
+    </Modal>
+  );
+}
+
+function InlineCreateModal({ projectId, onClose, onDone }) {
+  const [name, setName] = useState('');
+  const [content, setContent] = useState('');
+  const [cat, setCat] = useState('guideline');
+  const [tags, setTags] = useState('');
+  const [previewMode, setPreviewMode] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+
+  const handleSave = async () => {
+    if (!name || !content) return toast('Name and content are required', 'warning');
+    setSaving(true);
+    try {
+      const tagArr = tags.split(',').map(t => t.trim()).filter(Boolean);
+      await api.post('/knowledge', { project_id: projectId, original_name: name, content, category: cat, tags: tagArr });
+      toast('Knowledge entry created!', 'success');
+      onDone();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal title="Create Knowledge Entry" onClose={onClose} size="lg" footer={
+      <><button className="btn btn-secondary" onClick={onClose}>Cancel</button>
+      <button className="btn btn-primary" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Create Entry'}</button></>
+    }>
+      <div className="form-group"><label className="form-label">Name <span className="required">*</span></label><input className="form-input" placeholder="Entry name" value={name} onChange={e => setName(e.target.value)} /></div>
+      <div className="form-row">
+        <div className="form-group"><label className="form-label">Category</label><select className="form-select" value={cat} onChange={e => setCat(e.target.value)}>
+          {KB_CATEGORIES.map(c => <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>)}
+        </select></div>
+        <div className="form-group"><label className="form-label">Tags (comma-separated)</label><input className="form-input" placeholder="react, patterns" value={tags} onChange={e => setTags(e.target.value)} /></div>
+      </div>
+      <div className="form-group">
+        <label className="form-label">Content (Markdown) <span className="required">*</span></label>
+        <div className="inline-editor">
+          <div className="inline-editor-toolbar">
+            <button className={!previewMode ? 'active' : ''} onClick={() => setPreviewMode(false)}>Write</button>
+            <button className={previewMode ? 'active' : ''} onClick={() => setPreviewMode(true)}>Preview</button>
+          </div>
+          {previewMode ? (
+            <div className="md-viewer" style={{padding:16,minHeight:200}} dangerouslySetInnerHTML={{__html: renderMarkdown(content)}} />
+          ) : (
+            <textarea style={{width:'100%',minHeight:200,padding:16,border:'none',outline:'none',resize:'vertical',fontFamily:'"SF Mono","Fira Code",monospace',fontSize:14}} placeholder="Write your content in Markdown..." value={content} onChange={e => setContent(e.target.value)} />
+          )}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function KnowledgeViewer({ fileId, projectId, onBack }) {
+  const [file, setFile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [editContent, setEditContent] = useState('');
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+
+  useEffect(() => {
+    api.get('/knowledge/' + fileId).then(d => {
+      const f = d.file || d.knowledge || d;
+      setFile(f);
+      setEditContent(f.content || '');
+    }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  }, [fileId]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await api.put('/knowledge/' + fileId, { content: editContent });
+      toast('Entry updated!', 'success');
+      setFile(prev => ({ ...prev, content: editContent }));
+      setEditing(false);
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!confirm('Delete this knowledge entry?')) return;
+    try {
+      await api.del('/knowledge/' + fileId);
+      toast('Entry deleted', 'success');
+      onBack();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
+
+  if (loading) return <Loading />;
+  if (!file) return null;
+
+  return (
+    <div>
+      <div className="flex-between mb-4">
+        <div>
+          <a style={{color:'var(--text-muted)',cursor:'pointer',fontSize:14}} onClick={onBack}>&larr; Back to Knowledge Base</a>
+          <h2 style={{marginTop:8,fontFamily:'var(--font-heading)',fontSize:20}}>{file.original_name || file.name || file.title}</h2>
+          <div style={{display:'flex',gap:8,marginTop:8}}>
+            <span className={`badge badge-${statusBadgeClass(file.category)}`}>{file.category}</span>
+            {(file.tags || []).map(t => <span key={t} className="kb-tag">{t}</span>)}
+          </div>
+        </div>
+        <div style={{display:'flex',gap:8}}>
+          {editing ? (
+            <><button className="btn btn-secondary btn-sm" onClick={() => setEditing(false)}>Cancel</button>
+            <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save'}</button></>
+          ) : (
+            <><button className="btn btn-secondary btn-sm" onClick={() => setEditing(true)}>Edit</button>
+            <button className="btn btn-danger btn-sm" onClick={handleDelete}>Delete</button></>
+          )}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-body">
+          {editing ? (
+            <textarea className="form-textarea" style={{minHeight:400,fontFamily:'"SF Mono","Fira Code",monospace',fontSize:14}} value={editContent} onChange={e => setEditContent(e.target.value)} />
+          ) : (
+            <div className="md-viewer" dangerouslySetInnerHTML={{__html: file.rendered_html || renderMarkdown(file.content || '')}} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Coaching Tab
+// ============================================================
+
+function CoachingTab({ projectId }) {
+  const [sessions, setSessions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const [viewSession, setViewSession] = useState(null);
+  const toast = useToast();
+
+  const load = () => {
+    setLoading(true);
+    api.get('/coaching/project/' + projectId).then(d => setSessions(d.sessions || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  };
+
+  useEffect(load, [projectId]);
+
+  if (viewSession) return <CoachingDetail sessionId={viewSession} onBack={() => { setViewSession(null); load(); }} />;
+
+  return (
+    <div>
+      <div className="flex-between mb-4">
+        <h3 style={{fontFamily:'var(--font-heading)',fontSize:16}}>Coaching Sessions</h3>
+        <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>+ New Session</button>
+      </div>
+
+      {loading ? <Loading /> : sessions.length === 0 ? (
+        <EmptyState icon={'\uD83C\uDFAF'} title="No coaching sessions" description="Create a coaching session to track team development." action={<button className="btn btn-primary" onClick={() => setShowCreate(true)}>Create Session</button>} />
+      ) : (
+        sessions.map(s => (
+          <div key={s.id || s._id} className="coaching-card" onClick={() => setViewSession(s.id || s._id)}>
+            <div className="coaching-card-header">
+              <span className="coaching-card-title">{s.title || s.topic || 'Coaching Session'}</span>
+              <span className={`badge badge-${statusBadgeClass(s.status)}`}>{(s.status || 'scheduled').replace(/_/g, ' ')}</span>
+            </div>
+            <div className="coaching-card-desc">{s.notes || s.description || 'No description'}</div>
+            <div className="coaching-meta">
+              {s.coach_name && <span>Coach: {s.coach_name}</span>}
+              {s.session_date && <span>Scheduled: {formatDate(s.session_date)}</span>}
+              <span>Created: {formatDate(s.created_at)}</span>
+            </div>
+          </div>
+        ))
+      )}
+
+      {showCreate && <CreateCoachingModal projectId={projectId} onClose={() => setShowCreate(false)} onDone={() => { setShowCreate(false); load(); }} />}
+    </div>
+  );
+}
+
+function CreateCoachingModal({ projectId, onClose, onDone }) {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+
+  const handleCreate = async () => {
+    if (!title) return toast('Title is required', 'warning');
+    setSaving(true);
+    try {
+      await api.post('/coaching', { project_id: projectId, title, description });
+      toast('Coaching session created!', 'success');
+      onDone();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal title="New Coaching Session" onClose={onClose} footer={
+      <><button className="btn btn-secondary" onClick={onClose}>Cancel</button>
+      <button className="btn btn-primary" onClick={handleCreate} disabled={saving}>{saving ? 'Creating...' : 'Create Session'}</button></>
+    }>
+      <div className="form-group"><label className="form-label">Session Title <span className="required">*</span></label><input className="form-input" placeholder="e.g. Code Review Best Practices" value={title} onChange={e => setTitle(e.target.value)} /></div>
+      <div className="form-group"><label className="form-label">Description / Agenda</label><textarea className="form-textarea" placeholder="Describe the coaching session agenda..." value={description} onChange={e => setDescription(e.target.value)} /></div>
+    </Modal>
+  );
+}
+
+function CoachingDetail({ sessionId, onBack }) {
+  const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [actionItems, setActionItems] = useState([]);
+  const [newAction, setNewAction] = useState('');
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+
+  useEffect(() => {
+    api.get('/coaching/' + sessionId).then(d => {
+      const s = d.session || d.coaching || d;
+      setSession(s);
+      setActionItems(s.action_items || []);
+      setNotes(s.notes || s.description || '');
+    }).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+  }, [sessionId]);
+
+  const toggleAction = (idx) => {
+    const updated = [...actionItems];
+    updated[idx] = { ...updated[idx], completed: !updated[idx].completed };
+    setActionItems(updated);
+  };
+
+  const addAction = () => {
+    if (!newAction.trim()) return;
+    setActionItems(prev => [...prev, { text: newAction.trim(), completed: false }]);
+    setNewAction('');
+  };
+
+  const removeAction = (idx) => {
+    setActionItems(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await api.put('/coaching/' + sessionId, { notes, action_items: actionItems });
+      toast('Session updated!', 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <Loading />;
+  if (!session) return null;
+
+  return (
+    <div>
+      <div className="flex-between mb-4">
+        <div>
+          <a style={{color:'var(--text-muted)',cursor:'pointer',fontSize:14}} onClick={onBack}>&larr; Back to Coaching</a>
+          <h2 style={{marginTop:8,fontFamily:'var(--font-heading)',fontSize:20}}>{session.title || session.topic || 'Coaching Session'}</h2>
+          <div style={{display:'flex',gap:8,marginTop:8}}>
+            <span className={`badge badge-${statusBadgeClass(session.status)}`}>{(session.status || 'scheduled').replace(/_/g, ' ')}</span>
+          </div>
+        </div>
+        <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
+      </div>
+
+      <div className="dashboard-grid">
+        <div className="card">
+          <div className="card-header"><h3>Session Notes</h3></div>
+          <div className="card-body">
+            <textarea className="form-textarea" style={{minHeight:250}} placeholder="Write session notes..." value={notes} onChange={e => setNotes(e.target.value)} />
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-header"><h3>Action Items</h3></div>
+          <div className="card-body">
+            {actionItems.map((item, idx) => (
+              <div key={idx} className={`action-item ${item.completed ? 'completed' : ''}`}>
+                <input type="checkbox" checked={item.completed} onChange={() => toggleAction(idx)} />
+                <span>{typeof item === 'string' ? item : item.text}</span>
+                <button className="btn-remove" onClick={() => removeAction(idx)}>&times;</button>
+              </div>
+            ))}
+            {actionItems.length === 0 && <p className="text-muted text-sm">No action items yet</p>}
+            <div style={{display:'flex',gap:8,marginTop:12}}>
+              <input className="form-input" placeholder="Add action item..." value={newAction} onChange={e => setNewAction(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') addAction(); }} />
+              <button className="btn btn-secondary btn-sm" onClick={addAction}>Add</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Git Tab
+// ============================================================
+
+function GitTab({ projectId, projectName }) {
+  const [repos, setRepos] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [repoName, setRepoName] = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : '');
+  const [includeSrs, setIncludeSrs] = useState(true);
+  const [includeKnowledge, setIncludeKnowledge] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const toast = useToast();
+
+  const load = () => {
+    setLoading(true);
+    api.get('/git/project/' + projectId).then(d => setRepos(d.repositories || d.repos || [])).catch(() => {}).finally(() => setLoading(false));
+  };
+
+  useEffect(load, [projectId]);
+
+  const handleGenerate = async () => {
+    if (!repoName) return toast('Repository name is required', 'warning');
+    setGenerating(true);
+    try {
+      await api.post('/git/generate', { project_id: projectId, repo_name: repoName, include_srs: includeSrs, include_knowledge: includeKnowledge });
+      toast('Repository generated!', 'success');
+      load();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const downloadRepo = (repoId) => {
+    const token = api.getToken();
+    window.open(API_BASE + '/git/' + repoId + '/download?token=' + token, '_blank');
+  };
+
+  return (
+    <div>
+      <h3 style={{fontFamily:'var(--font-heading)',fontSize:16,marginBottom:20}}>Git Repository Generation</h3>
+
+      <div className="card mb-4">
+        <div className="card-header"><h3>Generate Repository</h3></div>
+        <div className="card-body">
+          <div className="form-group"><label className="form-label">Repository Name <span className="required">*</span></label><input className="form-input" placeholder="my-project-repo" value={repoName} onChange={e => setRepoName(e.target.value)} /></div>
+          <div style={{display:'flex',gap:20,marginBottom:20}}>
+            <label className="form-check"><input type="checkbox" checked={includeSrs} onChange={e => setIncludeSrs(e.target.checked)} /> Include SRS documents</label>
+            <label className="form-check"><input type="checkbox" checked={includeKnowledge} onChange={e => setIncludeKnowledge(e.target.checked)} /> Include knowledge files</label>
+          </div>
+          <button className="btn btn-primary" onClick={handleGenerate} disabled={generating}>{generating ? 'Generating...' : 'Generate Repository'}</button>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header"><h3>Generated Repositories</h3></div>
+        <div className="card-body">
+          {loading ? <Loading /> : repos.length === 0 ? (
+            <p className="text-muted text-sm">No repositories generated yet</p>
+          ) : (
+            repos.map(r => (
+              <div key={r.id || r._id} className="git-repo-card">
+                <div>
+                  <div className="git-repo-name">{r.repo_name || r.name}</div>
+                  <div className="git-repo-meta">Generated {formatDate(r.created_at)}{r.include_srs ? ' | SRS included' : ''}{r.include_knowledge ? ' | Knowledge included' : ''}</div>
+                </div>
+                <button className="btn btn-secondary btn-sm" onClick={() => downloadRepo(r.id || r._id)}>Download ZIP</button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Settings / Profile Page
+// ============================================================
+
+function SettingsPage() {
+  const { user, updateUser } = useAuth();
+  const [form, setForm] = useState({
+    first_name: user?.first_name || '',
+    last_name: user?.last_name || '',
+    email: user?.email || '',
+    division: user?.division || 'fullstack',
+  });
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+
+  const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
+
+  const handleSave = async e => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const data = await api.put('/auth/profile', form);
+      updateUser(data.user || { ...user, ...form });
+      toast('Profile updated!', 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div>
+      <div className="page-header"><div><h1>Settings</h1><p>Manage your account and preferences</p></div></div>
+
+      <div className="card" style={{maxWidth:600}}>
+        <div className="card-header"><h3>Profile Information</h3></div>
+        <div className="card-body">
+          <form onSubmit={handleSave}>
+            <div className="form-row">
+              <div className="form-group"><label className="form-label">First Name</label><input className="form-input" value={form.first_name} onChange={e => set('first_name', e.target.value)} /></div>
+              <div className="form-group"><label className="form-label">Last Name</label><input className="form-input" value={form.last_name} onChange={e => set('last_name', e.target.value)} /></div>
+            </div>
+            <div className="form-group"><label className="form-label">Email</label><input className="form-input" type="email" value={form.email} onChange={e => set('email', e.target.value)} /></div>
+            <div className="form-group"><label className="form-label">Division</label><select className="form-select" value={form.division} onChange={e => set('division', e.target.value)}>
+              {DIVISIONS.map(d => <option key={d} value={d}>{d.charAt(0).toUpperCase() + d.slice(1)}</option>)}
+            </select></div>
+            <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
+          </form>
+        </div>
+      </div>
+
+      <div className="card mt-6" style={{maxWidth:600}}>
+        <div className="card-header"><h3>About CodeyBee</h3></div>
+        <div className="card-body">
+          <p style={{fontSize:14,lineHeight:1.7,color:'var(--text-secondary)',marginBottom:12}}>
+            CodeyBee is a comprehensive code quality platform built by <a href="https://www.aibizhive.com" target="_blank" rel="noopener">AI BizHive</a>. It helps teams build better software through structured requirements, quality assessments, task management, and team coaching.
+          </p>
+          <p style={{fontSize:13,color:'var(--text-muted)'}}>Build Better Code, Together.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Codey - AI Chat Bot
+// ============================================================
+
+function CodeyChat() {
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [conversationId, setConversationId] = useState(null);
+  const messagesEndRef = useRef(null);
+  const textareaRef = useRef(null);
+  const location = useLocation();
+
+  // Extract project ID from URL if we're in a project
+  const projectId = useMemo(() => {
+    const match = location.pathname.match(/\/projects\/([a-f0-9-]+)/);
+    return match ? match[1] : null;
+  }, [location.pathname]);
+
+  const scrollToBottom = useCallback(() => {
+    setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, 50);
+  }, []);
+
+  useEffect(() => { scrollToBottom(); }, [messages, scrollToBottom]);
+
+  const sendMessage = async (text) => {
+    const msg = (text || input).trim();
+    if (!msg || loading) return;
+
+    setInput('');
+    setMessages(prev => [...prev, { role: 'user', content: msg }]);
+    setLoading(true);
+
+    try {
+      const data = await api.post('/codey/chat', {
+        message: msg,
+        conversation_id: conversationId,
+        project_id: projectId,
+      });
+      setConversationId(data.conversation_id);
+      setMessages(prev => [...prev, { role: 'assistant', content: data.response }]);
+    } catch (err) {
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: "Sorry, I hit a snag. Could you try rephrasing that? I'm here to help with code quality, SRS writing, assessments, security, and more."
+      }]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+
+  const newConversation = () => {
+    setMessages([]);
+    setConversationId(null);
+  };
+
+  const renderMarkdown = (text) => {
+    // Simple markdown rendering for chat
+    return text
+      .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/^- (.+)$/gm, '<span style="display:block;padding-left:12px">• $1</span>')
+      .replace(/^(\d+)\. (.+)$/gm, '<span style="display:block;padding-left:12px">$1. $2</span>')
+      .replace(/\n/g, '<br/>');
+  };
+
+  const suggestions = [
+    'Help me write an SRS',
+    'Code quality tips',
+    'Security best practices',
+    'How to run assessments',
+    'Async workflow tips',
+    'My project status',
+  ];
+
+  if (!open) {
+    return (
+      <button className="codey-fab" onClick={() => setOpen(true)} title="Chat with Codey">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#222429" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 3c-4.97 0-9 3.13-9 7 0 2.38 1.41 4.5 3.6 5.85L5 21l4.5-2.5c.8.17 1.64.25 2.5.25 4.97 0 9-3.13 9-7s-4.03-7-9-7z"/>
+          <circle cx="8.5" cy="10" r="0.8" fill="#222429"/>
+          <circle cx="12" cy="10" r="0.8" fill="#222429"/>
+          <circle cx="15.5" cy="10" r="0.8" fill="#222429"/>
+        </svg>
+      </button>
+    );
+  }
+
+  return (
+    <div className="codey-panel">
+      <div className="codey-header">
+        <div className="codey-avatar">{'\uD83D\uDC1D'}</div>
+        <div className="codey-header-info">
+          <h3>Codey</h3>
+          <span>AI Code Quality Coach</span>
+        </div>
+        <div className="codey-header-actions">
+          <button onClick={newConversation} title="New conversation">{'\u2795'}</button>
+          <button onClick={() => setOpen(false)} title="Close">{'\u2715'}</button>
+        </div>
+      </div>
+
+      {messages.length === 0 && !loading ? (
+        <div className="codey-welcome">
+          <div className="codey-welcome-avatar">{'\uD83D\uDC1D'}</div>
+          <h3>Hey, I'm Codey!</h3>
+          <p>Your AI Code Quality Coach. I can help with SRS documents, code reviews, security practices, assessments, and more.</p>
+          <div className="codey-suggestions">
+            {suggestions.map((s, i) => (
+              <button key={i} className="codey-suggestion" onClick={() => sendMessage(s)}>{s}</button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="codey-messages">
+          {messages.map((msg, i) => (
+            <div key={i} className={`codey-msg ${msg.role}`}>
+              <div className="codey-msg-avatar">
+                {msg.role === 'assistant' ? '\uD83D\uDC1D' : (
+                  <span style={{fontSize:11}}>{'\uD83D\uDC64'}</span>
+                )}
+              </div>
+              <div
+                className="codey-msg-bubble"
+                dangerouslySetInnerHTML={{ __html: msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content.replace(/</g, '&lt;').replace(/>/g, '&gt;') }}
+              />
+            </div>
+          ))}
+          {loading && (
+            <div className="codey-typing">
+              <div className="codey-msg-avatar" style={{width:30,height:30,borderRadius:'50%',background:'linear-gradient(135deg, var(--primary), #e0a800)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:14}}>{'\uD83D\uDC1D'}</div>
+              <div className="codey-typing-dots">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
+      )}
+
+      {messages.length > 0 && messages.length < 3 && !loading && (
+        <div className="codey-suggestions">
+          {suggestions.slice(0, 4).map((s, i) => (
+            <button key={i} className="codey-suggestion" onClick={() => sendMessage(s)}>{s}</button>
+          ))}
+        </div>
+      )}
+
+      <div className="codey-input-area">
+        <div className="codey-input-row">
+          <textarea
+            ref={textareaRef}
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Ask Codey anything..."
+            rows={1}
+            disabled={loading}
+          />
+          <button
+            className="codey-send-btn"
+            onClick={() => sendMessage()}
+            disabled={!input.trim() || loading}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="#222429" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// App Root
+// ============================================================
+
+function App() {
+  return (
+    <HashRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/*" element={<AppLayout />} />
+          </Routes>
+        </AuthProvider>
+      </ToastProvider>
+    </HashRouter>
+  );
+}
+
+// Mount
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);

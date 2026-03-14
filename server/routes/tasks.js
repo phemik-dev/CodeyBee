@@ -1,0 +1,203 @@
+const express = require('express');
+const { body, param } = require('express-validator');
+const { query } = require('../db');
+const { authenticate } = require('../middleware/auth');
+const { validate } = require('../middleware/validate');
+
+const router = express.Router();
+
+// List tasks for a project with filtering
+router.get('/project/:projectId', authenticate, [param('projectId').isUUID()], validate, async (req, res) => {
+  try {
+    const { division, status, assigned_to, priority } = req.query;
+    let where = 'WHERE t.project_id = $1';
+    const params = [req.params.projectId];
+    let idx = 2;
+
+    if (division) { where += ` AND t.division = $${idx++}`; params.push(division); }
+    if (status) { where += ` AND t.status = $${idx++}`; params.push(status); }
+    if (assigned_to) { where += ` AND t.assigned_to = $${idx++}`; params.push(assigned_to); }
+    if (priority) { where += ` AND t.priority = $${idx++}`; params.push(parseInt(priority)); }
+
+    const result = await query(`
+      SELECT t.*,
+        u.first_name || ' ' || u.last_name as assignee_name,
+        c.first_name || ' ' || c.last_name as creator_name,
+        (SELECT COUNT(*) FROM task_comments tc WHERE tc.task_id = t.id) as comment_count
+      FROM tasks t
+      LEFT JOIN users u ON t.assigned_to = u.id
+      LEFT JOIN users c ON t.created_by = c.id
+      ${where}
+      ORDER BY t.priority ASC, t.created_at DESC
+    `, params);
+
+    // Division summary
+    const summary = await query(`
+      SELECT division, status, COUNT(*) as count
+      FROM tasks WHERE project_id = $1
+      GROUP BY division, status
+      ORDER BY division, status
+    `, [req.params.projectId]);
+
+    res.json({ tasks: result.rows, summary: summary.rows });
+  } catch (err) {
+    console.error('List tasks error:', err);
+    res.status(500).json({ error: 'Failed to fetch tasks' });
+  }
+});
+
+// Get single task
+router.get('/:id', authenticate, [param('id').isUUID()], validate, async (req, res) => {
+  try {
+    const result = await query(`
+      SELECT t.*,
+        u.first_name || ' ' || u.last_name as assignee_name,
+        c.first_name || ' ' || c.last_name as creator_name
+      FROM tasks t
+      LEFT JOIN users u ON t.assigned_to = u.id
+      LEFT JOIN users c ON t.created_by = c.id
+      WHERE t.id = $1
+    `, [req.params.id]);
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Task not found' });
+    res.json({ task: result.rows[0] });
+  } catch (err) {
+    console.error('Get task error:', err);
+    res.status(500).json({ error: 'Failed to fetch task' });
+  }
+});
+
+// Create task
+router.post('/', authenticate, [
+  body('project_id').isUUID(),
+  body('title').trim().notEmpty().escape(),
+  body('description').optional().trim(),
+  body('division').isIn(['frontend', 'backend', 'deployment', 'fullstack', 'qa']),
+  body('priority').optional().isInt({ min: 1, max: 5 }),
+  body('assigned_to').optional().isUUID(),
+  body('parent_task_id').optional().isUUID(),
+  body('due_date').optional().isISO8601(),
+], validate, async (req, res) => {
+  try {
+    const { project_id, title, description, division, priority, assigned_to, parent_task_id, due_date } = req.body;
+    const result = await query(`
+      INSERT INTO tasks (project_id, title, description, division, priority, assigned_to, created_by, parent_task_id, due_date)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *
+    `, [project_id, title, description || '', division, priority || 3, assigned_to || null, req.user.id, parent_task_id || null, due_date || null]);
+
+    await query('INSERT INTO activity_log (project_id, user_id, action, entity_type, entity_id, details) VALUES ($1, $2, $3, $4, $5, $6)',
+      [project_id, req.user.id, 'task_created', 'task', result.rows[0].id, JSON.stringify({ title, division })]);
+
+    res.status(201).json({ task: result.rows[0] });
+  } catch (err) {
+    console.error('Create task error:', err);
+    res.status(500).json({ error: 'Failed to create task' });
+  }
+});
+
+// Update task
+router.put('/:id', authenticate, [
+  param('id').isUUID(),
+  body('title').optional().trim().notEmpty().escape(),
+  body('description').optional().trim(),
+  body('status').optional().isIn(['backlog', 'todo', 'in_progress', 'in_review', 'done', 'blocked']),
+  body('priority').optional().isInt({ min: 1, max: 5 }),
+  body('assigned_to').optional().isUUID(),
+  body('division').optional().isIn(['frontend', 'backend', 'deployment', 'fullstack', 'qa']),
+  body('due_date').optional().isISO8601(),
+], validate, async (req, res) => {
+  try {
+    const fields = ['title', 'description', 'status', 'priority', 'assigned_to', 'division', 'due_date'];
+    const updates = [];
+    const values = [];
+    let idx = 1;
+
+    for (const field of fields) {
+      if (req.body[field] !== undefined) {
+        updates.push(`${field} = $${idx++}`);
+        values.push(req.body[field]);
+      }
+    }
+
+    if (req.body.status === 'done') {
+      updates.push(`completed_at = NOW()`);
+    }
+
+    if (updates.length === 0) return res.status(400).json({ error: 'No fields to update' });
+
+    values.push(req.params.id);
+    const result = await query(`UPDATE tasks SET ${updates.join(', ')} WHERE id = $${idx} RETURNING *`, values);
+
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Task not found' });
+
+    const task = result.rows[0];
+    await query('INSERT INTO activity_log (project_id, user_id, action, entity_type, entity_id, details) VALUES ($1, $2, $3, $4, $5, $6)',
+      [task.project_id, req.user.id, 'task_updated', 'task', task.id, JSON.stringify({ status: task.status })]);
+
+    res.json({ task });
+  } catch (err) {
+    console.error('Update task error:', err);
+    res.status(500).json({ error: 'Failed to update task' });
+  }
+});
+
+// Add comment to task
+router.post('/:id/comments', authenticate, [
+  param('id').isUUID(),
+  body('content').trim().notEmpty(),
+], validate, async (req, res) => {
+  try {
+    const result = await query(
+      'INSERT INTO task_comments (task_id, user_id, content) VALUES ($1, $2, $3) RETURNING *',
+      [req.params.id, req.user.id, req.body.content]
+    );
+    res.status(201).json({ comment: result.rows[0] });
+  } catch (err) {
+    console.error('Add comment error:', err);
+    res.status(500).json({ error: 'Failed to add comment' });
+  }
+});
+
+// Get task comments
+router.get('/:id/comments', authenticate, [param('id').isUUID()], validate, async (req, res) => {
+  try {
+    const result = await query(`
+      SELECT tc.*, u.first_name || ' ' || u.last_name as user_name, u.division
+      FROM task_comments tc LEFT JOIN users u ON tc.user_id = u.id
+      WHERE tc.task_id = $1 ORDER BY tc.created_at ASC
+    `, [req.params.id]);
+    res.json({ comments: result.rows });
+  } catch (err) {
+    console.error('Get comments error:', err);
+    res.status(500).json({ error: 'Failed to fetch comments' });
+  }
+});
+
+// Board view - kanban by division
+router.get('/project/:projectId/board', authenticate, [param('projectId').isUUID()], validate, async (req, res) => {
+  try {
+    const result = await query(`
+      SELECT t.*, u.first_name || ' ' || u.last_name as assignee_name
+      FROM tasks t LEFT JOIN users u ON t.assigned_to = u.id
+      WHERE t.project_id = $1
+      ORDER BY t.priority ASC, t.created_at DESC
+    `, [req.params.projectId]);
+
+    const board = {};
+    const divisions = ['frontend', 'backend', 'deployment', 'fullstack', 'qa'];
+    const statuses = ['backlog', 'todo', 'in_progress', 'in_review', 'done', 'blocked'];
+
+    for (const div of divisions) {
+      board[div] = {};
+      for (const s of statuses) {
+        board[div][s] = result.rows.filter(t => t.division === div && t.status === s);
+      }
+    }
+
+    res.json({ board });
+  } catch (err) {
+    console.error('Board view error:', err);
+    res.status(500).json({ error: 'Failed to fetch board' });
+  }
+});
+
+module.exports = router;

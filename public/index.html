@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeyBee - Build Better Code, Together | AI BizHive</title>
+  <meta name="description" content="CodeyBee is a code quality platform by AI BizHive. Build Better Code, Together." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Rubik:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css?v=4" />
+  <style>
+    .app-loader{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#222429;color:#f5b301;font-family:'Rubik',sans-serif}
+    .app-loader .spinner{width:48px;height:48px;border:4px solid rgba(245,179,1,0.2);border-top-color:#f5b301;border-radius:50%;animation:spin .8s linear infinite;margin-bottom:24px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .app-loader h2{font-family:'Oswald',sans-serif;font-size:28px;margin-bottom:8px;letter-spacing:1px}
+    .app-loader p{color:#BDBDBF;font-size:14px}
+    .app-loader .error{color:#dc3545;margin-top:12px;font-size:13px;max-width:500px;text-align:center;word-break:break-word}
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div class="app-loader">
+      <div class="spinner"></div>
+      <h2>CodeyBee</h2>
+      <p>Loading platform...</p>
+    </div>
+  </div>
+
+  <script>
+    window.onerror = function(msg, url, line) {
+      var el = document.getElementById('root');
+      if (el) el.innerHTML = '<div class="app-loader"><h2>CodeyBee</h2><p class="error">'+String(msg).substring(0,300)+'</p><p style="color:#6c757d;font-size:12px;margin-top:8px">Line '+line+' in '+(url||'').split('/').pop()+'</p></div>';
+      return true;
+    };
+  </script>
+
+  <script src="/vendor/react.production.min.js"></script>
+  <script src="/vendor/react-dom.production.min.js"></script>
+  <script src="/vendor/remix-router.umd.min.js"></script>
+  <script src="/vendor/react-router.production.min.js"></script>
+  <script src="/vendor/react-router-dom.production.min.js"></script>
+
+  <script src="/js/app.js?v=4"></script>
+</body>
+</html>
