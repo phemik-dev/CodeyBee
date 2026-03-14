@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeyBee Overview | The Quality Layer for Enterprise Software</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Rubik:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ─── Reset & Base ─── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; font-size: 16px; }
+body { font-family: 'Rubik', sans-serif; color: #222429; background: #F4F5F8; line-height: 1.6; overflow-x: hidden; }
+h1, h2, h3, h4, h5, h6 { font-family: 'Oswald', sans-serif; font-weight: 600; line-height: 1.2; }
+img { max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+
+/* ─── Utility ─── */
+.container { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+.gold { color: #f5b301; }
+.section-label {
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #f5b301;
+  margin-bottom: 12px;
+}
+.section-title {
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin-bottom: 20px;
+}
+.section-subtitle {
+  font-size: 1.125rem;
+  color: #666;
+  max-width: 700px;
+  line-height: 1.7;
+}
+
+/* ─── Scroll Animations ─── */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+.anim-fade-up { animation: fadeInUp 0.8s ease both; }
+.anim-fade-up-d1 { animation: fadeInUp 0.8s 0.1s ease both; }
+.anim-fade-up-d2 { animation: fadeInUp 0.8s 0.2s ease both; }
+.anim-fade-up-d3 { animation: fadeInUp 0.8s 0.3s ease both; }
+.anim-fade-up-d4 { animation: fadeInUp 0.8s 0.4s ease both; }
+.anim-fade-up-d5 { animation: fadeInUp 0.8s 0.5s ease both; }
+.anim-fade-up-d6 { animation: fadeInUp 0.8s 0.6s ease both; }
+.anim-fade-up-d7 { animation: fadeInUp 0.8s 0.7s ease both; }
+.anim-fade-up-d8 { animation: fadeInUp 0.8s 0.8s ease both; }
+.anim-scale { animation: scaleIn 0.6s ease both; }
+
+/* ─── SECTION 1: Hero ─── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: #222429;
+  position: relative;
+  overflow: hidden;
+  padding: 80px 32px;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -200px;
+  right: -200px;
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(245,179,1,0.08) 0%, transparent 70%);
+  border-radius: 50%;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: -150px;
+  left: -150px;
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(245,179,1,0.05) 0%, transparent 70%);
+  border-radius: 50%;
+}
+.hero-content { position: relative; z-index: 2; max-width: 800px; }
+.hero-bee {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 32px;
+  background: #f5b301;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  animation: fadeInUp 0.8s ease both;
+  box-shadow: 0 0 60px rgba(245,179,1,0.3);
+}
+.hero h1 {
+  font-size: clamp(3.5rem, 8vw, 6rem);
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: -1px;
+  animation: fadeInUp 0.8s 0.15s ease both;
+}
+.hero h1 span { color: #f5b301; }
+.hero-subtitle {
+  font-family: 'Oswald', sans-serif;
+  font-size: clamp(1rem, 2.5vw, 1.5rem);
+  font-weight: 300;
+  color: rgba(255,255,255,0.7);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-top: 8px;
+  animation: fadeInUp 0.8s 0.3s ease both;
+}
+.hero-tagline {
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  color: rgba(255,255,255,0.5);
+  margin-top: 40px;
+  padding-top: 40px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  animation: fadeInUp 0.8s 0.45s ease both;
+}
+.hero-tagline em {
+  color: #f5b301;
+  font-style: normal;
+  font-weight: 500;
+}
+.hero-by {
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.3);
+  margin-top: 20px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-weight: 500;
+  animation: fadeInUp 0.8s 0.6s ease both;
+}
+
+/* ─── SECTION 2: The Problem ─── */
+.problem {
+  background: #1a1b1f;
+  padding: 120px 32px;
+  color: #fff;
+}
+.problem .section-subtitle { color: rgba(255,255,255,0.5); }
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+  margin-top: 60px;
+}
+.stat-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 16px;
+  padding: 40px 32px;
+  text-align: center;
+  transition: transform 0.3s ease, border-color 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #f5b301, transparent);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.stat-card:hover { transform: translateY(-4px); border-color: rgba(245,179,1,0.2); }
+.stat-card:hover::before { opacity: 1; }
+.stat-number {
+  font-family: 'Oswald', sans-serif;
+  font-size: 3.5rem;
+  font-weight: 700;
+  color: #f5b301;
+  line-height: 1;
+  margin-bottom: 12px;
+}
+.stat-label {
+  font-size: 0.95rem;
+  color: rgba(255,255,255,0.6);
+  line-height: 1.5;
+}
+.problem-statement {
+  max-width: 800px;
+  margin: 80px auto 0;
+  text-align: center;
+  font-size: 1.25rem;
+  color: rgba(255,255,255,0.7);
+  line-height: 1.8;
+  padding: 40px;
+  border-left: 3px solid #f5b301;
+  background: rgba(245,179,1,0.03);
+  border-radius: 0 12px 12px 0;
+}
+
+/* ─── SECTION 3: Module Map ─── */
+.modules {
+  padding: 120px 32px;
+  background: #F4F5F8;
+}
+.modules .container { text-align: center; }
+.module-map {
+  margin-top: 80px;
+  position: relative;
+}
+/* Center Hub */
+.module-hub {
+  width: 160px;
+  height: 160px;
+  background: linear-gradient(135deg, #f5b301, #e5a501);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 60px;
+  box-shadow: 0 20px 60px rgba(245,179,1,0.3), 0 0 0 12px rgba(245,179,1,0.08), 0 0 0 24px rgba(245,179,1,0.04);
+  position: relative;
+  z-index: 2;
+}
+.module-hub-icon { font-size: 48px; line-height: 1; }
+.module-hub-label {
+  font-family: 'Oswald', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #222429;
+  margin-top: 4px;
+  letter-spacing: 1px;
+}
+/* Module Grid */
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+@media (max-width: 1024px) { .module-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .module-grid { grid-template-columns: 1fr; } }
+.module-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 36px 28px 32px;
+  text-align: left;
+  border: 1px solid rgba(0,0,0,0.06);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  position: relative;
+}
+.module-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+}
+.module-card-number {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: #ccc;
+  letter-spacing: 1px;
+}
+.module-icon {
+  width: 52px;
+  height: 52px;
+  background: rgba(245,179,1,0.1);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+.module-card h3 {
+  font-size: 1.15rem;
+  margin-bottom: 8px;
+  color: #222429;
+}
+.module-card .module-desc {
+  font-size: 0.85rem;
+  color: #888;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+.module-features {
+  list-style: none;
+  padding: 0;
+}
+.module-features li {
+  font-size: 0.8rem;
+  color: #555;
+  padding: 5px 0;
+  padding-left: 18px;
+  position: relative;
+  line-height: 1.4;
+}
+.module-features li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 11px;
+  width: 8px;
+  height: 8px;
+  background: #f5b301;
+  border-radius: 50%;
+}
+.module-tag-new {
+  display: inline-block;
+  background: #f5b301;
+  color: #222429;
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 1px;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+/* ─── SECTION 4: Connected Workflow ─── */
+.workflow {
+  background: #fff;
+  padding: 120px 32px;
+}
+.workflow .container { text-align: center; }
+.workflow-pipeline {
+  margin-top: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0;
+}
+.workflow-step {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.workflow-node {
+  background: #222429;
+  color: #fff;
+  padding: 16px 24px;
+  border-radius: 12px;
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background 0.3s ease;
+  border: 2px solid transparent;
+}
+.workflow-node:hover {
+  background: #f5b301;
+  color: #222429;
+}
+.workflow-arrow {
+  width: 40px;
+  height: 2px;
+  background: linear-gradient(90deg, #222429, #f5b301);
+  position: relative;
+  flex-shrink: 0;
+}
+.workflow-arrow::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  border: 5px solid transparent;
+  border-left: 6px solid #f5b301;
+}
+.workflow-message {
+  margin-top: 48px;
+  font-size: 1.125rem;
+  color: #222429;
+  font-weight: 500;
+}
+.workflow-message em {
+  color: #f5b301;
+  font-style: normal;
+  font-weight: 600;
+}
+.workflow-sub {
+  font-size: 0.95rem;
+  color: #888;
+  margin-top: 8px;
+}
+
+/* ─── SECTION 5: Market Positioning ─── */
+.market {
+  background: #222429;
+  padding: 120px 32px;
+  color: #fff;
+}
+.market .section-subtitle { color: rgba(255,255,255,0.5); }
+.quadrant-wrapper {
+  max-width: 700px;
+  margin: 60px auto 0;
+}
+.quadrant {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-width: 600px;
+  margin: 0 auto;
+}
+.quadrant-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 4px;
+  position: relative;
+}
+.quadrant-cell {
+  position: relative;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.quadrant-cell:nth-child(1) {
+  border-right: 1px solid rgba(255,255,255,0.1);
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.quadrant-cell:nth-child(2) {
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  background: rgba(245,179,1,0.06);
+  border-top-right-radius: 4px;
+}
+.quadrant-cell:nth-child(3) {
+  border-right: 1px solid rgba(255,255,255,0.1);
+}
+.quadrant-cell:nth-child(4) { }
+.quadrant-item {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+  margin: 3px;
+  white-space: nowrap;
+}
+.quadrant-item.dim {
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.5);
+}
+.quadrant-item.highlight {
+  background: #f5b301;
+  color: #222429;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 12px 20px;
+  box-shadow: 0 8px 30px rgba(245,179,1,0.4);
+  animation: pulse 3s ease-in-out infinite;
+}
+.quadrant-label-y {
+  position: absolute;
+  left: -60px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-90deg);
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.3);
+  white-space: nowrap;
+}
+.quadrant-label-x {
+  text-align: center;
+  margin-top: 16px;
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.3);
+}
+.quadrant-label-y-top, .quadrant-label-y-bottom {
+  position: absolute;
+  left: -48px;
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.25);
+  white-space: nowrap;
+  transform: rotate(-90deg);
+}
+.quadrant-label-y-top { top: 25%; }
+.quadrant-label-y-bottom { bottom: 25%; }
+.quadrant-axis-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 0 4px;
+}
+.quadrant-axis-labels span {
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.35);
+}
+.quadrant-left-labels {
+  position: absolute;
+  left: -56px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+.quadrant-left-labels span {
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.35);
+  writing-mode: vertical-lr;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+.market-statement {
+  text-align: center;
+  max-width: 700px;
+  margin: 60px auto 0;
+  font-size: 1.1rem;
+  color: rgba(255,255,255,0.6);
+  line-height: 1.7;
+}
+.market-statement strong { color: #f5b301; font-weight: 600; }
+.q-items-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* ─── SECTION 6: Comparison Table ─── */
+.comparison {
+  padding: 120px 32px;
+  background: #F4F5F8;
+}
+.comparison .container { max-width: 1000px; }
+.comp-table-wrapper {
+  margin-top: 60px;
+  overflow-x: auto;
+  border-radius: 16px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.08);
+}
+.comp-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  font-size: 0.9rem;
+}
+.comp-table thead th {
+  font-family: 'Oswald', sans-serif;
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 20px 24px;
+  text-align: left;
+  background: #222429;
+  color: rgba(255,255,255,0.7);
+  border: none;
+}
+.comp-table thead th:last-child {
+  color: #f5b301;
+}
+.comp-table tbody td {
+  padding: 16px 24px;
+  border-bottom: 1px solid #f0f0f0;
+  vertical-align: middle;
+}
+.comp-table tbody tr:last-child td { border-bottom: none; }
+.comp-table tbody tr:hover { background: rgba(245,179,1,0.03); }
+.comp-table .tool-name { color: #888; font-weight: 400; }
+.comp-table .tool-cost { color: #c0392b; font-weight: 600; font-size: 0.85rem; }
+.comp-table .included {
+  color: #f5b301;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+}
+.comp-table tbody tr.total-row td {
+  background: #222429;
+  color: #fff;
+  font-weight: 600;
+  border: none;
+  padding: 20px 24px;
+}
+.comp-table tbody tr.total-row .tool-cost { color: #e74c3c; }
+.comp-table tbody tr.total-row .included { color: #f5b301; font-size: 1rem; }
+
+/* ─── SECTION 7: Personas ─── */
+.personas {
+  padding: 120px 32px;
+  background: #fff;
+}
+.persona-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 32px;
+  margin-top: 60px;
+}
+.persona-card {
+  background: #F4F5F8;
+  border-radius: 20px;
+  padding: 48px 36px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.3s ease;
+}
+.persona-card:hover { transform: translateY(-4px); }
+.persona-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: #f5b301;
+}
+.persona-icon {
+  width: 56px;
+  height: 56px;
+  background: #222429;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  margin-bottom: 24px;
+}
+.persona-card h3 {
+  font-size: 1.3rem;
+  margin-bottom: 16px;
+  color: #222429;
+}
+.persona-card p {
+  font-size: 0.95rem;
+  color: #666;
+  line-height: 1.7;
+}
+
+/* ─── SECTION 8: Strategic Bet ─── */
+.strategic {
+  background: #222429;
+  padding: 120px 32px;
+  color: #fff;
+  text-align: center;
+}
+.strategic-quote {
+  max-width: 800px;
+  margin: 0 auto;
+}
+.strategic-quote blockquote {
+  font-family: 'Oswald', sans-serif;
+  font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+  font-weight: 400;
+  color: #fff;
+  line-height: 1.4;
+  margin-bottom: 48px;
+  position: relative;
+}
+.strategic-quote blockquote::before {
+  content: '';
+  display: block;
+  width: 60px;
+  height: 3px;
+  background: #f5b301;
+  margin: 0 auto 32px;
+}
+.strategic-quote blockquote .year {
+  color: #f5b301;
+  font-weight: 600;
+}
+.strategic-sub {
+  font-size: 1.125rem;
+  color: rgba(255,255,255,0.5);
+  line-height: 1.8;
+  max-width: 650px;
+  margin: 0 auto;
+}
+.strategic-sub em {
+  color: #f5b301;
+  font-style: normal;
+  font-weight: 500;
+}
+
+/* ─── SECTION 9: Footer ─── */
+.footer {
+  background: #1a1b1f;
+  padding: 48px 32px;
+  text-align: center;
+}
+.footer p {
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.3);
+  letter-spacing: 1px;
+}
+.footer a {
+  color: #f5b301;
+  border-bottom: 1px solid rgba(245,179,1,0.3);
+  transition: border-color 0.3s;
+}
+.footer a:hover { border-color: #f5b301; }
+.footer-line {
+  width: 40px;
+  height: 2px;
+  background: #f5b301;
+  margin: 0 auto 20px;
+}
+
+/* ─── Print Styles ─── */
+@media print {
+  body { font-size: 10pt; }
+  .hero { min-height: auto; padding: 60px 32px; }
+  section { break-inside: avoid; }
+  .stat-card, .module-card, .persona-card { break-inside: avoid; }
+  .module-card:hover, .stat-card:hover, .persona-card:hover { transform: none; box-shadow: none; }
+  .workflow-node:hover { background: #222429; color: #fff; }
+  .quadrant-item.highlight { animation: none; }
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 768px) {
+  .workflow-pipeline { flex-direction: column; gap: 0; }
+  .workflow-arrow { width: 2px; height: 30px; background: linear-gradient(180deg, #222429, #f5b301); }
+  .workflow-arrow::after { right: auto; top: auto; bottom: -1px; left: -4px; border: 5px solid transparent; border-top: 6px solid #f5b301; border-left: 5px solid transparent; }
+  .workflow-step { flex-direction: column; }
+  .quadrant-left-labels { left: -40px; }
+  .quadrant-left-labels span { font-size: 0.55rem; }
+  .quadrant-item { font-size: 0.65rem; padding: 6px 10px; }
+  .quadrant-item.highlight { font-size: 0.75rem; padding: 10px 16px; }
+  .comp-table { font-size: 0.8rem; }
+  .comp-table thead th, .comp-table tbody td { padding: 12px 16px; }
+  .module-hub { width: 120px; height: 120px; }
+  .module-hub-icon { font-size: 36px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════ SECTION 1: HERO ═══════ -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-bee">&#x1F41D;</div>
+    <h1>Codey<span>Bee</span></h1>
+    <p class="hero-subtitle">The Quality Layer for Enterprise Software</p>
+    <p class="hero-tagline">Vibe coding gets you started. <em>CodeyBee gets you to production.</em></p>
+    <p class="hero-by">By AI BizHive</p>
+  </div>
+</section>
+
+<!-- ═══════ SECTION 2: THE PROBLEM ═══════ -->
+<section class="problem">
+  <div class="container">
+    <p class="section-label">The Crisis Nobody Talks About</p>
+    <h2 class="section-title" style="color:#fff;">AI Code Looks Right.<br>It Usually Isn't.</h2>
+    <p class="section-subtitle">The speed revolution created a quality crisis.</p>
+
+    <div class="stat-grid">
+      <div class="stat-card anim-fade-up-d1">
+        <div class="stat-number">1.7x</div>
+        <p class="stat-label">More bugs in AI-generated code<br>vs human-written</p>
+      </div>
+      <div class="stat-card anim-fade-up-d2">
+        <div class="stat-number">45%</div>
+        <p class="stat-label">Of AI-generated code has<br>known security flaws</p>
+      </div>
+      <div class="stat-card anim-fade-up-d3">
+        <div class="stat-number">66%</div>
+        <p class="stat-label">Of developers spend more time<br>fixing 'almost right' AI code</p>
+      </div>
+      <div class="stat-card anim-fade-up-d4">
+        <div class="stat-number">5.2%</div>
+        <p class="stat-label">Of teams have AI agents<br>live in production</p>
+      </div>
+    </div>
+
+    <p class="problem-statement">
+      Everyone is building tools to help you write code <strong style="color:#f5b301;">faster</strong>.<br>
+      Almost nobody is building tools to help you build <strong style="color:#f5b301;">correctly</strong>.
+    </p>
+  </div>
+</section>
+
+<!-- ═══════ SECTION 3: MODULE MAP ═══════ -->
+<section class="modules">
+  <div class="container">
+    <p class="section-label">Platform Architecture</p>
+    <h2 class="section-title">8 Modules. One Connected System.</h2>
+    <p class="section-subtitle" style="margin:0 auto;">Every module feeds into the others. Requirements drive assessments. Assessments generate tasks. Tasks build knowledge. Knowledge informs coaching.</p>
+
+    <div class="module-map">
+      <div class="module-hub anim-scale">
+        <span class="module-hub-icon">&#x1F41D;</span>
+        <span class="module-hub-label">CodeyBee</span>
+      </div>
+
+      <div class="module-grid">
+        <!-- Module 1 -->
+        <div class="module-card anim-fade-up-d1">
+          <span class="module-card-number">01</span>
+          <div class="module-icon">&#x1F4C4;</div>
+          <h3>SRS Documents</h3>
+          <p class="module-desc">IEEE 830 compliant requirements. Version-controlled. Testable by default.</p>
+          <ul class="module-features">
+            <li>Purpose &amp; scope definition</li>
+            <li>Functional &amp; non-functional requirements</li>
+            <li>Acceptance criteria with traceability</li>
+          </ul>
+        </div>
+        <!-- Module 2 -->
+        <div class="module-card anim-fade-up-d2">
+          <span class="module-card-number">02</span>
+          <div class="module-icon">&#x1F4CA;</div>
+          <h3>Quality Assessments</h3>
+          <p class="module-desc">8 quality gates with weighted scoring criteria.</p>
+          <ul class="module-features">
+            <li>Code Quality, Security, Performance, Architecture</li>
+            <li>Compliance &amp; Readiness gates</li>
+            <li>AI Readiness &amp; AI Evaluation <span class="module-tag-new">NEW</span></li>
+          </ul>
+        </div>
+        <!-- Module 3 -->
+        <div class="module-card anim-fade-up-d3">
+          <span class="module-card-number">03</span>
+          <div class="module-icon">&#x2611;&#xFE0F;</div>
+          <h3>Task Management</h3>
+          <p class="module-desc">Cross-division Kanban with async workflows.</p>
+          <ul class="module-features">
+            <li>5 divisions: Frontend, Backend, QA, Deploy, Fullstack</li>
+            <li>6 status columns with priority levels</li>
+            <li>Comments for async team communication</li>
+          </ul>
+        </div>
+        <!-- Module 4 -->
+        <div class="module-card anim-fade-up-d4">
+          <span class="module-card-number">04</span>
+          <div class="module-icon">&#x1F4D6;</div>
+          <h3>Knowledge Base</h3>
+          <p class="module-desc">Team's single source of truth.</p>
+          <ul class="module-features">
+            <li>Rules, guidelines, templates, references</li>
+            <li>Markdown-based, version-controlled</li>
+            <li>Shared standards across projects</li>
+          </ul>
+        </div>
+        <!-- Module 5 -->
+        <div class="module-card anim-fade-up-d5">
+          <span class="module-card-number">05</span>
+          <div class="module-icon">&#x1F3AF;</div>
+          <h3>Coaching Sessions</h3>
+          <p class="module-desc">Structured development conversations.</p>
+          <ul class="module-features">
+            <li>GROW Model &amp; SBI Feedback Framework</li>
+            <li>Action items tracking</li>
+            <li>Start-Stop-Continue retrospectives</li>
+          </ul>
+        </div>
+        <!-- Module 6 -->
+        <div class="module-card anim-fade-up-d6">
+          <span class="module-card-number">06</span>
+          <div class="module-icon">&#x1F500;</div>
+          <h3>Git Repository</h3>
+          <p class="module-desc">Production-ready scaffolding.</p>
+          <ul class="module-features">
+            <li>CI/CD pipeline templates (GitHub Actions)</li>
+            <li>Project structure with SRS &amp; knowledge bundled</li>
+            <li>Main + develop branching strategy</li>
+          </ul>
+        </div>
+        <!-- Module 7 -->
+        <div class="module-card anim-fade-up-d7">
+          <span class="module-card-number">07</span>
+          <div class="module-icon">&#x1F41D;</div>
+          <h3>Codey AI Coach</h3>
+          <p class="module-desc">Context-aware guidance across all modules.</p>
+          <ul class="module-features">
+            <li>13+ intent detection categories</li>
+            <li>Project health snapshots</li>
+            <li>Enterprise AI guidance <span class="module-tag-new">NEW</span></li>
+          </ul>
+        </div>
+        <!-- Module 8 -->
+        <div class="module-card anim-fade-up-d8">
+          <span class="module-card-number">08</span>
+          <div class="module-icon">&#x1F9ED;</div>
+          <h3>Interactive Onboarding</h3>
+          <p class="module-desc">Adaptive first-login experience.</p>
+          <ul class="module-features">
+            <li>Meets users at their level (A/B/C/D paths)</li>
+            <li>Platform tour with module explanations</li>
+            <li>Conversational, not instructive</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════ SECTION 4: CONNECTED WORKFLOW ═══════ -->
+<section class="workflow">
+  <div class="container">
+    <p class="section-label">The Pipeline</p>
+    <h2 class="section-title">Everything Connects. That's the Point.</h2>
+    <p class="section-subtitle" style="margin:0 auto;">Requirements flow into assessments, assessments generate tasks, tasks build knowledge, knowledge shapes coaching, coaching informs the repository.</p>
+
+    <div class="workflow-pipeline">
+      <div class="workflow-step">
+        <div class="workflow-node">SRS</div>
+        <div class="workflow-arrow"></div>
+      </div>
+      <div class="workflow-step">
+        <div class="workflow-node">Assessments</div>
+        <div class="workflow-arrow"></div>
+      </div>
+      <div class="workflow-step">
+        <div class="workflow-node">Tasks</div>
+        <div class="workflow-arrow"></div>
+      </div>
+      <div class="workflow-step">
+        <div class="workflow-node">Knowledge</div>
+        <div class="workflow-arrow"></div>
+      </div>
+      <div class="workflow-step">
+        <div class="workflow-node">Coaching</div>
+        <div class="workflow-arrow"></div>
+      </div>
+      <div class="workflow-step">
+        <div class="workflow-node" style="background:#f5b301;color:#222429;">Git</div>
+      </div>
+    </div>
+
+    <p class="workflow-message"><em>The integration IS the product.</em></p>
+    <p class="workflow-sub">No competitor offers this connected pipeline.</p>
+  </div>
+</section>
+
+<!-- ═══════ SECTION 5: MARKET POSITIONING ═══════ -->
+<section class="market">
+  <div class="container">
+    <p class="section-label">Market Positioning</p>
+    <h2 class="section-title" style="color:#fff;">Where CodeyBee Sits</h2>
+    <p class="section-subtitle">The competitive landscape mapped by capability and scope.</p>
+
+    <div class="quadrant-wrapper">
+      <div class="quadrant" style="position:relative;padding-left:60px;">
+        <div class="quadrant-left-labels">
+          <span>Full Lifecycle</span>
+          <span>Point Solution</span>
+        </div>
+        <div class="quadrant-grid">
+          <!-- Top-left: Fast code, Full lifecycle -->
+          <div class="quadrant-cell">
+            <div class="q-items-row">
+              <span class="quadrant-item dim">Lovable</span>
+              <span class="quadrant-item dim">Bolt</span>
+              <span class="quadrant-item dim">Replit</span>
+            </div>
+          </div>
+          <!-- Top-right: Quality, Full lifecycle = CODEYBEE -->
+          <div class="quadrant-cell" style="border:2px solid rgba(245,179,1,0.3);border-radius:4px;">
+            <span class="quadrant-item highlight">CodeyBee</span>
+          </div>
+          <!-- Bottom-left: Fast code, Point solution -->
+          <div class="quadrant-cell">
+            <div class="q-items-row">
+              <span class="quadrant-item dim">Copilot</span>
+              <span class="quadrant-item dim">Cursor</span>
+              <span class="quadrant-item dim">Windsurf</span>
+            </div>
+          </div>
+          <!-- Bottom-right: Quality, Point solution -->
+          <div class="quadrant-cell">
+            <div class="q-items-row">
+              <span class="quadrant-item dim">SonarQube</span>
+              <span class="quadrant-item dim">Snyk</span>
+            </div>
+          </div>
+        </div>
+        <div class="quadrant-axis-labels">
+          <span>&larr; Code Speed</span>
+          <span>Build Quality &rarr;</span>
+        </div>
+      </div>
+    </div>
+
+    <p class="market-statement">
+      CodeyBee is the <strong>only platform in the top-right quadrant</strong>:<br>
+      full-lifecycle quality governance.
+    </p>
+  </div>
+</section>
+
+<!-- ═══════ SECTION 6: COMPARISON TABLE ═══════ -->
+<section class="comparison">
+  <div class="container">
+    <p class="section-label">The Value Stack</p>
+    <h2 class="section-title">What You'd Need Without CodeyBee</h2>
+    <p class="section-subtitle">Seven to eight separate tools, multiple contracts, fragmented workflows.</p>
+
+    <div class="comp-table-wrapper">
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>Without CodeyBee</th>
+            <th>Cost</th>
+            <th>With CodeyBee</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Requirements</strong></td>
+            <td class="tool-name">Jama Connect</td>
+            <td class="tool-cost">$150/user/mo</td>
+            <td class="included">INCLUDED</td>
+          </tr>
+          <tr>
+            <td><strong>Code Quality</strong></td>
+            <td class="tool-name">SonarQube Enterprise</td>
+            <td class="tool-cost">$20,000/yr</td>
+            <td class="included">INCLUDED</td>
+          </tr>
+          <tr>
+            <td><strong>Security Scan</strong></td>
+            <td class="tool-name">Snyk Team</td>
+            <td class="tool-cost">$25/user/mo</td>
+            <td class="included">INCLUDED</td>
+          </tr>
+          <tr>
+            <td><strong>Project Mgmt</strong></td>
+            <td class="tool-name">Jira Premium</td>
+            <td class="tool-cost">$12/user/mo</td>
+            <td class="included">INCLUDED</td>
+          </tr>
+          <tr>
+            <td><strong>Compliance</strong></td>
+            <td class="tool-name">Drata</td>
+            <td class="tool-cost">$7,500/yr</td>
+            <td class="included">INCLUDED</td>
+          </tr>
+          <tr>
+            <td><strong>Knowledge</strong></td>
+            <td class="tool-name">Confluence</td>
+            <td class="tool-cost">$6/user/mo</td>
+            <td class="included">INCLUDED</td>
+          </tr>
+          <tr>
+            <td><strong>Coaching</strong></td>
+            <td class="tool-name">External consultants</td>
+            <td class="tool-cost">$200/hr</td>
+            <td class="included">INCLUDED</td>
+          </tr>
+          <tr>
+            <td><strong>AI Quality</strong></td>
+            <td class="tool-name" style="color:#555;font-style:italic;">Nothing exists</td>
+            <td class="tool-cost" style="color:#888;">N/A</td>
+            <td class="included">INCLUDED</td>
+          </tr>
+          <tr class="total-row">
+            <td><strong>TOTAL (10 users)</strong></td>
+            <td>7&ndash;8 separate tools</td>
+            <td class="tool-cost">~$4,000+/mo</td>
+            <td class="included">One Platform</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════ SECTION 7: PERSONAS ═══════ -->
+<section class="personas">
+  <div class="container">
+    <p class="section-label">Who It's For</p>
+    <h2 class="section-title">Built for Teams Who Ship Real Products</h2>
+
+    <div class="persona-grid">
+      <div class="persona-card">
+        <div class="persona-icon">&#x1F3E2;</div>
+        <h3>Boutique Dev Houses</h3>
+        <p>Differentiate from vibe coders. Deliver enterprise quality with a small team. <strong>Your process is your moat.</strong></p>
+      </div>
+      <div class="persona-card">
+        <div class="persona-icon">&#x1F680;</div>
+        <h3>Post-Prototype Teams</h3>
+        <p>You built the MVP with AI. Now make it production-ready. <strong>CodeyBee is the 'after the vibe' platform.</strong></p>
+      </div>
+      <div class="persona-card">
+        <div class="persona-icon">&#x1F3DB;&#xFE0F;</div>
+        <h3>Regulated-Adjacent Companies</h3>
+        <p>Fintech, healthtech, govtech. Too complex for Lovable. Too small for Jama Connect. <strong>CodeyBee fits.</strong></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════ SECTION 8: STRATEGIC BET ═══════ -->
+<section class="strategic">
+  <div class="strategic-quote">
+    <blockquote>
+      <span class="year">2025</span> was the year of AI speed.<br>
+      <span class="year">2026</span> is the year of AI quality.
+    </blockquote>
+    <p class="strategic-sub">
+      When code generation is commoditized, what's left?<br>
+      <em>Taste. Judgment. Process.</em><br>
+      CodeyBee operationalizes all three.
+    </p>
+  </div>
+</section>
+
+<!-- ═══════ SECTION 9: FOOTER ═══════ -->
+<footer class="footer">
+  <div class="footer-line"></div>
+  <p>CodeyBee by AI BizHive &nbsp;|&nbsp; <a href="https://codeybee.clodhost.com">codeybee.clodhost.com</a></p>
+</footer>
+
+</body>
+</html>
