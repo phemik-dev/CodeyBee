@@ -1994,7 +1994,24 @@ function AssessmentDetail({ assessmentId, onBack }) {
             <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save'}</button></>
           ) : (
             <><button className="btn btn-primary btn-sm" onClick={() => setEditing(true)}>Edit Scores</button>
-            <a href={'/api/assessments/' + assessmentId + '/export/pdf'} className="btn btn-secondary btn-sm" target="_blank" style={{textDecoration:'none'}}>Export PDF</a>
+            <button className="btn btn-secondary btn-sm" onClick={async () => {
+              try {
+                toast('Generating PDF...', 'info');
+                const res = await fetch('/api/assessments/' + assessmentId + '/export/pdf', {
+                  headers: { 'Authorization': 'Bearer ' + api.getToken() }
+                });
+                if (!res.ok) throw new Error('PDF generation failed');
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = (assessment.title || 'assessment').replace(/[^a-zA-Z0-9]/g, '_') + '_report.pdf';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+              } catch (err) { toast(err.message, 'error'); }
+            }}>Export PDF</button>
             <button className="btn btn-ghost btn-sm" style={{color:'var(--danger)'}} onClick={async () => {
               if (confirm('Delete this assessment? This cannot be undone.')) {
                 try {
