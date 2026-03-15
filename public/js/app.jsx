@@ -448,6 +448,61 @@ function Sidebar({ sidebarOpen, onCloseSidebar }) {
   );
 }
 
+function NotificationBell() {
+  const [notifications, setNotifications] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  const load = () => {
+    api.get('/users/notifications?limit=10')
+      .then(d => setNotifications(d.notifications || []))
+      .catch(() => {})
+      .finally(() => setLoaded(true));
+  };
+
+  useEffect(() => { load(); const interval = setInterval(load, 60000); return () => clearInterval(interval); }, []);
+
+  const actionLabels = {
+    project_created: 'created a project',
+    project_updated: 'updated a project',
+    task_created: 'created a task',
+    task_updated: 'updated a task',
+    assessment_created: 'created an assessment',
+    auto_assessment_created: 'ran auto-assessment',
+    github_connected: 'connected GitHub repo',
+    github_analyzed: 'analyzed a repo',
+    repo_generated: 'generated a repo',
+    srs_created: 'created an SRS',
+    srs_updated: 'updated an SRS',
+  };
+
+  return (
+    <div style={{position:'relative'}}>
+      <button onClick={() => { setOpen(!open); if (!open) load(); }} style={{background:'none',border:'none',cursor:'pointer',fontSize:18,color:'#9ca3af',padding:'4px 8px',position:'relative'}}>
+        {'\uD83D\uDD14'}
+        {notifications.length > 0 && !open && (
+          <span style={{position:'absolute',top:0,right:2,width:8,height:8,borderRadius:'50%',background:'var(--danger)'}}></span>
+        )}
+      </button>
+      {open && (
+        <div style={{position:'absolute',right:0,top:'100%',marginTop:8,width:320,maxHeight:400,overflowY:'auto',background:'var(--white)',border:'1px solid var(--border)',borderRadius:'var(--radius)',boxShadow:'var(--shadow-lg)',zIndex:100}}>
+          <div style={{padding:'12px 16px',borderBottom:'1px solid var(--border)',fontWeight:600,fontSize:13}}>Notifications</div>
+          {notifications.length === 0 ? (
+            <div style={{padding:'20px 16px',textAlign:'center',color:'var(--text-muted)',fontSize:13}}>No recent activity</div>
+          ) : (
+            notifications.map((n, i) => (
+              <div key={n.id || i} style={{padding:'10px 16px',borderBottom:'1px solid var(--border)',fontSize:12}}>
+                <div><strong>{n.user_name || 'Someone'}</strong> {actionLabels[n.action] || n.action}</div>
+                <div style={{color:'var(--text-muted)',marginTop:2}}>{n.project_name} &middot; {timeAgo(n.created_at)}</div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AppLayout() {
   const { user, updateUser } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -478,7 +533,10 @@ function AppLayout() {
           <div className="top-bar-left">
             <button className="mobile-menu-btn" onClick={() => setSidebarOpen(true)}>{'\u2630'}</button>
           </div>
-          <div style={{fontSize:12,color:'#9ca3af'}}>Build Better Code, Together</div>
+          <div className="top-bar-right" style={{display:'flex',alignItems:'center',gap:12}}>
+            <NotificationBell />
+            <div style={{fontSize:12,color:'#9ca3af'}}>Build Better Code, Together</div>
+          </div>
         </div>
         <div className="page-content">
           <Routes>
@@ -1294,13 +1352,108 @@ function SRSViewer({ srsId, onBack, onEdit }) {
 // Assessments Tab
 // ============================================================
 
+function AssessmentComparison({ id1, id2, onBack }) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const toast = useToast();
+
+  useEffect(() => {
+    api.get('/assessments/compare/' + id1 + '/' + id2)
+      .then(d => setData(d.comparison))
+      .catch(e => toast(e.message, 'error'))
+      .finally(() => setLoading(false));
+  }, [id1, id2]);
+
+  if (loading) return <Loading />;
+  if (!data) return null;
+
+  const deltaColor = (d) => d > 0 ? 'var(--success)' : d < 0 ? 'var(--danger)' : 'var(--text-muted)';
+  const deltaSign = (d) => d > 0 ? '+' : '';
+
+  return (
+    <div>
+      <a style={{color:'var(--text-muted)',cursor:'pointer',fontSize:14}} onClick={onBack}>&larr; Back to Assessments</a>
+      <h2 style={{marginTop:8,fontFamily:'var(--font-heading)',fontSize:20,marginBottom:20}}>Assessment Comparison</h2>
+
+      {/* Overall delta */}
+      <div className="card mb-4">
+        <div className="card-body" style={{display:'flex',alignItems:'center',justifyContent:'center',gap:40,padding:24}}>
+          <div style={{textAlign:'center'}}>
+            <div style={{fontSize:11,color:'var(--text-muted)',marginBottom:4}}>BEFORE</div>
+            <div style={{fontSize:32,fontFamily:'var(--font-heading)',fontWeight:700,color:parseFloat(data.before.score) >= 70 ? 'var(--success)' : 'var(--danger)'}}>{Math.round(parseFloat(data.before.score) || 0)}</div>
+            <div style={{fontSize:11,color:'var(--text-muted)'}}>{data.before.title}</div>
+            <div style={{fontSize:10,color:'var(--text-muted)'}}>{formatDate(data.before.date)}</div>
+          </div>
+          <div style={{textAlign:'center'}}>
+            <div style={{fontSize:40,fontFamily:'var(--font-heading)',fontWeight:700,color:deltaColor(data.overall_delta)}}>{deltaSign(data.overall_delta)}{Math.round(data.overall_delta)}</div>
+            <div style={{fontSize:11,color:'var(--text-muted)'}}>CHANGE</div>
+          </div>
+          <div style={{textAlign:'center'}}>
+            <div style={{fontSize:11,color:'var(--text-muted)',marginBottom:4}}>AFTER</div>
+            <div style={{fontSize:32,fontFamily:'var(--font-heading)',fontWeight:700,color:parseFloat(data.after.score) >= 70 ? 'var(--success)' : 'var(--danger)'}}>{Math.round(parseFloat(data.after.score) || 0)}</div>
+            <div style={{fontSize:11,color:'var(--text-muted)'}}>{data.after.title}</div>
+            <div style={{fontSize:10,color:'var(--text-muted)'}}>{formatDate(data.after.date)}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Summary badges */}
+      <div style={{display:'flex',gap:12,marginBottom:16}}>
+        <span className="badge badge-success">{data.summary.improved} improved</span>
+        <span className="badge badge-danger">{data.summary.declined} declined</span>
+        <span className="badge badge-secondary">{data.summary.unchanged} unchanged</span>
+      </div>
+
+      {/* Criteria comparison table */}
+      <div className="card">
+        <div className="card-body">
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Criterion</th>
+                  <th style={{textAlign:'center'}}>Before</th>
+                  <th style={{textAlign:'center'}}>After</th>
+                  <th style={{textAlign:'center'}}>Change</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.criteria.map((c, i) => (
+                  <tr key={i}>
+                    <td style={{fontWeight:500}}>{c.name}</td>
+                    <td style={{textAlign:'center',color: c.before !== null ? (c.before >= 70 ? 'var(--success)' : c.before >= 40 ? 'var(--warning)' : 'var(--danger)') : 'var(--text-muted)'}}>{c.before !== null ? c.before + '%' : 'N/A'}</td>
+                    <td style={{textAlign:'center',color: c.after !== null ? (c.after >= 70 ? 'var(--success)' : c.after >= 40 ? 'var(--warning)' : 'var(--danger)') : 'var(--text-muted)'}}>{c.after !== null ? c.after + '%' : 'N/A'}</td>
+                    <td style={{textAlign:'center',fontWeight:700,color: c.delta !== null ? deltaColor(c.delta) : 'var(--text-muted)'}}>
+                      {c.delta !== null ? `${deltaSign(c.delta)}${c.delta}` : 'N/A'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function AssessmentsTab({ projectId }) {
   const [assessments, setAssessments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [viewId, setViewId] = useState(null);
   const [summary, setSummary] = useState(null);
+  const [compareIds, setCompareIds] = useState(null);
+  const [selectedForCompare, setSelectedForCompare] = useState([]);
   const toast = useToast();
+
+  const toggleCompare = (id) => {
+    setSelectedForCompare(prev => {
+      if (prev.includes(id)) return prev.filter(x => x !== id);
+      if (prev.length >= 2) return [prev[1], id]; // Replace oldest selection
+      return [...prev, id];
+    });
+  };
 
   const load = () => {
     setLoading(true);
@@ -1311,6 +1464,7 @@ function AssessmentsTab({ projectId }) {
   useEffect(load, [projectId]);
 
   if (loading) return <Loading />;
+  if (compareIds) return <AssessmentComparison id1={compareIds[0]} id2={compareIds[1]} onBack={() => { setCompareIds(null); setSelectedForCompare([]); }} />;
   if (viewId) return <AssessmentDetail assessmentId={viewId} onBack={() => { setViewId(null); load(); }} />;
   if (showCreate) return <CreateAssessment projectId={projectId} onBack={() => { setShowCreate(false); load(); }} />;
 
@@ -1318,7 +1472,12 @@ function AssessmentsTab({ projectId }) {
     <div>
       <div className="flex-between mb-4">
         <h3 style={{fontFamily:'var(--font-heading)',fontSize:16}}>Assessments</h3>
-        <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>+ New Assessment</button>
+        <div style={{display:'flex',gap:8,alignItems:'center'}}>
+          {selectedForCompare.length === 2 && (
+            <button className="btn btn-secondary btn-sm" onClick={() => setCompareIds(selectedForCompare)}>Compare Selected</button>
+          )}
+          <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>+ New Assessment</button>
+        </div>
       </div>
 
       {summary && (
@@ -1359,12 +1518,15 @@ function AssessmentsTab({ projectId }) {
       ) : (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Title</th><th>Type</th><th>Score</th><th>Status</th><th>Date</th><th></th></tr></thead>
+            <thead><tr><th style={{width:30}}></th><th>Title</th><th>Type</th><th>Score</th><th>Status</th><th>Date</th><th></th></tr></thead>
             <tbody>
               {assessments.map(a => {
                 const score = a.overall_score || a.score || 0;
                 return (
                   <tr key={a.id || a._id}>
+                    <td style={{width:30}}>
+                      <input type="checkbox" checked={selectedForCompare.includes(a.id)} onChange={() => toggleCompare(a.id)} />
+                    </td>
                     <td style={{fontWeight:500,cursor:'pointer'}} onClick={() => setViewId(a.id || a._id)}>{a.title}</td>
                     <td><span className="badge badge-info">{ASSESSMENT_LABELS[a.type] || a.type}</span></td>
                     <td>

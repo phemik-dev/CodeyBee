@@ -73,4 +73,31 @@ router.get('/dashboard', authenticate, async (req, res) => {
   }
 });
 
+// Get notifications (recent activity relevant to user)
+router.get('/notifications', authenticate, async (req, res) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit) || 20, 50);
+    const result = await query(`
+      SELECT al.*, u.first_name || ' ' || u.last_name as user_name,
+        p.name as project_name
+      FROM activity_log al
+      LEFT JOIN users u ON al.user_id = u.id
+      LEFT JOIN projects p ON al.project_id = p.id
+      WHERE al.project_id IN (
+        SELECT project_id FROM project_members WHERE user_id = $1
+        UNION
+        SELECT id FROM projects WHERE created_by = $1
+      )
+      AND al.user_id != $1
+      ORDER BY al.created_at DESC
+      LIMIT $2
+    `, [req.user.id, limit]);
+
+    res.json({ notifications: result.rows });
+  } catch (err) {
+    console.error('Notifications error:', err);
+    res.status(500).json({ error: 'Failed to fetch notifications' });
+  }
+});
+
 module.exports = router;

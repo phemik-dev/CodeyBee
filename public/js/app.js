@@ -812,18 +812,131 @@ function Sidebar(_ref0) {
     title: "Logout"
   }, "\u23FB")))));
 }
+function NotificationBell() {
+  var _useState15 = useState([]),
+    _useState16 = _slicedToArray(_useState15, 2),
+    notifications = _useState16[0],
+    setNotifications = _useState16[1];
+  var _useState17 = useState(false),
+    _useState18 = _slicedToArray(_useState17, 2),
+    open = _useState18[0],
+    setOpen = _useState18[1];
+  var _useState19 = useState(false),
+    _useState20 = _slicedToArray(_useState19, 2),
+    loaded = _useState20[0],
+    setLoaded = _useState20[1];
+  var load = function load() {
+    api.get('/users/notifications?limit=10').then(function (d) {
+      return setNotifications(d.notifications || []);
+    })["catch"](function () {})["finally"](function () {
+      return setLoaded(true);
+    });
+  };
+  useEffect(function () {
+    load();
+    var interval = setInterval(load, 60000);
+    return function () {
+      return clearInterval(interval);
+    };
+  }, []);
+  var actionLabels = {
+    project_created: 'created a project',
+    project_updated: 'updated a project',
+    task_created: 'created a task',
+    task_updated: 'updated a task',
+    assessment_created: 'created an assessment',
+    auto_assessment_created: 'ran auto-assessment',
+    github_connected: 'connected GitHub repo',
+    github_analyzed: 'analyzed a repo',
+    repo_generated: 'generated a repo',
+    srs_created: 'created an SRS',
+    srs_updated: 'updated an SRS'
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'relative'
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      setOpen(!open);
+      if (!open) load();
+    },
+    style: {
+      background: 'none',
+      border: 'none',
+      cursor: 'pointer',
+      fontSize: 18,
+      color: '#9ca3af',
+      padding: '4px 8px',
+      position: 'relative'
+    }
+  }, "\uD83D\uDD14", notifications.length > 0 && !open && /*#__PURE__*/React.createElement("span", {
+    style: {
+      position: 'absolute',
+      top: 0,
+      right: 2,
+      width: 8,
+      height: 8,
+      borderRadius: '50%',
+      background: 'var(--danger)'
+    }
+  })), open && /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      right: 0,
+      top: '100%',
+      marginTop: 8,
+      width: 320,
+      maxHeight: 400,
+      overflowY: 'auto',
+      background: 'var(--white)',
+      border: '1px solid var(--border)',
+      borderRadius: 'var(--radius)',
+      boxShadow: 'var(--shadow-lg)',
+      zIndex: 100
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: '12px 16px',
+      borderBottom: '1px solid var(--border)',
+      fontWeight: 600,
+      fontSize: 13
+    }
+  }, "Notifications"), notifications.length === 0 ? /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: '20px 16px',
+      textAlign: 'center',
+      color: 'var(--text-muted)',
+      fontSize: 13
+    }
+  }, "No recent activity") : notifications.map(function (n, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: n.id || i,
+      style: {
+        padding: '10px 16px',
+        borderBottom: '1px solid var(--border)',
+        fontSize: 12
+      }
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("strong", null, n.user_name || 'Someone'), " ", actionLabels[n.action] || n.action), /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: 'var(--text-muted)',
+        marginTop: 2
+      }
+    }, n.project_name, " \xB7 ", timeAgo(n.created_at)));
+  })));
+}
 function AppLayout() {
   var _useAuth4 = useAuth(),
     user = _useAuth4.user,
     updateUser = _useAuth4.updateUser;
-  var _useState15 = useState(false),
-    _useState16 = _slicedToArray(_useState15, 2),
-    sidebarOpen = _useState16[0],
-    setSidebarOpen = _useState16[1];
-  var _useState17 = useState(false),
-    _useState18 = _slicedToArray(_useState17, 2),
-    showOnboarding = _useState18[0],
-    setShowOnboarding = _useState18[1];
+  var _useState21 = useState(false),
+    _useState22 = _slicedToArray(_useState21, 2),
+    sidebarOpen = _useState22[0],
+    setSidebarOpen = _useState22[1];
+  var _useState23 = useState(false),
+    _useState24 = _slicedToArray(_useState23, 2),
+    showOnboarding = _useState24[0],
+    setShowOnboarding = _useState24[1];
   useEffect(function () {
     if (user && !user.onboarding_completed) {
       setShowOnboarding(true);
@@ -881,11 +994,18 @@ function AppLayout() {
       return setSidebarOpen(true);
     }
   }, "\u2630")), /*#__PURE__*/React.createElement("div", {
+    className: "top-bar-right",
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 12
+    }
+  }, /*#__PURE__*/React.createElement(NotificationBell, null), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12,
       color: '#9ca3af'
     }
-  }, "Build Better Code, Together")), /*#__PURE__*/React.createElement("div", {
+  }, "Build Better Code, Together"))), /*#__PURE__*/React.createElement("div", {
     className: "page-content"
   }, /*#__PURE__*/React.createElement(Routes, null, /*#__PURE__*/React.createElement(Route, {
     path: "/",
@@ -928,14 +1048,14 @@ function AppLayout() {
 // Redirect components for global nav - show a project selector
 function GlobalRedirect(_ref10) {
   var section = _ref10.section;
-  var _useState19 = useState([]),
-    _useState20 = _slicedToArray(_useState19, 2),
-    projects = _useState20[0],
-    setProjects = _useState20[1];
-  var _useState21 = useState(true),
-    _useState22 = _slicedToArray(_useState21, 2),
-    loading = _useState22[0],
-    setLoading = _useState22[1];
+  var _useState25 = useState([]),
+    _useState26 = _slicedToArray(_useState25, 2),
+    projects = _useState26[0],
+    setProjects = _useState26[1];
+  var _useState27 = useState(true),
+    _useState28 = _slicedToArray(_useState27, 2),
+    loading = _useState28[0],
+    setLoading = _useState28[1];
   var navigate = useNavigate();
   useEffect(function () {
     api.get('/projects').then(function (d) {
@@ -1016,18 +1136,18 @@ function GlobalGitRedirect() {
 function DashboardPage() {
   var _useAuth5 = useAuth(),
     user = _useAuth5.user;
-  var _useState23 = useState(null),
-    _useState24 = _slicedToArray(_useState23, 2),
-    stats = _useState24[0],
-    setStats = _useState24[1];
-  var _useState25 = useState([]),
-    _useState26 = _slicedToArray(_useState25, 2),
-    projects = _useState26[0],
-    setProjects = _useState26[1];
-  var _useState27 = useState(true),
-    _useState28 = _slicedToArray(_useState27, 2),
-    loading = _useState28[0],
-    setLoading = _useState28[1];
+  var _useState29 = useState(null),
+    _useState30 = _slicedToArray(_useState29, 2),
+    stats = _useState30[0],
+    setStats = _useState30[1];
+  var _useState31 = useState([]),
+    _useState32 = _slicedToArray(_useState31, 2),
+    projects = _useState32[0],
+    setProjects = _useState32[1];
+  var _useState33 = useState(true),
+    _useState34 = _slicedToArray(_useState33, 2),
+    loading = _useState34[0],
+    setLoading = _useState34[1];
   var navigate = useNavigate();
   useEffect(function () {
     Promise.all([api.get('/users/dashboard')["catch"](function () {
@@ -1208,18 +1328,18 @@ function DashboardPage() {
 // ============================================================
 
 function ProjectsPage() {
-  var _useState29 = useState([]),
-    _useState30 = _slicedToArray(_useState29, 2),
-    projects = _useState30[0],
-    setProjects = _useState30[1];
-  var _useState31 = useState(true),
-    _useState32 = _slicedToArray(_useState31, 2),
-    loading = _useState32[0],
-    setLoading = _useState32[1];
-  var _useState33 = useState(false),
-    _useState34 = _slicedToArray(_useState33, 2),
-    showCreate = _useState34[0],
-    setShowCreate = _useState34[1];
+  var _useState35 = useState([]),
+    _useState36 = _slicedToArray(_useState35, 2),
+    projects = _useState36[0],
+    setProjects = _useState36[1];
+  var _useState37 = useState(true),
+    _useState38 = _slicedToArray(_useState37, 2),
+    loading = _useState38[0],
+    setLoading = _useState38[1];
+  var _useState39 = useState(false),
+    _useState40 = _slicedToArray(_useState39, 2),
+    showCreate = _useState40[0],
+    setShowCreate = _useState40[1];
   var toast = useToast();
   var navigate = useNavigate();
   var load = function load() {
@@ -1294,26 +1414,26 @@ function ProjectsPage() {
 function CreateProjectModal(_ref13) {
   var onClose = _ref13.onClose,
     onCreated = _ref13.onCreated;
-  var _useState35 = useState(''),
-    _useState36 = _slicedToArray(_useState35, 2),
-    name = _useState36[0],
-    setName = _useState36[1];
-  var _useState37 = useState(''),
-    _useState38 = _slicedToArray(_useState37, 2),
-    description = _useState38[0],
-    setDescription = _useState38[1];
-  var _useState39 = useState(''),
-    _useState40 = _slicedToArray(_useState39, 2),
-    techInput = _useState40[0],
-    setTechInput = _useState40[1];
-  var _useState41 = useState([]),
+  var _useState41 = useState(''),
     _useState42 = _slicedToArray(_useState41, 2),
-    techStack = _useState42[0],
-    setTechStack = _useState42[1];
-  var _useState43 = useState(false),
+    name = _useState42[0],
+    setName = _useState42[1];
+  var _useState43 = useState(''),
     _useState44 = _slicedToArray(_useState43, 2),
-    saving = _useState44[0],
-    setSaving = _useState44[1];
+    description = _useState44[0],
+    setDescription = _useState44[1];
+  var _useState45 = useState(''),
+    _useState46 = _slicedToArray(_useState45, 2),
+    techInput = _useState46[0],
+    setTechInput = _useState46[1];
+  var _useState47 = useState([]),
+    _useState48 = _slicedToArray(_useState47, 2),
+    techStack = _useState48[0],
+    setTechStack = _useState48[1];
+  var _useState49 = useState(false),
+    _useState50 = _slicedToArray(_useState49, 2),
+    saving = _useState50[0],
+    setSaving = _useState50[1];
   var toast = useToast();
   var addTech = function addTech() {
     var t = techInput.trim();
@@ -1462,26 +1582,26 @@ function CreateProjectModal(_ref13) {
 function ProjectDetailPage() {
   var _useParams = useParams(),
     id = _useParams.id;
-  var _useState45 = useState(null),
-    _useState46 = _slicedToArray(_useState45, 2),
-    project = _useState46[0],
-    setProject = _useState46[1];
-  var _useState47 = useState([]),
-    _useState48 = _slicedToArray(_useState47, 2),
-    projectMembers = _useState48[0],
-    setProjectMembers = _useState48[1];
-  var _useState49 = useState({}),
-    _useState50 = _slicedToArray(_useState49, 2),
-    projectStats = _useState50[0],
-    setProjectStats = _useState50[1];
-  var _useState51 = useState(true),
+  var _useState51 = useState(null),
     _useState52 = _slicedToArray(_useState51, 2),
-    loading = _useState52[0],
-    setLoading = _useState52[1];
-  var _useState53 = useState('overview'),
+    project = _useState52[0],
+    setProject = _useState52[1];
+  var _useState53 = useState([]),
     _useState54 = _slicedToArray(_useState53, 2),
-    activeTab = _useState54[0],
-    setActiveTab = _useState54[1];
+    projectMembers = _useState54[0],
+    setProjectMembers = _useState54[1];
+  var _useState55 = useState({}),
+    _useState56 = _slicedToArray(_useState55, 2),
+    projectStats = _useState56[0],
+    setProjectStats = _useState56[1];
+  var _useState57 = useState(true),
+    _useState58 = _slicedToArray(_useState57, 2),
+    loading = _useState58[0],
+    setLoading = _useState58[1];
+  var _useState59 = useState('overview'),
+    _useState60 = _slicedToArray(_useState59, 2),
+    activeTab = _useState60[0],
+    setActiveTab = _useState60[1];
   var toast = useToast();
   var navigate = useNavigate();
   var location = useLocation();
@@ -1584,10 +1704,10 @@ function ProjectOverview(_ref15) {
     members = _ref15.members,
     stats = _ref15.stats,
     onUpdate = _ref15.onUpdate;
-  var _useState55 = useState([]),
-    _useState56 = _slicedToArray(_useState55, 2),
-    activity = _useState56[0],
-    setActivity = _useState56[1];
+  var _useState61 = useState([]),
+    _useState62 = _slicedToArray(_useState61, 2),
+    activity = _useState62[0],
+    setActivity = _useState62[1];
   var toast = useToast();
   useEffect(function () {
     var pid = project.id || project._id;
@@ -1703,26 +1823,26 @@ function ProjectOverview(_ref15) {
 
 function SRSTab(_ref16) {
   var projectId = _ref16.projectId;
-  var _useState57 = useState([]),
-    _useState58 = _slicedToArray(_useState57, 2),
-    srsList = _useState58[0],
-    setSrsList = _useState58[1];
-  var _useState59 = useState(true),
-    _useState60 = _slicedToArray(_useState59, 2),
-    loading = _useState60[0],
-    setLoading = _useState60[1];
-  var _useState61 = useState(false),
-    _useState62 = _slicedToArray(_useState61, 2),
-    showCreate = _useState62[0],
-    setShowCreate = _useState62[1];
-  var _useState63 = useState(null),
+  var _useState63 = useState([]),
     _useState64 = _slicedToArray(_useState63, 2),
-    viewSrs = _useState64[0],
-    setViewSrs = _useState64[1];
-  var _useState65 = useState(null),
+    srsList = _useState64[0],
+    setSrsList = _useState64[1];
+  var _useState65 = useState(true),
     _useState66 = _slicedToArray(_useState65, 2),
-    editSrs = _useState66[0],
-    setEditSrs = _useState66[1];
+    loading = _useState66[0],
+    setLoading = _useState66[1];
+  var _useState67 = useState(false),
+    _useState68 = _slicedToArray(_useState67, 2),
+    showCreate = _useState68[0],
+    setShowCreate = _useState68[1];
+  var _useState69 = useState(null),
+    _useState70 = _slicedToArray(_useState69, 2),
+    viewSrs = _useState70[0],
+    setViewSrs = _useState70[1];
+  var _useState71 = useState(null),
+    _useState72 = _slicedToArray(_useState71, 2),
+    editSrs = _useState72[0],
+    setEditSrs = _useState72[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -1819,15 +1939,15 @@ function SRSEditor(_ref17) {
     projectId = _ref17.projectId,
     onBack = _ref17.onBack;
   var toast = useToast();
-  var _useState67 = useState(!!srsId),
-    _useState68 = _slicedToArray(_useState67, 2),
-    loading = _useState68[0],
-    setLoading = _useState68[1];
-  var _useState69 = useState(false),
-    _useState70 = _slicedToArray(_useState69, 2),
-    saving = _useState70[0],
-    setSaving = _useState70[1];
-  var _useState71 = useState({
+  var _useState73 = useState(!!srsId),
+    _useState74 = _slicedToArray(_useState73, 2),
+    loading = _useState74[0],
+    setLoading = _useState74[1];
+  var _useState75 = useState(false),
+    _useState76 = _slicedToArray(_useState75, 2),
+    saving = _useState76[0],
+    setSaving = _useState76[1];
+  var _useState77 = useState({
       title: '',
       project_id: projectId,
       introduction: '',
@@ -1860,9 +1980,9 @@ function SRSEditor(_ref17) {
         condition: ''
       }]
     }),
-    _useState72 = _slicedToArray(_useState71, 2),
-    form = _useState72[0],
-    setForm = _useState72[1];
+    _useState78 = _slicedToArray(_useState77, 2),
+    form = _useState78[0],
+    setForm = _useState78[1];
   useEffect(function () {
     if (srsId) {
       api.get('/srs/' + srsId).then(function (d) {
@@ -2444,14 +2564,14 @@ function SRSViewer(_ref19) {
   var srsId = _ref19.srsId,
     onBack = _ref19.onBack,
     onEdit = _ref19.onEdit;
-  var _useState73 = useState(null),
-    _useState74 = _slicedToArray(_useState73, 2),
-    srs = _useState74[0],
-    setSrs = _useState74[1];
-  var _useState75 = useState(true),
-    _useState76 = _slicedToArray(_useState75, 2),
-    loading = _useState76[0],
-    setLoading = _useState76[1];
+  var _useState79 = useState(null),
+    _useState80 = _slicedToArray(_useState79, 2),
+    srs = _useState80[0],
+    setSrs = _useState80[1];
+  var _useState81 = useState(true),
+    _useState82 = _slicedToArray(_useState81, 2),
+    loading = _useState82[0],
+    setLoading = _useState82[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/srs/' + srsId).then(function (d) {
@@ -2563,29 +2683,227 @@ function SRSViewer(_ref19) {
 // Assessments Tab
 // ============================================================
 
-function AssessmentsTab(_ref20) {
-  var projectId = _ref20.projectId;
-  var _useState77 = useState([]),
-    _useState78 = _slicedToArray(_useState77, 2),
-    assessments = _useState78[0],
-    setAssessments = _useState78[1];
-  var _useState79 = useState(true),
-    _useState80 = _slicedToArray(_useState79, 2),
-    loading = _useState80[0],
-    setLoading = _useState80[1];
-  var _useState81 = useState(false),
-    _useState82 = _slicedToArray(_useState81, 2),
-    showCreate = _useState82[0],
-    setShowCreate = _useState82[1];
+function AssessmentComparison(_ref20) {
+  var id1 = _ref20.id1,
+    id2 = _ref20.id2,
+    onBack = _ref20.onBack;
   var _useState83 = useState(null),
     _useState84 = _slicedToArray(_useState83, 2),
-    viewId = _useState84[0],
-    setViewId = _useState84[1];
-  var _useState85 = useState(null),
+    data = _useState84[0],
+    setData = _useState84[1];
+  var _useState85 = useState(true),
     _useState86 = _slicedToArray(_useState85, 2),
-    summary = _useState86[0],
-    setSummary = _useState86[1];
+    loading = _useState86[0],
+    setLoading = _useState86[1];
   var toast = useToast();
+  useEffect(function () {
+    api.get('/assessments/compare/' + id1 + '/' + id2).then(function (d) {
+      return setData(d.comparison);
+    })["catch"](function (e) {
+      return toast(e.message, 'error');
+    })["finally"](function () {
+      return setLoading(false);
+    });
+  }, [id1, id2]);
+  if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  if (!data) return null;
+  var deltaColor = function deltaColor(d) {
+    return d > 0 ? 'var(--success)' : d < 0 ? 'var(--danger)' : 'var(--text-muted)';
+  };
+  var deltaSign = function deltaSign(d) {
+    return d > 0 ? '+' : '';
+  };
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("a", {
+    style: {
+      color: 'var(--text-muted)',
+      cursor: 'pointer',
+      fontSize: 14
+    },
+    onClick: onBack
+  }, "\u2190 Back to Assessments"), /*#__PURE__*/React.createElement("h2", {
+    style: {
+      marginTop: 8,
+      fontFamily: 'var(--font-heading)',
+      fontSize: 20,
+      marginBottom: 20
+    }
+  }, "Assessment Comparison"), /*#__PURE__*/React.createElement("div", {
+    className: "card mb-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-body",
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 40,
+      padding: 24
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: 'center'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: 'var(--text-muted)',
+      marginBottom: 4
+    }
+  }, "BEFORE"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 32,
+      fontFamily: 'var(--font-heading)',
+      fontWeight: 700,
+      color: parseFloat(data.before.score) >= 70 ? 'var(--success)' : 'var(--danger)'
+    }
+  }, Math.round(parseFloat(data.before.score) || 0)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: 'var(--text-muted)'
+    }
+  }, data.before.title), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 10,
+      color: 'var(--text-muted)'
+    }
+  }, formatDate(data.before.date))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: 'center'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 40,
+      fontFamily: 'var(--font-heading)',
+      fontWeight: 700,
+      color: deltaColor(data.overall_delta)
+    }
+  }, deltaSign(data.overall_delta), Math.round(data.overall_delta)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: 'var(--text-muted)'
+    }
+  }, "CHANGE")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: 'center'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: 'var(--text-muted)',
+      marginBottom: 4
+    }
+  }, "AFTER"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 32,
+      fontFamily: 'var(--font-heading)',
+      fontWeight: 700,
+      color: parseFloat(data.after.score) >= 70 ? 'var(--success)' : 'var(--danger)'
+    }
+  }, Math.round(parseFloat(data.after.score) || 0)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: 'var(--text-muted)'
+    }
+  }, data.after.title), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 10,
+      color: 'var(--text-muted)'
+    }
+  }, formatDate(data.after.date))))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 12,
+      marginBottom: 16
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "badge badge-success"
+  }, data.summary.improved, " improved"), /*#__PURE__*/React.createElement("span", {
+    className: "badge badge-danger"
+  }, data.summary.declined, " declined"), /*#__PURE__*/React.createElement("span", {
+    className: "badge badge-secondary"
+  }, data.summary.unchanged, " unchanged")), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-body"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap"
+  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Criterion"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'center'
+    }
+  }, "Before"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'center'
+    }
+  }, "After"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'center'
+    }
+  }, "Change"))), /*#__PURE__*/React.createElement("tbody", null, data.criteria.map(function (c, i) {
+    return /*#__PURE__*/React.createElement("tr", {
+      key: i
+    }, /*#__PURE__*/React.createElement("td", {
+      style: {
+        fontWeight: 500
+      }
+    }, c.name), /*#__PURE__*/React.createElement("td", {
+      style: {
+        textAlign: 'center',
+        color: c.before !== null ? c.before >= 70 ? 'var(--success)' : c.before >= 40 ? 'var(--warning)' : 'var(--danger)' : 'var(--text-muted)'
+      }
+    }, c.before !== null ? c.before + '%' : 'N/A'), /*#__PURE__*/React.createElement("td", {
+      style: {
+        textAlign: 'center',
+        color: c.after !== null ? c.after >= 70 ? 'var(--success)' : c.after >= 40 ? 'var(--warning)' : 'var(--danger)' : 'var(--text-muted)'
+      }
+    }, c.after !== null ? c.after + '%' : 'N/A'), /*#__PURE__*/React.createElement("td", {
+      style: {
+        textAlign: 'center',
+        fontWeight: 700,
+        color: c.delta !== null ? deltaColor(c.delta) : 'var(--text-muted)'
+      }
+    }, c.delta !== null ? "".concat(deltaSign(c.delta)).concat(c.delta) : 'N/A'));
+  })))))));
+}
+function AssessmentsTab(_ref21) {
+  var projectId = _ref21.projectId;
+  var _useState87 = useState([]),
+    _useState88 = _slicedToArray(_useState87, 2),
+    assessments = _useState88[0],
+    setAssessments = _useState88[1];
+  var _useState89 = useState(true),
+    _useState90 = _slicedToArray(_useState89, 2),
+    loading = _useState90[0],
+    setLoading = _useState90[1];
+  var _useState91 = useState(false),
+    _useState92 = _slicedToArray(_useState91, 2),
+    showCreate = _useState92[0],
+    setShowCreate = _useState92[1];
+  var _useState93 = useState(null),
+    _useState94 = _slicedToArray(_useState93, 2),
+    viewId = _useState94[0],
+    setViewId = _useState94[1];
+  var _useState95 = useState(null),
+    _useState96 = _slicedToArray(_useState95, 2),
+    summary = _useState96[0],
+    setSummary = _useState96[1];
+  var _useState97 = useState(null),
+    _useState98 = _slicedToArray(_useState97, 2),
+    compareIds = _useState98[0],
+    setCompareIds = _useState98[1];
+  var _useState99 = useState([]),
+    _useState100 = _slicedToArray(_useState99, 2),
+    selectedForCompare = _useState100[0],
+    setSelectedForCompare = _useState100[1];
+  var toast = useToast();
+  var toggleCompare = function toggleCompare(id) {
+    setSelectedForCompare(function (prev) {
+      if (prev.includes(id)) return prev.filter(function (x) {
+        return x !== id;
+      });
+      if (prev.length >= 2) return [prev[1], id]; // Replace oldest selection
+      return [].concat(_toConsumableArray(prev), [id]);
+    });
+  };
   var load = function load() {
     setLoading(true);
     api.get('/assessments/project/' + projectId).then(function (d) {
@@ -2601,6 +2919,14 @@ function AssessmentsTab(_ref20) {
   };
   useEffect(load, [projectId]);
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
+  if (compareIds) return /*#__PURE__*/React.createElement(AssessmentComparison, {
+    id1: compareIds[0],
+    id2: compareIds[1],
+    onBack: function onBack() {
+      setCompareIds(null);
+      setSelectedForCompare([]);
+    }
+  });
   if (viewId) return /*#__PURE__*/React.createElement(AssessmentDetail, {
     assessmentId: viewId,
     onBack: function onBack() {
@@ -2622,12 +2948,23 @@ function AssessmentsTab(_ref20) {
       fontFamily: 'var(--font-heading)',
       fontSize: 16
     }
-  }, "Assessments"), /*#__PURE__*/React.createElement("button", {
+  }, "Assessments"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      alignItems: 'center'
+    }
+  }, selectedForCompare.length === 2 && /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-secondary btn-sm",
+    onClick: function onClick() {
+      return setCompareIds(selectedForCompare);
+    }
+  }, "Compare Selected"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-primary btn-sm",
     onClick: function onClick() {
       return setShowCreate(true);
     }
-  }, "+ New Assessment")), summary && /*#__PURE__*/React.createElement("div", {
+  }, "+ New Assessment"))), summary && /*#__PURE__*/React.createElement("div", {
     className: "assessment-health-dashboard mb-4"
   }, /*#__PURE__*/React.createElement("div", {
     className: "health-cards"
@@ -2686,11 +3023,25 @@ function AssessmentsTab(_ref20) {
     }, "Create Assessment")
   }) : /*#__PURE__*/React.createElement("div", {
     className: "table-wrap"
-  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Title"), /*#__PURE__*/React.createElement("th", null, "Type"), /*#__PURE__*/React.createElement("th", null, "Score"), /*#__PURE__*/React.createElement("th", null, "Status"), /*#__PURE__*/React.createElement("th", null, "Date"), /*#__PURE__*/React.createElement("th", null))), /*#__PURE__*/React.createElement("tbody", null, assessments.map(function (a) {
+  }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", {
+    style: {
+      width: 30
+    }
+  }), /*#__PURE__*/React.createElement("th", null, "Title"), /*#__PURE__*/React.createElement("th", null, "Type"), /*#__PURE__*/React.createElement("th", null, "Score"), /*#__PURE__*/React.createElement("th", null, "Status"), /*#__PURE__*/React.createElement("th", null, "Date"), /*#__PURE__*/React.createElement("th", null))), /*#__PURE__*/React.createElement("tbody", null, assessments.map(function (a) {
     var score = a.overall_score || a.score || 0;
     return /*#__PURE__*/React.createElement("tr", {
       key: a.id || a._id
     }, /*#__PURE__*/React.createElement("td", {
+      style: {
+        width: 30
+      }
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "checkbox",
+      checked: selectedForCompare.includes(a.id),
+      onChange: function onChange() {
+        return toggleCompare(a.id);
+      }
+    })), /*#__PURE__*/React.createElement("td", {
       style: {
         fontWeight: 500,
         cursor: 'pointer'
@@ -2717,24 +3068,24 @@ function AssessmentsTab(_ref20) {
     }, "View")));
   })))));
 }
-function CreateAssessment(_ref21) {
-  var projectId = _ref21.projectId,
-    onBack = _ref21.onBack;
-  var _useState87 = useState('code_quality'),
-    _useState88 = _slicedToArray(_useState87, 2),
-    type = _useState88[0],
-    setType = _useState88[1];
-  var _useState89 = useState(''),
-    _useState90 = _slicedToArray(_useState89, 2),
-    title = _useState90[0],
-    setTitle = _useState90[1];
-  var _useState91 = useState(false),
-    _useState92 = _slicedToArray(_useState91, 2),
-    saving = _useState92[0],
-    setSaving = _useState92[1];
+function CreateAssessment(_ref22) {
+  var projectId = _ref22.projectId,
+    onBack = _ref22.onBack;
+  var _useState101 = useState('code_quality'),
+    _useState102 = _slicedToArray(_useState101, 2),
+    type = _useState102[0],
+    setType = _useState102[1];
+  var _useState103 = useState(''),
+    _useState104 = _slicedToArray(_useState103, 2),
+    title = _useState104[0],
+    setTitle = _useState104[1];
+  var _useState105 = useState(false),
+    _useState106 = _slicedToArray(_useState105, 2),
+    saving = _useState106[0],
+    setSaving = _useState106[1];
   var toast = useToast();
   var handleCreate = /*#__PURE__*/function () {
-    var _ref22 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9() {
+    var _ref23 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9() {
       var _t6;
       return _regenerator().w(function (_context9) {
         while (1) switch (_context9.p = _context9.n) {
@@ -2773,7 +3124,7 @@ function CreateAssessment(_ref21) {
       }, _callee9, null, [[2, 4, 5, 6]]);
     }));
     return function handleCreate() {
-      return _ref22.apply(this, arguments);
+      return _ref23.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("a", {
@@ -2842,57 +3193,57 @@ function CreateAssessment(_ref21) {
     disabled: saving
   }, saving ? 'Creating...' : 'Create Assessment')))));
 }
-function AssessmentDetail(_ref23) {
-  var assessmentId = _ref23.assessmentId,
-    onBack = _ref23.onBack;
-  var _useState93 = useState(null),
-    _useState94 = _slicedToArray(_useState93, 2),
-    assessment = _useState94[0],
-    setAssessment = _useState94[1];
-  var _useState95 = useState(true),
-    _useState96 = _slicedToArray(_useState95, 2),
-    loading = _useState96[0],
-    setLoading = _useState96[1];
-  var _useState97 = useState(false),
-    _useState98 = _slicedToArray(_useState97, 2),
-    editing = _useState98[0],
-    setEditing = _useState98[1];
-  var _useState99 = useState([]),
-    _useState100 = _slicedToArray(_useState99, 2),
-    criteria = _useState100[0],
-    setCriteria = _useState100[1];
-  var _useState101 = useState([]),
-    _useState102 = _slicedToArray(_useState101, 2),
-    findings = _useState102[0],
-    setFindings = _useState102[1];
-  var _useState103 = useState([]),
-    _useState104 = _slicedToArray(_useState103, 2),
-    recommendations = _useState104[0],
-    setRecommendations = _useState104[1];
-  var _useState105 = useState([]),
-    _useState106 = _slicedToArray(_useState105, 2),
-    blockers = _useState106[0],
-    setBlockers = _useState106[1];
-  var _useState107 = useState(''),
+function AssessmentDetail(_ref24) {
+  var assessmentId = _ref24.assessmentId,
+    onBack = _ref24.onBack;
+  var _useState107 = useState(null),
     _useState108 = _slicedToArray(_useState107, 2),
-    newFinding = _useState108[0],
-    setNewFinding = _useState108[1];
-  var _useState109 = useState('medium'),
+    assessment = _useState108[0],
+    setAssessment = _useState108[1];
+  var _useState109 = useState(true),
     _useState110 = _slicedToArray(_useState109, 2),
-    newFindingSeverity = _useState110[0],
-    setNewFindingSeverity = _useState110[1];
-  var _useState111 = useState(''),
+    loading = _useState110[0],
+    setLoading = _useState110[1];
+  var _useState111 = useState(false),
     _useState112 = _slicedToArray(_useState111, 2),
-    newRec = _useState112[0],
-    setNewRec = _useState112[1];
-  var _useState113 = useState(''),
+    editing = _useState112[0],
+    setEditing = _useState112[1];
+  var _useState113 = useState([]),
     _useState114 = _slicedToArray(_useState113, 2),
-    newBlocker = _useState114[0],
-    setNewBlocker = _useState114[1];
-  var _useState115 = useState(false),
+    criteria = _useState114[0],
+    setCriteria = _useState114[1];
+  var _useState115 = useState([]),
     _useState116 = _slicedToArray(_useState115, 2),
-    saving = _useState116[0],
-    setSaving = _useState116[1];
+    findings = _useState116[0],
+    setFindings = _useState116[1];
+  var _useState117 = useState([]),
+    _useState118 = _slicedToArray(_useState117, 2),
+    recommendations = _useState118[0],
+    setRecommendations = _useState118[1];
+  var _useState119 = useState([]),
+    _useState120 = _slicedToArray(_useState119, 2),
+    blockers = _useState120[0],
+    setBlockers = _useState120[1];
+  var _useState121 = useState(''),
+    _useState122 = _slicedToArray(_useState121, 2),
+    newFinding = _useState122[0],
+    setNewFinding = _useState122[1];
+  var _useState123 = useState('medium'),
+    _useState124 = _slicedToArray(_useState123, 2),
+    newFindingSeverity = _useState124[0],
+    setNewFindingSeverity = _useState124[1];
+  var _useState125 = useState(''),
+    _useState126 = _slicedToArray(_useState125, 2),
+    newRec = _useState126[0],
+    setNewRec = _useState126[1];
+  var _useState127 = useState(''),
+    _useState128 = _slicedToArray(_useState127, 2),
+    newBlocker = _useState128[0],
+    setNewBlocker = _useState128[1];
+  var _useState129 = useState(false),
+    _useState130 = _slicedToArray(_useState129, 2),
+    saving = _useState130[0],
+    setSaving = _useState130[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/assessments/' + assessmentId).then(function (d) {
@@ -2927,7 +3278,7 @@ function AssessmentDetail(_ref23) {
     setCriteria(updated);
   };
   var handleSave = /*#__PURE__*/function () {
-    var _ref24 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0() {
+    var _ref25 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0() {
       var _t7;
       return _regenerator().w(function (_context0) {
         while (1) switch (_context0.p = _context0.n) {
@@ -2960,7 +3311,7 @@ function AssessmentDetail(_ref23) {
       }, _callee0, null, [[1, 3, 4, 5]]);
     }));
     return function handleSave() {
-      return _ref24.apply(this, arguments);
+      return _ref25.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
@@ -3359,44 +3710,44 @@ function AssessmentDetail(_ref23) {
 // Tasks Tab
 // ============================================================
 
-function TasksTab(_ref26) {
-  var projectId = _ref26.projectId;
-  var _useState117 = useState('board'),
-    _useState118 = _slicedToArray(_useState117, 2),
-    view = _useState118[0],
-    setView = _useState118[1];
-  var _useState119 = useState('all'),
-    _useState120 = _slicedToArray(_useState119, 2),
-    division = _useState120[0],
-    setDivision = _useState120[1];
-  var _useState121 = useState([]),
-    _useState122 = _slicedToArray(_useState121, 2),
-    tasks = _useState122[0],
-    setTasks = _useState122[1];
-  var _useState123 = useState(null),
-    _useState124 = _slicedToArray(_useState123, 2),
-    boardData = _useState124[0],
-    setBoardData = _useState124[1];
-  var _useState125 = useState(true),
-    _useState126 = _slicedToArray(_useState125, 2),
-    loading = _useState126[0],
-    setLoading = _useState126[1];
-  var _useState127 = useState(false),
-    _useState128 = _slicedToArray(_useState127, 2),
-    showCreate = _useState128[0],
-    setShowCreate = _useState128[1];
-  var _useState129 = useState(null),
-    _useState130 = _slicedToArray(_useState129, 2),
-    viewTask = _useState130[0],
-    setViewTask = _useState130[1];
-  var _useState131 = useState(''),
+function TasksTab(_ref27) {
+  var projectId = _ref27.projectId;
+  var _useState131 = useState('board'),
     _useState132 = _slicedToArray(_useState131, 2),
-    statusFilter = _useState132[0],
-    setStatusFilter = _useState132[1];
-  var _useState133 = useState([]),
+    view = _useState132[0],
+    setView = _useState132[1];
+  var _useState133 = useState('all'),
     _useState134 = _slicedToArray(_useState133, 2),
-    users = _useState134[0],
-    setUsers = _useState134[1];
+    division = _useState134[0],
+    setDivision = _useState134[1];
+  var _useState135 = useState([]),
+    _useState136 = _slicedToArray(_useState135, 2),
+    tasks = _useState136[0],
+    setTasks = _useState136[1];
+  var _useState137 = useState(null),
+    _useState138 = _slicedToArray(_useState137, 2),
+    boardData = _useState138[0],
+    setBoardData = _useState138[1];
+  var _useState139 = useState(true),
+    _useState140 = _slicedToArray(_useState139, 2),
+    loading = _useState140[0],
+    setLoading = _useState140[1];
+  var _useState141 = useState(false),
+    _useState142 = _slicedToArray(_useState141, 2),
+    showCreate = _useState142[0],
+    setShowCreate = _useState142[1];
+  var _useState143 = useState(null),
+    _useState144 = _slicedToArray(_useState143, 2),
+    viewTask = _useState144[0],
+    setViewTask = _useState144[1];
+  var _useState145 = useState(''),
+    _useState146 = _slicedToArray(_useState145, 2),
+    statusFilter = _useState146[0],
+    setStatusFilter = _useState146[1];
+  var _useState147 = useState([]),
+    _useState148 = _slicedToArray(_useState147, 2),
+    users = _useState148[0],
+    setUsers = _useState148[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -3441,7 +3792,7 @@ function TasksTab(_ref26) {
     })["catch"](function () {});
   }, []);
   var moveTask = /*#__PURE__*/function () {
-    var _ref27 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10(taskId, newStatus) {
+    var _ref28 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10(taskId, newStatus) {
       var _t9;
       return _regenerator().w(function (_context10) {
         while (1) switch (_context10.p = _context10.n) {
@@ -3465,7 +3816,7 @@ function TasksTab(_ref26) {
       }, _callee10, null, [[0, 2]]);
     }));
     return function moveTask(_x7, _x8) {
-      return _ref27.apply(this, arguments);
+      return _ref28.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
@@ -3624,12 +3975,12 @@ function TasksTab(_ref26) {
     }
   }));
 }
-function CreateTaskModal(_ref28) {
-  var projectId = _ref28.projectId,
-    users = _ref28.users,
-    onClose = _ref28.onClose,
-    onCreated = _ref28.onCreated;
-  var _useState135 = useState({
+function CreateTaskModal(_ref29) {
+  var projectId = _ref29.projectId,
+    users = _ref29.users,
+    onClose = _ref29.onClose,
+    onCreated = _ref29.onCreated;
+  var _useState149 = useState({
       project_id: projectId,
       title: '',
       description: '',
@@ -3638,13 +3989,13 @@ function CreateTaskModal(_ref28) {
       assigned_to: '',
       due_date: ''
     }),
-    _useState136 = _slicedToArray(_useState135, 2),
-    form = _useState136[0],
-    setForm = _useState136[1];
-  var _useState137 = useState(false),
-    _useState138 = _slicedToArray(_useState137, 2),
-    saving = _useState138[0],
-    setSaving = _useState138[1];
+    _useState150 = _slicedToArray(_useState149, 2),
+    form = _useState150[0],
+    setForm = _useState150[1];
+  var _useState151 = useState(false),
+    _useState152 = _slicedToArray(_useState151, 2),
+    saving = _useState152[0],
+    setSaving = _useState152[1];
   var toast = useToast();
   var set = function set(k, v) {
     return setForm(function (prev) {
@@ -3652,7 +4003,7 @@ function CreateTaskModal(_ref28) {
     });
   };
   var handleSubmit = /*#__PURE__*/function () {
-    var _ref29 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11(e) {
+    var _ref30 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11(e) {
       var payload, _t0;
       return _regenerator().w(function (_context11) {
         while (1) switch (_context11.p = _context11.n) {
@@ -3692,7 +4043,7 @@ function CreateTaskModal(_ref28) {
       }, _callee11, null, [[2, 4, 5, 6]]);
     }));
     return function handleSubmit(_x9) {
-      return _ref29.apply(this, arguments);
+      return _ref30.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement(Modal, {
@@ -3796,38 +4147,38 @@ function CreateTaskModal(_ref28) {
     }
   })))));
 }
-function TaskDetailModal(_ref30) {
-  var taskId = _ref30.taskId,
-    users = _ref30.users,
-    onClose = _ref30.onClose;
-  var _useState139 = useState(null),
-    _useState140 = _slicedToArray(_useState139, 2),
-    task = _useState140[0],
-    setTask = _useState140[1];
-  var _useState141 = useState([]),
-    _useState142 = _slicedToArray(_useState141, 2),
-    comments = _useState142[0],
-    setComments = _useState142[1];
-  var _useState143 = useState(true),
-    _useState144 = _slicedToArray(_useState143, 2),
-    loading = _useState144[0],
-    setLoading = _useState144[1];
-  var _useState145 = useState(''),
-    _useState146 = _slicedToArray(_useState145, 2),
-    newComment = _useState146[0],
-    setNewComment = _useState146[1];
-  var _useState147 = useState(false),
-    _useState148 = _slicedToArray(_useState147, 2),
-    posting = _useState148[0],
-    setPosting = _useState148[1];
-  var _useState149 = useState(false),
-    _useState150 = _slicedToArray(_useState149, 2),
-    editing = _useState150[0],
-    setEditing = _useState150[1];
-  var _useState151 = useState({}),
-    _useState152 = _slicedToArray(_useState151, 2),
-    editForm = _useState152[0],
-    setEditForm = _useState152[1];
+function TaskDetailModal(_ref31) {
+  var taskId = _ref31.taskId,
+    users = _ref31.users,
+    onClose = _ref31.onClose;
+  var _useState153 = useState(null),
+    _useState154 = _slicedToArray(_useState153, 2),
+    task = _useState154[0],
+    setTask = _useState154[1];
+  var _useState155 = useState([]),
+    _useState156 = _slicedToArray(_useState155, 2),
+    comments = _useState156[0],
+    setComments = _useState156[1];
+  var _useState157 = useState(true),
+    _useState158 = _slicedToArray(_useState157, 2),
+    loading = _useState158[0],
+    setLoading = _useState158[1];
+  var _useState159 = useState(''),
+    _useState160 = _slicedToArray(_useState159, 2),
+    newComment = _useState160[0],
+    setNewComment = _useState160[1];
+  var _useState161 = useState(false),
+    _useState162 = _slicedToArray(_useState161, 2),
+    posting = _useState162[0],
+    setPosting = _useState162[1];
+  var _useState163 = useState(false),
+    _useState164 = _slicedToArray(_useState163, 2),
+    editing = _useState164[0],
+    setEditing = _useState164[1];
+  var _useState165 = useState({}),
+    _useState166 = _slicedToArray(_useState165, 2),
+    editForm = _useState166[0],
+    setEditForm = _useState166[1];
   var toast = useToast();
   useEffect(function () {
     Promise.all([api.get('/tasks/' + taskId)["catch"](function () {
@@ -3836,10 +4187,10 @@ function TaskDetailModal(_ref30) {
       return {
         comments: []
       };
-    })]).then(function (_ref31) {
-      var _ref32 = _slicedToArray(_ref31, 2),
-        t = _ref32[0],
-        c = _ref32[1];
+    })]).then(function (_ref32) {
+      var _ref33 = _slicedToArray(_ref32, 2),
+        t = _ref33[0],
+        c = _ref33[1];
       var taskData = (t === null || t === void 0 ? void 0 : t.task) || t;
       setTask(taskData);
       setEditForm({
@@ -3853,7 +4204,7 @@ function TaskDetailModal(_ref30) {
     });
   }, [taskId]);
   var postComment = /*#__PURE__*/function () {
-    var _ref33 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12() {
+    var _ref34 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12() {
       var c, _t1;
       return _regenerator().w(function (_context12) {
         while (1) switch (_context12.p = _context12.n) {
@@ -3898,11 +4249,11 @@ function TaskDetailModal(_ref30) {
       }, _callee12, null, [[2, 5, 6, 7]]);
     }));
     return function postComment() {
-      return _ref33.apply(this, arguments);
+      return _ref34.apply(this, arguments);
     };
   }();
   var saveEdit = /*#__PURE__*/function () {
-    var _ref34 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13() {
+    var _ref35 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13() {
       var t, _t10;
       return _regenerator().w(function (_context13) {
         while (1) switch (_context13.p = _context13.n) {
@@ -3932,7 +4283,7 @@ function TaskDetailModal(_ref30) {
       }, _callee13, null, [[0, 3]]);
     }));
     return function saveEdit() {
-      return _ref34.apply(this, arguments);
+      return _ref35.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Modal, {
@@ -4119,32 +4470,32 @@ function TaskDetailModal(_ref30) {
 // Knowledge Base Tab
 // ============================================================
 
-function KnowledgeTab(_ref35) {
-  var projectId = _ref35.projectId;
-  var _useState153 = useState([]),
-    _useState154 = _slicedToArray(_useState153, 2),
-    files = _useState154[0],
-    setFiles = _useState154[1];
-  var _useState155 = useState(true),
-    _useState156 = _slicedToArray(_useState155, 2),
-    loading = _useState156[0],
-    setLoading = _useState156[1];
-  var _useState157 = useState(''),
-    _useState158 = _slicedToArray(_useState157, 2),
-    category = _useState158[0],
-    setCategory = _useState158[1];
-  var _useState159 = useState(false),
-    _useState160 = _slicedToArray(_useState159, 2),
-    showUpload = _useState160[0],
-    setShowUpload = _useState160[1];
-  var _useState161 = useState(false),
-    _useState162 = _slicedToArray(_useState161, 2),
-    showInline = _useState162[0],
-    setShowInline = _useState162[1];
-  var _useState163 = useState(null),
-    _useState164 = _slicedToArray(_useState163, 2),
-    viewFile = _useState164[0],
-    setViewFile = _useState164[1];
+function KnowledgeTab(_ref36) {
+  var projectId = _ref36.projectId;
+  var _useState167 = useState([]),
+    _useState168 = _slicedToArray(_useState167, 2),
+    files = _useState168[0],
+    setFiles = _useState168[1];
+  var _useState169 = useState(true),
+    _useState170 = _slicedToArray(_useState169, 2),
+    loading = _useState170[0],
+    setLoading = _useState170[1];
+  var _useState171 = useState(''),
+    _useState172 = _slicedToArray(_useState171, 2),
+    category = _useState172[0],
+    setCategory = _useState172[1];
+  var _useState173 = useState(false),
+    _useState174 = _slicedToArray(_useState173, 2),
+    showUpload = _useState174[0],
+    setShowUpload = _useState174[1];
+  var _useState175 = useState(false),
+    _useState176 = _slicedToArray(_useState175, 2),
+    showInline = _useState176[0],
+    setShowInline = _useState176[1];
+  var _useState177 = useState(null),
+    _useState178 = _slicedToArray(_useState177, 2),
+    viewFile = _useState178[0],
+    setViewFile = _useState178[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -4261,30 +4612,30 @@ function KnowledgeTab(_ref35) {
     }
   }));
 }
-function UploadFileModal(_ref36) {
-  var projectId = _ref36.projectId,
-    onClose = _ref36.onClose,
-    onDone = _ref36.onDone;
-  var _useState165 = useState(null),
-    _useState166 = _slicedToArray(_useState165, 2),
-    file = _useState166[0],
-    setFile = _useState166[1];
-  var _useState167 = useState('reference'),
-    _useState168 = _slicedToArray(_useState167, 2),
-    cat = _useState168[0],
-    setCat = _useState168[1];
-  var _useState169 = useState(''),
-    _useState170 = _slicedToArray(_useState169, 2),
-    tags = _useState170[0],
-    setTags = _useState170[1];
-  var _useState171 = useState(false),
-    _useState172 = _slicedToArray(_useState171, 2),
-    dragOver = _useState172[0],
-    setDragOver = _useState172[1];
-  var _useState173 = useState(false),
-    _useState174 = _slicedToArray(_useState173, 2),
-    uploading = _useState174[0],
-    setUploading = _useState174[1];
+function UploadFileModal(_ref37) {
+  var projectId = _ref37.projectId,
+    onClose = _ref37.onClose,
+    onDone = _ref37.onDone;
+  var _useState179 = useState(null),
+    _useState180 = _slicedToArray(_useState179, 2),
+    file = _useState180[0],
+    setFile = _useState180[1];
+  var _useState181 = useState('reference'),
+    _useState182 = _slicedToArray(_useState181, 2),
+    cat = _useState182[0],
+    setCat = _useState182[1];
+  var _useState183 = useState(''),
+    _useState184 = _slicedToArray(_useState183, 2),
+    tags = _useState184[0],
+    setTags = _useState184[1];
+  var _useState185 = useState(false),
+    _useState186 = _slicedToArray(_useState185, 2),
+    dragOver = _useState186[0],
+    setDragOver = _useState186[1];
+  var _useState187 = useState(false),
+    _useState188 = _slicedToArray(_useState187, 2),
+    uploading = _useState188[0],
+    setUploading = _useState188[1];
   var fileRef = useRef();
   var toast = useToast();
   var handleDrop = function handleDrop(e) {
@@ -4293,7 +4644,7 @@ function UploadFileModal(_ref36) {
     if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
   };
   var handleUpload = /*#__PURE__*/function () {
-    var _ref37 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14() {
+    var _ref38 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14() {
       var fd, _t11;
       return _regenerator().w(function (_context14) {
         while (1) switch (_context14.p = _context14.n) {
@@ -4332,7 +4683,7 @@ function UploadFileModal(_ref36) {
       }, _callee14, null, [[2, 4, 5, 6]]);
     }));
     return function handleUpload() {
-      return _ref37.apply(this, arguments);
+      return _ref38.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement(Modal, {
@@ -4404,37 +4755,37 @@ function UploadFileModal(_ref36) {
     }
   }))));
 }
-function InlineCreateModal(_ref38) {
-  var projectId = _ref38.projectId,
-    onClose = _ref38.onClose,
-    onDone = _ref38.onDone;
-  var _useState175 = useState(''),
-    _useState176 = _slicedToArray(_useState175, 2),
-    name = _useState176[0],
-    setName = _useState176[1];
-  var _useState177 = useState(''),
-    _useState178 = _slicedToArray(_useState177, 2),
-    content = _useState178[0],
-    setContent = _useState178[1];
-  var _useState179 = useState('guideline'),
-    _useState180 = _slicedToArray(_useState179, 2),
-    cat = _useState180[0],
-    setCat = _useState180[1];
-  var _useState181 = useState(''),
-    _useState182 = _slicedToArray(_useState181, 2),
-    tags = _useState182[0],
-    setTags = _useState182[1];
-  var _useState183 = useState(false),
-    _useState184 = _slicedToArray(_useState183, 2),
-    previewMode = _useState184[0],
-    setPreviewMode = _useState184[1];
-  var _useState185 = useState(false),
-    _useState186 = _slicedToArray(_useState185, 2),
-    saving = _useState186[0],
-    setSaving = _useState186[1];
+function InlineCreateModal(_ref39) {
+  var projectId = _ref39.projectId,
+    onClose = _ref39.onClose,
+    onDone = _ref39.onDone;
+  var _useState189 = useState(''),
+    _useState190 = _slicedToArray(_useState189, 2),
+    name = _useState190[0],
+    setName = _useState190[1];
+  var _useState191 = useState(''),
+    _useState192 = _slicedToArray(_useState191, 2),
+    content = _useState192[0],
+    setContent = _useState192[1];
+  var _useState193 = useState('guideline'),
+    _useState194 = _slicedToArray(_useState193, 2),
+    cat = _useState194[0],
+    setCat = _useState194[1];
+  var _useState195 = useState(''),
+    _useState196 = _slicedToArray(_useState195, 2),
+    tags = _useState196[0],
+    setTags = _useState196[1];
+  var _useState197 = useState(false),
+    _useState198 = _slicedToArray(_useState197, 2),
+    previewMode = _useState198[0],
+    setPreviewMode = _useState198[1];
+  var _useState199 = useState(false),
+    _useState200 = _slicedToArray(_useState199, 2),
+    saving = _useState200[0],
+    setSaving = _useState200[1];
   var toast = useToast();
   var handleSave = /*#__PURE__*/function () {
-    var _ref39 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15() {
+    var _ref40 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15() {
       var tagArr, _t12;
       return _regenerator().w(function (_context15) {
         while (1) switch (_context15.p = _context15.n) {
@@ -4477,7 +4828,7 @@ function InlineCreateModal(_ref38) {
       }, _callee15, null, [[2, 4, 5, 6]]);
     }));
     return function handleSave() {
-      return _ref39.apply(this, arguments);
+      return _ref40.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement(Modal, {
@@ -4580,30 +4931,30 @@ function InlineCreateModal(_ref38) {
     }
   }))));
 }
-function KnowledgeViewer(_ref40) {
-  var fileId = _ref40.fileId,
-    projectId = _ref40.projectId,
-    onBack = _ref40.onBack;
-  var _useState187 = useState(null),
-    _useState188 = _slicedToArray(_useState187, 2),
-    file = _useState188[0],
-    setFile = _useState188[1];
-  var _useState189 = useState(true),
-    _useState190 = _slicedToArray(_useState189, 2),
-    loading = _useState190[0],
-    setLoading = _useState190[1];
-  var _useState191 = useState(false),
-    _useState192 = _slicedToArray(_useState191, 2),
-    editing = _useState192[0],
-    setEditing = _useState192[1];
-  var _useState193 = useState(''),
-    _useState194 = _slicedToArray(_useState193, 2),
-    editContent = _useState194[0],
-    setEditContent = _useState194[1];
-  var _useState195 = useState(false),
-    _useState196 = _slicedToArray(_useState195, 2),
-    saving = _useState196[0],
-    setSaving = _useState196[1];
+function KnowledgeViewer(_ref41) {
+  var fileId = _ref41.fileId,
+    projectId = _ref41.projectId,
+    onBack = _ref41.onBack;
+  var _useState201 = useState(null),
+    _useState202 = _slicedToArray(_useState201, 2),
+    file = _useState202[0],
+    setFile = _useState202[1];
+  var _useState203 = useState(true),
+    _useState204 = _slicedToArray(_useState203, 2),
+    loading = _useState204[0],
+    setLoading = _useState204[1];
+  var _useState205 = useState(false),
+    _useState206 = _slicedToArray(_useState205, 2),
+    editing = _useState206[0],
+    setEditing = _useState206[1];
+  var _useState207 = useState(''),
+    _useState208 = _slicedToArray(_useState207, 2),
+    editContent = _useState208[0],
+    setEditContent = _useState208[1];
+  var _useState209 = useState(false),
+    _useState210 = _slicedToArray(_useState209, 2),
+    saving = _useState210[0],
+    setSaving = _useState210[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/knowledge/' + fileId).then(function (d) {
@@ -4617,7 +4968,7 @@ function KnowledgeViewer(_ref40) {
     });
   }, [fileId]);
   var handleSave = /*#__PURE__*/function () {
-    var _ref41 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee16() {
+    var _ref42 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee16() {
       var _t13;
       return _regenerator().w(function (_context16) {
         while (1) switch (_context16.p = _context16.n) {
@@ -4652,11 +5003,11 @@ function KnowledgeViewer(_ref40) {
       }, _callee16, null, [[1, 3, 4, 5]]);
     }));
     return function handleSave() {
-      return _ref41.apply(this, arguments);
+      return _ref42.apply(this, arguments);
     };
   }();
   var handleDelete = /*#__PURE__*/function () {
-    var _ref42 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee17() {
+    var _ref43 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee17() {
       var _t14;
       return _regenerator().w(function (_context17) {
         while (1) switch (_context17.p = _context17.n) {
@@ -4685,7 +5036,7 @@ function KnowledgeViewer(_ref40) {
       }, _callee17, null, [[1, 3]]);
     }));
     return function handleDelete() {
-      return _ref42.apply(this, arguments);
+      return _ref43.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
@@ -4767,24 +5118,24 @@ function KnowledgeViewer(_ref40) {
 // Coaching Tab
 // ============================================================
 
-function CoachingTab(_ref43) {
-  var projectId = _ref43.projectId;
-  var _useState197 = useState([]),
-    _useState198 = _slicedToArray(_useState197, 2),
-    sessions = _useState198[0],
-    setSessions = _useState198[1];
-  var _useState199 = useState(true),
-    _useState200 = _slicedToArray(_useState199, 2),
-    loading = _useState200[0],
-    setLoading = _useState200[1];
-  var _useState201 = useState(false),
-    _useState202 = _slicedToArray(_useState201, 2),
-    showCreate = _useState202[0],
-    setShowCreate = _useState202[1];
-  var _useState203 = useState(null),
-    _useState204 = _slicedToArray(_useState203, 2),
-    viewSession = _useState204[0],
-    setViewSession = _useState204[1];
+function CoachingTab(_ref44) {
+  var projectId = _ref44.projectId;
+  var _useState211 = useState([]),
+    _useState212 = _slicedToArray(_useState211, 2),
+    sessions = _useState212[0],
+    setSessions = _useState212[1];
+  var _useState213 = useState(true),
+    _useState214 = _slicedToArray(_useState213, 2),
+    loading = _useState214[0],
+    setLoading = _useState214[1];
+  var _useState215 = useState(false),
+    _useState216 = _slicedToArray(_useState215, 2),
+    showCreate = _useState216[0],
+    setShowCreate = _useState216[1];
+  var _useState217 = useState(null),
+    _useState218 = _slicedToArray(_useState217, 2),
+    viewSession = _useState218[0],
+    setViewSession = _useState218[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -4855,25 +5206,25 @@ function CoachingTab(_ref43) {
     }
   }));
 }
-function CreateCoachingModal(_ref44) {
-  var projectId = _ref44.projectId,
-    onClose = _ref44.onClose,
-    onDone = _ref44.onDone;
-  var _useState205 = useState(''),
-    _useState206 = _slicedToArray(_useState205, 2),
-    title = _useState206[0],
-    setTitle = _useState206[1];
-  var _useState207 = useState(''),
-    _useState208 = _slicedToArray(_useState207, 2),
-    description = _useState208[0],
-    setDescription = _useState208[1];
-  var _useState209 = useState(false),
-    _useState210 = _slicedToArray(_useState209, 2),
-    saving = _useState210[0],
-    setSaving = _useState210[1];
+function CreateCoachingModal(_ref45) {
+  var projectId = _ref45.projectId,
+    onClose = _ref45.onClose,
+    onDone = _ref45.onDone;
+  var _useState219 = useState(''),
+    _useState220 = _slicedToArray(_useState219, 2),
+    title = _useState220[0],
+    setTitle = _useState220[1];
+  var _useState221 = useState(''),
+    _useState222 = _slicedToArray(_useState221, 2),
+    description = _useState222[0],
+    setDescription = _useState222[1];
+  var _useState223 = useState(false),
+    _useState224 = _slicedToArray(_useState223, 2),
+    saving = _useState224[0],
+    setSaving = _useState224[1];
   var toast = useToast();
   var handleCreate = /*#__PURE__*/function () {
-    var _ref45 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18() {
+    var _ref46 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18() {
       var _t15;
       return _regenerator().w(function (_context18) {
         while (1) switch (_context18.p = _context18.n) {
@@ -4911,7 +5262,7 @@ function CreateCoachingModal(_ref44) {
       }, _callee18, null, [[2, 4, 5, 6]]);
     }));
     return function handleCreate() {
-      return _ref45.apply(this, arguments);
+      return _ref46.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement(Modal, {
@@ -4951,33 +5302,33 @@ function CreateCoachingModal(_ref44) {
     }
   })));
 }
-function CoachingDetail(_ref46) {
-  var sessionId = _ref46.sessionId,
-    onBack = _ref46.onBack;
-  var _useState211 = useState(null),
-    _useState212 = _slicedToArray(_useState211, 2),
-    session = _useState212[0],
-    setSession = _useState212[1];
-  var _useState213 = useState(true),
-    _useState214 = _slicedToArray(_useState213, 2),
-    loading = _useState214[0],
-    setLoading = _useState214[1];
-  var _useState215 = useState([]),
-    _useState216 = _slicedToArray(_useState215, 2),
-    actionItems = _useState216[0],
-    setActionItems = _useState216[1];
-  var _useState217 = useState(''),
-    _useState218 = _slicedToArray(_useState217, 2),
-    newAction = _useState218[0],
-    setNewAction = _useState218[1];
-  var _useState219 = useState(''),
-    _useState220 = _slicedToArray(_useState219, 2),
-    notes = _useState220[0],
-    setNotes = _useState220[1];
-  var _useState221 = useState(false),
-    _useState222 = _slicedToArray(_useState221, 2),
-    saving = _useState222[0],
-    setSaving = _useState222[1];
+function CoachingDetail(_ref47) {
+  var sessionId = _ref47.sessionId,
+    onBack = _ref47.onBack;
+  var _useState225 = useState(null),
+    _useState226 = _slicedToArray(_useState225, 2),
+    session = _useState226[0],
+    setSession = _useState226[1];
+  var _useState227 = useState(true),
+    _useState228 = _slicedToArray(_useState227, 2),
+    loading = _useState228[0],
+    setLoading = _useState228[1];
+  var _useState229 = useState([]),
+    _useState230 = _slicedToArray(_useState229, 2),
+    actionItems = _useState230[0],
+    setActionItems = _useState230[1];
+  var _useState231 = useState(''),
+    _useState232 = _slicedToArray(_useState231, 2),
+    newAction = _useState232[0],
+    setNewAction = _useState232[1];
+  var _useState233 = useState(''),
+    _useState234 = _slicedToArray(_useState233, 2),
+    notes = _useState234[0],
+    setNotes = _useState234[1];
+  var _useState235 = useState(false),
+    _useState236 = _slicedToArray(_useState235, 2),
+    saving = _useState236[0],
+    setSaving = _useState236[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/coaching/' + sessionId).then(function (d) {
@@ -5016,7 +5367,7 @@ function CoachingDetail(_ref46) {
     });
   };
   var handleSave = /*#__PURE__*/function () {
-    var _ref47 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19() {
+    var _ref48 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19() {
       var _t16;
       return _regenerator().w(function (_context19) {
         while (1) switch (_context19.p = _context19.n) {
@@ -5046,7 +5397,7 @@ function CoachingDetail(_ref46) {
       }, _callee19, null, [[1, 3, 4, 5]]);
     }));
     return function handleSave() {
-      return _ref47.apply(this, arguments);
+      return _ref48.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
@@ -5146,83 +5497,83 @@ function CoachingDetail(_ref46) {
 // Git Tab
 // ============================================================
 
-function GitTab(_ref48) {
-  var projectId = _ref48.projectId,
-    projectName = _ref48.projectName;
-  var _useState223 = useState([]),
-    _useState224 = _slicedToArray(_useState223, 2),
-    repos = _useState224[0],
-    setRepos = _useState224[1];
-  var _useState225 = useState(true),
-    _useState226 = _slicedToArray(_useState225, 2),
-    loading = _useState226[0],
-    setLoading = _useState226[1];
-  var _useState227 = useState(null),
-    _useState228 = _slicedToArray(_useState227, 2),
-    project = _useState228[0],
-    setProject = _useState228[1];
+function GitTab(_ref49) {
+  var projectId = _ref49.projectId,
+    projectName = _ref49.projectName;
+  var _useState237 = useState([]),
+    _useState238 = _slicedToArray(_useState237, 2),
+    repos = _useState238[0],
+    setRepos = _useState238[1];
+  var _useState239 = useState(true),
+    _useState240 = _slicedToArray(_useState239, 2),
+    loading = _useState240[0],
+    setLoading = _useState240[1];
+  var _useState241 = useState(null),
+    _useState242 = _slicedToArray(_useState241, 2),
+    project = _useState242[0],
+    setProject = _useState242[1];
   var toast = useToast();
 
   // GitHub connection state
-  var _useState229 = useState(false),
-    _useState230 = _slicedToArray(_useState229, 2),
-    showConnect = _useState230[0],
-    setShowConnect = _useState230[1];
-  var _useState231 = useState(''),
-    _useState232 = _slicedToArray(_useState231, 2),
-    repoUrl = _useState232[0],
-    setRepoUrl = _useState232[1];
-  var _useState233 = useState(''),
-    _useState234 = _slicedToArray(_useState233, 2),
-    ghToken = _useState234[0],
-    setGhToken = _useState234[1];
-  var _useState235 = useState(false),
-    _useState236 = _slicedToArray(_useState235, 2),
-    connecting = _useState236[0],
-    setConnecting = _useState236[1];
-  var _useState237 = useState(null),
-    _useState238 = _slicedToArray(_useState237, 2),
-    connected = _useState238[0],
-    setConnected = _useState238[1];
-
-  // Analysis state
-  var _useState239 = useState(false),
-    _useState240 = _slicedToArray(_useState239, 2),
-    analyzing = _useState240[0],
-    setAnalyzing = _useState240[1];
-  var _useState241 = useState(null),
-    _useState242 = _slicedToArray(_useState241, 2),
-    analysis = _useState242[0],
-    setAnalysis = _useState242[1];
-
-  // Auto-assess state
   var _useState243 = useState(false),
     _useState244 = _slicedToArray(_useState243, 2),
-    autoAssessing = _useState244[0],
-    setAutoAssessing = _useState244[1];
-
-  // Generate state
-  var _useState245 = useState(false),
+    showConnect = _useState244[0],
+    setShowConnect = _useState244[1];
+  var _useState245 = useState(''),
     _useState246 = _slicedToArray(_useState245, 2),
-    showGenerate = _useState246[0],
-    setShowGenerate = _useState246[1];
-  var _useState247 = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : ''),
+    repoUrl = _useState246[0],
+    setRepoUrl = _useState246[1];
+  var _useState247 = useState(''),
     _useState248 = _slicedToArray(_useState247, 2),
-    repoName = _useState248[0],
-    setRepoName = _useState248[1];
+    ghToken = _useState248[0],
+    setGhToken = _useState248[1];
   var _useState249 = useState(false),
     _useState250 = _slicedToArray(_useState249, 2),
-    generating = _useState250[0],
-    setGenerating = _useState250[1];
+    connecting = _useState250[0],
+    setConnecting = _useState250[1];
+  var _useState251 = useState(null),
+    _useState252 = _slicedToArray(_useState251, 2),
+    connected = _useState252[0],
+    setConnected = _useState252[1];
+
+  // Analysis state
+  var _useState253 = useState(false),
+    _useState254 = _slicedToArray(_useState253, 2),
+    analyzing = _useState254[0],
+    setAnalyzing = _useState254[1];
+  var _useState255 = useState(null),
+    _useState256 = _slicedToArray(_useState255, 2),
+    analysis = _useState256[0],
+    setAnalysis = _useState256[1];
+
+  // Auto-assess state
+  var _useState257 = useState(false),
+    _useState258 = _slicedToArray(_useState257, 2),
+    autoAssessing = _useState258[0],
+    setAutoAssessing = _useState258[1];
+
+  // Generate state
+  var _useState259 = useState(false),
+    _useState260 = _slicedToArray(_useState259, 2),
+    showGenerate = _useState260[0],
+    setShowGenerate = _useState260[1];
+  var _useState261 = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : ''),
+    _useState262 = _slicedToArray(_useState261, 2),
+    repoName = _useState262[0],
+    setRepoName = _useState262[1];
+  var _useState263 = useState(false),
+    _useState264 = _slicedToArray(_useState263, 2),
+    generating = _useState264[0],
+    setGenerating = _useState264[1];
   useEffect(function () {
-    Promise.all([api.get('/git/project/' + projectId), api.get('/projects/' + projectId)]).then(function (_ref49) {
-      var _ref51;
-      var _ref50 = _slicedToArray(_ref49, 2),
-        gitData = _ref50[0],
-        projData = _ref50[1];
+    Promise.all([api.get('/git/project/' + projectId), api.get('/projects/' + projectId)]).then(function (_ref50) {
+      var _ref52;
+      var _ref51 = _slicedToArray(_ref50, 2),
+        gitData = _ref51[0],
+        projData = _ref51[1];
       setRepos(gitData.repositories || gitData.repos || []);
       setProject(projData.project || projData);
-      if ((_ref51 = projData.project || projData) !== null && _ref51 !== void 0 && _ref51.repository_url) {
+      if ((_ref52 = projData.project || projData) !== null && _ref52 !== void 0 && _ref52.repository_url) {
         setConnected({
           url: (projData.project || projData).repository_url
         });
@@ -5234,7 +5585,7 @@ function GitTab(_ref48) {
     });
   }, [projectId]);
   var handleConnect = /*#__PURE__*/function () {
-    var _ref52 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20() {
+    var _ref53 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20() {
       var data, _t17;
       return _regenerator().w(function (_context20) {
         while (1) switch (_context20.p = _context20.n) {
@@ -5274,11 +5625,11 @@ function GitTab(_ref48) {
       }, _callee20, null, [[2, 4, 5, 6]]);
     }));
     return function handleConnect() {
-      return _ref52.apply(this, arguments);
+      return _ref53.apply(this, arguments);
     };
   }();
   var handleAnalyze = /*#__PURE__*/function () {
-    var _ref53 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21() {
+    var _ref54 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21() {
       var data, _t18;
       return _regenerator().w(function (_context21) {
         while (1) switch (_context21.p = _context21.n) {
@@ -5317,11 +5668,11 @@ function GitTab(_ref48) {
       }, _callee21, null, [[2, 4, 5, 6]]);
     }));
     return function handleAnalyze() {
-      return _ref53.apply(this, arguments);
+      return _ref54.apply(this, arguments);
     };
   }();
   var handleAutoAssess = /*#__PURE__*/function () {
-    var _ref54 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22() {
+    var _ref55 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22() {
       var data, _t19;
       return _regenerator().w(function (_context22) {
         while (1) switch (_context22.p = _context22.n) {
@@ -5359,11 +5710,11 @@ function GitTab(_ref48) {
       }, _callee22, null, [[2, 4, 5, 6]]);
     }));
     return function handleAutoAssess() {
-      return _ref54.apply(this, arguments);
+      return _ref55.apply(this, arguments);
     };
   }();
   var handleGenerate = /*#__PURE__*/function () {
-    var _ref55 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee23() {
+    var _ref56 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee23() {
       var data, _t20;
       return _regenerator().w(function (_context23) {
         while (1) switch (_context23.p = _context23.n) {
@@ -5406,7 +5757,7 @@ function GitTab(_ref48) {
       }, _callee23, null, [[2, 5, 6, 7]]);
     }));
     return function handleGenerate() {
-      return _ref55.apply(this, arguments);
+      return _ref56.apply(this, arguments);
     };
   }();
   var downloadRepo = function downloadRepo(repoId) {
@@ -5532,10 +5883,10 @@ function GitTab(_ref48) {
     }
   }, analysis.repo.has_branch_protection ? 'Yes' : 'No'), /*#__PURE__*/React.createElement("div", {
     className: "health-label"
-  }, "Branch Protection"))), Object.entries(analysis.assessments).map(function (_ref56) {
-    var _ref57 = _slicedToArray(_ref56, 2),
-      type = _ref57[0],
-      criteria = _ref57[1];
+  }, "Branch Protection"))), Object.entries(analysis.assessments).map(function (_ref57) {
+    var _ref58 = _slicedToArray(_ref57, 2),
+      type = _ref58[0],
+      criteria = _ref58[1];
     var avg = criteria.reduce(function (s, c) {
       return s + c.score;
     }, 0) / criteria.length;
@@ -5761,19 +6112,19 @@ function SettingsPage() {
   var _useAuth6 = useAuth(),
     user = _useAuth6.user,
     updateUser = _useAuth6.updateUser;
-  var _useState251 = useState({
+  var _useState265 = useState({
       first_name: (user === null || user === void 0 ? void 0 : user.first_name) || '',
       last_name: (user === null || user === void 0 ? void 0 : user.last_name) || '',
       email: (user === null || user === void 0 ? void 0 : user.email) || '',
       division: (user === null || user === void 0 ? void 0 : user.division) || 'fullstack'
     }),
-    _useState252 = _slicedToArray(_useState251, 2),
-    form = _useState252[0],
-    setForm = _useState252[1];
-  var _useState253 = useState(false),
-    _useState254 = _slicedToArray(_useState253, 2),
-    saving = _useState254[0],
-    setSaving = _useState254[1];
+    _useState266 = _slicedToArray(_useState265, 2),
+    form = _useState266[0],
+    setForm = _useState266[1];
+  var _useState267 = useState(false),
+    _useState268 = _slicedToArray(_useState267, 2),
+    saving = _useState268[0],
+    setSaving = _useState268[1];
   var toast = useToast();
   var set = function set(k, v) {
     return setForm(function (prev) {
@@ -5781,7 +6132,7 @@ function SettingsPage() {
     });
   };
   var handleSave = /*#__PURE__*/function () {
-    var _ref58 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee24(e) {
+    var _ref59 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee24(e) {
       var data, _t21;
       return _regenerator().w(function (_context24) {
         while (1) switch (_context24.p = _context24.n) {
@@ -5811,7 +6162,7 @@ function SettingsPage() {
       }, _callee24, null, [[1, 3, 4, 5]]);
     }));
     return function handleSave(_x0) {
-      return _ref58.apply(this, arguments);
+      return _ref59.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
@@ -5911,26 +6262,26 @@ function SettingsPage() {
 // Interactive Onboarding - Codey as Guide
 // ============================================================
 
-function OnboardingOverlay(_ref59) {
-  var onComplete = _ref59.onComplete;
+function OnboardingOverlay(_ref60) {
+  var onComplete = _ref60.onComplete;
   var _useAuth7 = useAuth(),
     user = _useAuth7.user;
-  var _useState255 = useState(0),
-    _useState256 = _slicedToArray(_useState255, 2),
-    step = _useState256[0],
-    setStep = _useState256[1];
-  var _useState257 = useState([]),
-    _useState258 = _slicedToArray(_useState257, 2),
-    chatMessages = _useState258[0],
-    setChatMessages = _useState258[1];
-  var _useState259 = useState(''),
-    _useState260 = _slicedToArray(_useState259, 2),
-    input = _useState260[0],
-    setInput = _useState260[1];
-  var _useState261 = useState(false),
-    _useState262 = _slicedToArray(_useState261, 2),
-    typing = _useState262[0],
-    setTyping = _useState262[1];
+  var _useState269 = useState(0),
+    _useState270 = _slicedToArray(_useState269, 2),
+    step = _useState270[0],
+    setStep = _useState270[1];
+  var _useState271 = useState([]),
+    _useState272 = _slicedToArray(_useState271, 2),
+    chatMessages = _useState272[0],
+    setChatMessages = _useState272[1];
+  var _useState273 = useState(''),
+    _useState274 = _slicedToArray(_useState273, 2),
+    input = _useState274[0],
+    setInput = _useState274[1];
+  var _useState275 = useState(false),
+    _useState276 = _slicedToArray(_useState275, 2),
+    typing = _useState276[0],
+    setTyping = _useState276[1];
   var messagesEndRef = useRef(null);
   var scrollToBottom = function scrollToBottom() {
     setTimeout(function () {
@@ -6119,26 +6470,26 @@ function OnboardingOverlay(_ref59) {
 // ============================================================
 
 function CodeyChat() {
-  var _useState263 = useState(false),
-    _useState264 = _slicedToArray(_useState263, 2),
-    open = _useState264[0],
-    setOpen = _useState264[1];
-  var _useState265 = useState([]),
-    _useState266 = _slicedToArray(_useState265, 2),
-    messages = _useState266[0],
-    setMessages = _useState266[1];
-  var _useState267 = useState(''),
-    _useState268 = _slicedToArray(_useState267, 2),
-    input = _useState268[0],
-    setInput = _useState268[1];
-  var _useState269 = useState(false),
-    _useState270 = _slicedToArray(_useState269, 2),
-    loading = _useState270[0],
-    setLoading = _useState270[1];
-  var _useState271 = useState(null),
-    _useState272 = _slicedToArray(_useState271, 2),
-    conversationId = _useState272[0],
-    setConversationId = _useState272[1];
+  var _useState277 = useState(false),
+    _useState278 = _slicedToArray(_useState277, 2),
+    open = _useState278[0],
+    setOpen = _useState278[1];
+  var _useState279 = useState([]),
+    _useState280 = _slicedToArray(_useState279, 2),
+    messages = _useState280[0],
+    setMessages = _useState280[1];
+  var _useState281 = useState(''),
+    _useState282 = _slicedToArray(_useState281, 2),
+    input = _useState282[0],
+    setInput = _useState282[1];
+  var _useState283 = useState(false),
+    _useState284 = _slicedToArray(_useState283, 2),
+    loading = _useState284[0],
+    setLoading = _useState284[1];
+  var _useState285 = useState(null),
+    _useState286 = _slicedToArray(_useState285, 2),
+    conversationId = _useState286[0],
+    setConversationId = _useState286[1];
   var messagesEndRef = useRef(null);
   var textareaRef = useRef(null);
   var location = useLocation();
@@ -6160,7 +6511,7 @@ function CodeyChat() {
     scrollToBottom();
   }, [messages, scrollToBottom]);
   var sendMessage = /*#__PURE__*/function () {
-    var _ref60 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee25(text) {
+    var _ref61 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee25(text) {
       var msg, data, _t22;
       return _regenerator().w(function (_context25) {
         while (1) switch (_context25.p = _context25.n) {
@@ -6217,7 +6568,7 @@ function CodeyChat() {
       }, _callee25, null, [[2, 4, 5, 6]]);
     }));
     return function sendMessage(_x1) {
-      return _ref60.apply(this, arguments);
+      return _ref61.apply(this, arguments);
     };
   }();
   var handleKeyDown = function handleKeyDown(e) {

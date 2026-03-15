@@ -908,5 +908,56 @@ router.get('/:id/export/pdf', authenticate, [param('id').isUUID()], validate, as
   }
 });
 
+// Compare two assessments
+router.get('/compare/:id1/:id2', authenticate, [
+  param('id1').isUUID(),
+  param('id2').isUUID(),
+], validate, async (req, res) => {
+  try {
+    const [r1, r2] = await Promise.all([
+      query(`SELECT a.*, u.first_name || ' ' || u.last_name as assessor_name FROM assessments a LEFT JOIN users u ON a.assessed_by = u.id WHERE a.id = $1`, [req.params.id1]),
+      query(`SELECT a.*, u.first_name || ' ' || u.last_name as assessor_name FROM assessments a LEFT JOIN users u ON a.assessed_by = u.id WHERE a.id = $1`, [req.params.id2]),
+    ]);
+
+    if (r1.rows.length === 0 || r2.rows.length === 0) {
+      return res.status(404).json({ error: 'One or both assessments not found' });
+    }
+
+    const a1 = r1.rows[0];
+    const a2 = r2.rows[0];
+    const c1 = a1.criteria || [];
+    const c2 = a2.criteria || [];
+
+    // Build comparison by criterion name
+    const allNames = [...new Set([...c1.map(c => c.name), ...c2.map(c => c.name)])];
+    const comparison = allNames.map(name => {
+      const before = c1.find(c => c.name === name);
+      const after = c2.find(c => c.name === name);
+      const scoreBefore = before ? (before.score || 0) : null;
+      const scoreAfter = after ? (after.score || 0) : null;
+      const delta = (scoreBefore !== null && scoreAfter !== null) ? scoreAfter - scoreBefore : null;
+      return { name, before: scoreBefore, after: scoreAfter, delta };
+    });
+
+    const overallDelta = (parseFloat(a2.overall_score) || 0) - (parseFloat(a1.overall_score) || 0);
+    const improved = comparison.filter(c => c.delta !== null && c.delta > 0).length;
+    const declined = comparison.filter(c => c.delta !== null && c.delta < 0).length;
+    const unchanged = comparison.filter(c => c.delta !== null && c.delta === 0).length;
+
+    res.json({
+      comparison: {
+        before: { id: a1.id, title: a1.title, type: a1.type, score: a1.overall_score, passed: a1.passed, date: a1.created_at, assessor: a1.assessor_name },
+        after: { id: a2.id, title: a2.title, type: a2.type, score: a2.overall_score, passed: a2.passed, date: a2.created_at, assessor: a2.assessor_name },
+        overall_delta: overallDelta,
+        criteria: comparison,
+        summary: { improved, declined, unchanged, total: allNames.length },
+      },
+    });
+  } catch (err) {
+    console.error('Compare assessments error:', err);
+    res.status(500).json({ error: 'Failed to compare assessments' });
+  }
+});
+
 router.ASSESSMENT_TEMPLATES = ASSESSMENT_TEMPLATES;
 module.exports = router;
