@@ -218,6 +218,14 @@ class RepoAnalyzer {
     }
 
     // Check file sizes via tree (GitHub tree includes size for blobs)
+    const generatedPatterns = [
+      /\.min\.js$/,
+      /\/vendor\//,
+      /\/dist\//,
+      /\/build\//,
+      /public\/js\/app\.js$/,
+      /public\/js\/app\.jsx$/,
+    ];
     const sourceFiles =
       this.tree && this.tree.tree
         ? this.tree.tree.filter(
@@ -232,20 +240,22 @@ class RepoAnalyzer {
         : [];
 
     // GitHub tree size is in bytes; 500 lines ~ 15KB average
-    const largeFiles = sourceFiles.filter((f) => f.size && f.size > 15000);
+    // Exclude transpiled/generated files from the large file penalty
+    const largeFiles = sourceFiles.filter(
+      (f) => f.size && f.size > 15000 && !generatedPatterns.some((p) => p.test(f.path))
+    );
     if (sourceFiles.length > 0) {
       hasDeepAnalysis = true;
       if (largeFiles.length === 0) {
         score += 30;
         evidence.push(`All ${sourceFiles.length} source files are under ~500 lines`);
       } else {
-        const penalty = Math.min(largeFiles.length * 5, 30);
-        score += Math.max(30 - penalty, 0);
+        // Score based on proportion of compliant files (most files small = good)
+        const complianceRatio = 1 - largeFiles.length / sourceFiles.length;
+        const fileScore = Math.round(complianceRatio * 30);
+        score += fileScore;
         evidence.push(
-          `${largeFiles.length} source file(s) exceed ~500 lines: ${largeFiles
-            .slice(0, 3)
-            .map((f) => f.path)
-            .join(', ')}${largeFiles.length > 3 ? '...' : ''}`
+          `${sourceFiles.length - largeFiles.length}/${sourceFiles.length} source files are under ~500 lines (${Math.round(complianceRatio * 100)}% compliance)`
         );
       }
     }
@@ -514,15 +524,35 @@ class RepoAnalyzer {
 
     // Modularity - check file count and directory depth
     const srcFiles = this.files.filter(
-      (f) => /\.(js|ts|jsx|tsx|py|rb|go|java|rs)$/.test(f) && !f.includes('node_modules') && !f.includes('vendor')
+      (f) =>
+        /\.(js|ts|jsx|tsx|py|rb|go|java|rs)$/.test(f) &&
+        !f.includes('node_modules') &&
+        !f.includes('vendor') &&
+        f.includes('/')
     );
     const avgDepth =
       srcFiles.length > 0 ? srcFiles.reduce((sum, f) => sum + f.split('/').length, 0) / srcFiles.length : 0;
-    const modScore = avgDepth >= 3 ? 70 : avgDepth >= 2 ? 50 : 30;
+    // Score based on both depth and file count (well-organized projects have many files at good depth)
+    let modScore = 0;
+    if (avgDepth >= 3) modScore += 50;
+    else if (avgDepth >= 2.5) modScore += 40;
+    else if (avgDepth >= 2) modScore += 25;
+    // Bonus for file count (more files = more modular)
+    if (srcFiles.length >= 30) modScore += 30;
+    else if (srcFiles.length >= 15) modScore += 20;
+    else if (srcFiles.length >= 5) modScore += 10;
+    // Bonus for having files in multiple directories
+    const dirs = new Set(srcFiles.map((f) => f.split('/').slice(0, -1).join('/')));
+    if (dirs.size >= 6) modScore += 20;
+    else if (dirs.size >= 3) modScore += 10;
     results.push({
       name: 'Modularity',
-      score: srcFiles.length > 0 ? modScore : 0,
-      evidence: [`${srcFiles.length} source files found`, `Average directory depth: ${avgDepth.toFixed(1)}`],
+      score: srcFiles.length > 0 ? Math.min(modScore, 100) : 0,
+      evidence: [
+        `${srcFiles.length} source files found`,
+        `Average directory depth: ${avgDepth.toFixed(1)}`,
+        `${dirs.size} distinct directories`,
+      ],
       auto: true,
     });
 
@@ -596,25 +626,31 @@ class RepoAnalyzer {
     results.push(this.analyzeDRYPrinciple());
 
     // Naming Conventions - check for consistent file naming
-    const jsFiles = this.files.filter((f) => /\.(js|ts|jsx|tsx)$/.test(f) && !f.includes('node_modules'));
-    const hasCamelCase = jsFiles.some((f) =>
-      /[a-z][A-Z]/.test(
-        f
-          .split('/')
-          .pop()
-          .replace(/\.[^.]+$/, '')
-      )
+    const jsFiles = this.files.filter(
+      (f) => /\.(js|ts|jsx|tsx)$/.test(f) && !f.includes('node_modules') && !f.includes('vendor') && f.includes('/')
     );
-    const hasKebabCase = jsFiles.some((f) => /[a-z]-[a-z]/.test(f.split('/').pop()));
-    const hasPascalCase = jsFiles.some((f) => /^[A-Z]/.test(f.split('/').pop()));
-    const mixedNaming = [hasCamelCase, hasKebabCase, hasPascalCase].filter(Boolean).length;
-    const namingScore = mixedNaming <= 1 ? 80 : mixedNaming === 2 ? 50 : 30;
+    const fileNames = jsFiles.map((f) =>
+      f
+        .split('/')
+        .pop()
+        .replace(/\.[^.]+$/, '')
+    );
+    const hasCamelCase = fileNames.some((f) => /[a-z][A-Z]/.test(f));
+    const hasKebabCase = fileNames.some((f) => /[a-z]-[a-z]/.test(f));
+    const hasPascalCase = fileNames.some((f) => /^[A-Z]/.test(f));
+    const hasSnakeCase = fileNames.some((f) => /[a-z]_[a-z]/.test(f));
+    const patterns = [
+      hasCamelCase && 'camelCase',
+      hasKebabCase && 'kebab-case',
+      hasPascalCase && 'PascalCase',
+      hasSnakeCase && 'snake_case',
+    ].filter(Boolean);
+    // Score: 1 pattern = 100%, 2 patterns = 80% (common for routes + services), 3+ = 50%
+    const namingScore = patterns.length <= 1 ? 100 : patterns.length === 2 ? 80 : 50;
     results.push({
       name: 'Naming Conventions',
       score: jsFiles.length > 0 ? namingScore : 0,
-      evidence: [
-        `File naming patterns: ${[hasCamelCase && 'camelCase', hasKebabCase && 'kebab-case', hasPascalCase && 'PascalCase'].filter(Boolean).join(', ') || 'none detected'}`,
-      ],
+      evidence: [`File naming patterns: ${patterns.join(', ') || 'none detected'}`],
       auto: true,
     });
 
@@ -631,7 +667,7 @@ class RepoAnalyzer {
     results.push(this.analyzeInputValidation());
 
     // Authentication
-    const hasAuth =
+    const hasAuthLib =
       this.packageJson &&
       this.packageJson.dependencies &&
       (this.packageJson.dependencies.passport ||
@@ -640,12 +676,34 @@ class RepoAnalyzer {
         this.packageJson.dependencies['@auth/core'] ||
         this.packageJson.dependencies.bcrypt ||
         this.packageJson.dependencies.bcryptjs);
-    results.push({
-      name: 'Authentication',
-      score: hasAuth ? 50 : 0,
-      evidence: hasAuth ? ['Auth library detected in dependencies'] : ['No authentication library detected'],
-      auto: !!hasAuth,
-    });
+    const hasPasswordHashing =
+      this.packageJson &&
+      this.packageJson.dependencies &&
+      (this.packageJson.dependencies.bcrypt ||
+        this.packageJson.dependencies.bcryptjs ||
+        this.packageJson.dependencies.argon2);
+    const hasJwt = this.packageJson && this.packageJson.dependencies && this.packageJson.dependencies.jsonwebtoken;
+    const hasAuthMiddleware = this.hasFiles(['**/middleware/auth*', '**/middleware/authenticate*']);
+    let authScore = 0;
+    const authEvidence = [];
+    if (hasAuthLib) {
+      authScore += 25;
+      authEvidence.push('Auth library detected');
+    }
+    if (hasPasswordHashing) {
+      authScore += 25;
+      authEvidence.push('Password hashing library installed');
+    }
+    if (hasJwt) {
+      authScore += 25;
+      authEvidence.push('JWT token library installed');
+    }
+    if (hasAuthMiddleware) {
+      authScore += 25;
+      authEvidence.push('Auth middleware file found');
+    }
+    if (authScore === 0) authEvidence.push('No authentication library detected');
+    results.push({ name: 'Authentication', score: Math.min(authScore, 100), evidence: authEvidence, auto: true });
 
     // Authorization - enhanced
     results.push(this.analyzeAuthorization());
@@ -770,42 +828,73 @@ class RepoAnalyzer {
     results.push(this.analyzeDesignPatterns());
 
     // Separation of Concerns
-    const hasSrcDir = this.hasFiles(['src/*']);
-    const hasLayeredStructure = this.hasFiles([
-      'src/controllers/*',
-      'src/services/*',
-      'src/routes/*',
-      'src/models/*',
-      'src/middleware/*',
-      'server/*',
-      'app/*',
-      'lib/*',
-    ]);
+    const hasSrcDir = this.hasFiles(['src/*', 'server/*', 'app/*', 'lib/*']);
+    const hasRoutes = this.hasFiles(['**/routes/*', '**/api/*']);
+    const hasServices = this.hasFiles(['**/services/*']);
+    const hasMiddleware = this.hasFiles(['**/middleware/*']);
+    const hasModels = this.hasFiles(['**/models/*', '**/entities/*', '**/schemas/*']);
+    const hasUtils = this.hasFiles(['**/utils/*', '**/helpers/*', '**/lib/*']);
+    const hasControllers = this.hasFiles(['**/controllers/*']);
+    const hasConfig = this.hasFiles(['**/config/*', '**/constants/*']);
+
+    const layers = [
+      hasSrcDir,
+      hasRoutes,
+      hasServices,
+      hasMiddleware,
+      hasModels,
+      hasUtils,
+      hasControllers,
+      hasConfig,
+    ].filter(Boolean).length;
     let socScore = 0;
     const socEvidence = [];
-    if (hasSrcDir) {
-      socScore += 30;
-      socEvidence.push('src/ directory exists');
+    if (layers >= 6) {
+      socScore = 100;
+      socEvidence.push(`${layers} architectural layers detected`);
+    } else if (layers >= 4) {
+      socScore = 80;
+      socEvidence.push(`${layers} architectural layers detected`);
+    } else if (layers >= 2) {
+      socScore = 50;
+      socEvidence.push(`${layers} architectural layers detected`);
+    } else {
+      socScore = 20;
+      socEvidence.push('Minimal directory structure');
     }
-    if (hasLayeredStructure) {
-      socScore += 50;
-      socEvidence.push('Layered directory structure detected');
-    }
-    const hasConfig = this.hasFiles(['src/config/*', 'config/*', 'src/constants/*']);
-    if (hasConfig) {
-      socScore += 20;
-      socEvidence.push('Configuration directory found');
-    }
-    if (socScore === 0) socEvidence.push('Flat file structure -- no clear separation of concerns');
-    results.push({ name: 'Separation of Concerns', score: Math.min(socScore, 100), evidence: socEvidence, auto: true });
+
+    const layerNames = [];
+    if (hasSrcDir) layerNames.push('source');
+    if (hasRoutes) layerNames.push('routes');
+    if (hasServices) layerNames.push('services');
+    if (hasMiddleware) layerNames.push('middleware');
+    if (hasModels) layerNames.push('models');
+    if (hasUtils) layerNames.push('utils');
+    if (hasControllers) layerNames.push('controllers');
+    if (hasConfig) layerNames.push('config');
+    socEvidence.push(`Layers: ${layerNames.join(', ')}`);
+
+    results.push({ name: 'Separation of Concerns', score: socScore, evidence: socEvidence, auto: true });
 
     // API Design
-    const hasOpenapi = this.hasFiles(['openapi.*', 'swagger.*', 'api-docs/*', 'docs/api/*']);
+    const hasOpenapi = this.hasFiles(['openapi.*', 'swagger.*', 'api-docs/*', 'docs/api/*', 'docs/openapi*']);
+    const hasApiDir = this.hasFiles(['docs/api/*']);
+    let apiScore = 0;
+    const apiEvidence = [];
+    if (hasOpenapi) {
+      apiScore += 60;
+      apiEvidence.push('API documentation found');
+    }
+    if (hasApiDir) {
+      apiScore += 40;
+      apiEvidence.push('docs/api/ directory found');
+    }
+    if (apiScore === 0) apiEvidence.push('No API documentation detected');
     results.push({
       name: 'API Design',
-      score: hasOpenapi ? 60 : 0,
-      evidence: hasOpenapi ? ['API documentation found'] : ['No API documentation (OpenAPI/Swagger) detected'],
-      auto: !!hasOpenapi,
+      score: Math.min(apiScore, 100),
+      evidence: apiEvidence,
+      auto: hasOpenapi || hasApiDir,
     });
 
     // Data Modeling - check for migration files
@@ -842,13 +931,30 @@ class RepoAnalyzer {
       'Cargo.toml',
     ]);
     const hasLockfile = this.hasFiles(['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml']);
+    const hasEngines = this.packageJson && this.packageJson.engines;
+    let depMgmtScore = 0;
+    const depMgmtEvidence = [];
+    if (hasPackageManager) {
+      depMgmtScore += 30;
+      depMgmtEvidence.push('Package manifest found');
+    }
+    if (hasLockfile) {
+      depMgmtScore += 30;
+      depMgmtEvidence.push('Lock file found');
+    }
+    if (hasEngines) {
+      depMgmtScore += 20;
+      depMgmtEvidence.push('Engine version constraints defined');
+    }
+    if (this.hasFiles(['.nvmrc', '.node-version', '.tool-versions'])) {
+      depMgmtScore += 20;
+      depMgmtEvidence.push('Runtime version pinned');
+    }
+    if (depMgmtScore === 0) depMgmtEvidence.push('No dependency management detected');
     results.push({
       name: 'Dependency Management',
-      score: hasPackageManager ? (hasLockfile ? 80 : 50) : 0,
-      evidence: [
-        hasPackageManager ? 'Package manifest found' : 'No package manifest',
-        hasLockfile ? 'Lock file found' : 'No lock file',
-      ].filter((e) => e),
+      score: Math.min(depMgmtScore, 100),
+      evidence: depMgmtEvidence,
       auto: true,
     });
 

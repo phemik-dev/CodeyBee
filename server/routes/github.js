@@ -163,7 +163,26 @@ router.post(
             .slice(0, 2)
             .map((f) => f.path)
         : [];
-      const filesToFetch = [...eslintFiles, ...routeFiles, ...middlewareFiles, ...errorFiles].slice(0, 12);
+      const entryFiles = tree.tree
+        ? tree.tree
+            .filter((f) => /^(server\/)?index\.(js|ts)$/.test(f.path) || /^(src\/)?app\.(js|ts)$/.test(f.path))
+            .slice(0, 2)
+            .map((f) => f.path)
+        : [];
+      const utilFiles = tree.tree
+        ? tree.tree
+            .filter((f) => f.path.includes('/utils/') && f.path.endsWith('.js'))
+            .slice(0, 3)
+            .map((f) => f.path)
+        : [];
+      const filesToFetch = [
+        ...eslintFiles,
+        ...entryFiles,
+        ...routeFiles,
+        ...middlewareFiles,
+        ...errorFiles,
+        ...utilFiles,
+      ].slice(0, 15);
 
       const fileContents = {};
       await Promise.all(
@@ -268,7 +287,26 @@ router.post(
             .slice(0, 2)
             .map((f) => f.path)
         : [];
-      const filesToFetch = [...eslintFiles, ...routeFiles, ...middlewareFiles, ...errorFiles].slice(0, 12);
+      const entryFiles = tree.tree
+        ? tree.tree
+            .filter((f) => /^(server\/)?index\.(js|ts)$/.test(f.path) || /^(src\/)?app\.(js|ts)$/.test(f.path))
+            .slice(0, 2)
+            .map((f) => f.path)
+        : [];
+      const utilFiles = tree.tree
+        ? tree.tree
+            .filter((f) => f.path.includes('/utils/') && f.path.endsWith('.js'))
+            .slice(0, 3)
+            .map((f) => f.path)
+        : [];
+      const filesToFetch = [
+        ...eslintFiles,
+        ...entryFiles,
+        ...routeFiles,
+        ...middlewareFiles,
+        ...errorFiles,
+        ...utilFiles,
+      ].slice(0, 15);
 
       const fileContents = {};
       await Promise.all(

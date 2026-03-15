@@ -12,7 +12,9 @@
     "no-unused-vars": ["warn", { "argsIgnorePattern": "^_|^next$|^req$|^res$" }],
     "no-console": "off",
     "semi": ["warn", "always"],
-    "no-undef": "error"
+    "no-undef": "error",
+    "complexity": ["warn", 15],
+    "max-depth": ["warn", 4]
   },
   "ignorePatterns": ["public/js/app.js", "public/vendor/", "node_modules/"]
 }
