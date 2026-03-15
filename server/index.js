@@ -152,6 +152,36 @@ const initDatabase = async () => {
     `);
     console.log('GitHub OAuth columns migration applied');
 
+    // Migration: add settings table for API key storage
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL,
+          updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `);
+    console.log('Settings table migration applied');
+
+    // Migration: add codey_conversations and codey_messages tables
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS codey_conversations (
+          id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+          user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+          project_id UUID REFERENCES projects(id) ON DELETE SET NULL,
+          title TEXT DEFAULT 'New conversation',
+          created_at TIMESTAMPTZ DEFAULT NOW(),
+          updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE TABLE IF NOT EXISTS codey_messages (
+          id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+          conversation_id UUID REFERENCES codey_conversations(id) ON DELETE CASCADE,
+          role TEXT NOT NULL,
+          content TEXT NOT NULL,
+          created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `);
+    console.log('Codey conversations migration applied');
+
     // Migration: add 'automated' to assessment_type enum
     try {
       await pool.query("ALTER TYPE assessment_type ADD VALUE IF NOT EXISTS 'automated'");

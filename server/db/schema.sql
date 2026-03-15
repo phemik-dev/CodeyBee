@@ -218,6 +218,32 @@ CREATE TABLE git_repositories (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Settings (key-value store for configuration)
+CREATE TABLE settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Codey Conversations
+CREATE TABLE codey_conversations (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    project_id UUID REFERENCES projects(id) ON DELETE SET NULL,
+    title TEXT DEFAULT 'New conversation',
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Codey Messages
+CREATE TABLE codey_messages (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    conversation_id UUID REFERENCES codey_conversations(id) ON DELETE CASCADE,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Indexes for performance
 CREATE INDEX idx_projects_status ON projects(status);
 CREATE INDEX idx_projects_created_by ON projects(created_by);
@@ -236,6 +262,10 @@ CREATE INDEX idx_activity_user ON activity_log(user_id);
 CREATE INDEX idx_activity_created ON activity_log(created_at);
 CREATE INDEX idx_coaching_project ON coaching_sessions(project_id);
 CREATE INDEX idx_coaching_user ON coaching_sessions(user_id);
+CREATE INDEX idx_codey_conv_user ON codey_conversations(user_id);
+CREATE INDEX idx_codey_conv_updated ON codey_conversations(updated_at);
+CREATE INDEX idx_codey_msg_conv ON codey_messages(conversation_id);
+CREATE INDEX idx_codey_msg_created ON codey_messages(created_at);
 
 -- Updated_at trigger function
 CREATE OR REPLACE FUNCTION update_updated_at()
@@ -254,6 +284,7 @@ CREATE TRIGGER trg_assessments_updated BEFORE UPDATE ON assessments FOR EACH ROW
 CREATE TRIGGER trg_knowledge_updated BEFORE UPDATE ON knowledge_files FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 CREATE TRIGGER trg_tasks_updated BEFORE UPDATE ON tasks FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 CREATE TRIGGER trg_coaching_updated BEFORE UPDATE ON coaching_sessions FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+CREATE TRIGGER trg_codey_conv_updated BEFORE UPDATE ON codey_conversations FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
 -- Seed default admin user (password: CodeyBee@2024!)
 INSERT INTO users (email, password_hash, first_name, last_name, role, division)

@@ -3418,7 +3418,7 @@ function OnboardingOverlay({ onComplete }) {
 }
 
 // ============================================================
-// Codey - AI Chat Bot
+// Codey - AI Chat Bot (Claude-Powered)
 // ============================================================
 
 function CodeyChat() {
@@ -3427,7 +3427,13 @@ function CodeyChat() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState(null);
-  const [codeyMode, setCodeyMode] = useState('knowledge-base');
+  const [codeyMode, setCodeyMode] = useState('checking');
+  const [hasApiKey, setHasApiKey] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [apiKeyInput, setApiKeyInput] = useState('');
+  const [savingKey, setSavingKey] = useState(false);
+  const [conversations, setConversations] = useState([]);
+  const [showHistory, setShowHistory] = useState(false);
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
   const location = useLocation();
@@ -3446,9 +3452,72 @@ function CodeyChat() {
 
   useEffect(() => { scrollToBottom(); }, [messages, scrollToBottom]);
 
+  // Check API key status on mount
   useEffect(() => {
-    api.get('/codey/status').then(d => setCodeyMode(d.mode || 'knowledge-base')).catch(() => {});
+    api.get('/codey/settings')
+      .then(d => {
+        setHasApiKey(d.has_api_key);
+        setCodeyMode(d.has_api_key ? 'ai' : 'setup-required');
+      })
+      .catch(() => setCodeyMode('setup-required'));
   }, []);
+
+  // Load conversation history
+  const loadConversations = useCallback(() => {
+    api.get('/codey/conversations')
+      .then(d => setConversations(d.conversations || []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (open) loadConversations();
+  }, [open, loadConversations]);
+
+  // Load a specific conversation
+  const loadConversation = async (conv) => {
+    setConversationId(conv.id);
+    setShowHistory(false);
+    setLoading(true);
+    try {
+      const data = await api.get('/codey/conversations/' + conv.id + '/messages');
+      setMessages((data.messages || []).map(m => ({ role: m.role, content: m.content })));
+    } catch (err) {
+      setMessages([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Delete a conversation
+  const deleteConversation = async (convId, e) => {
+    e.stopPropagation();
+    try {
+      await api.del('/codey/conversations/' + convId);
+      setConversations(prev => prev.filter(c => c.id !== convId));
+      if (conversationId === convId) {
+        newConversation();
+      }
+    } catch (err) {
+      // ignore
+    }
+  };
+
+  // Save API key
+  const saveApiKey = async () => {
+    if (!apiKeyInput.trim()) return;
+    setSavingKey(true);
+    try {
+      await api.post('/codey/settings', { anthropic_api_key: apiKeyInput.trim() });
+      setHasApiKey(true);
+      setCodeyMode('ai');
+      setShowSettings(false);
+      setApiKeyInput('');
+    } catch (err) {
+      alert('Failed to save API key: ' + err.message);
+    } finally {
+      setSavingKey(false);
+    }
+  };
 
   const sendMessage = async (text) => {
     const msg = (text || input).trim();
@@ -3466,10 +3535,15 @@ function CodeyChat() {
       });
       setConversationId(data.conversation_id);
       setMessages(prev => [...prev, { role: 'assistant', content: data.response }]);
+
+      if (data.needs_setup) {
+        setCodeyMode('setup-required');
+        setHasApiKey(false);
+      }
     } catch (err) {
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: "Sorry, I hit a snag. Could you try rephrasing that? I'm here to help with code quality, SRS writing, assessments, security, and more."
+        content: "Sorry, I hit a snag. Could you try again? If the problem persists, check your API key in the settings (gear icon)."
       }]);
     } finally {
       setLoading(false);
@@ -3486,16 +3560,18 @@ function CodeyChat() {
   const newConversation = () => {
     setMessages([]);
     setConversationId(null);
+    setShowHistory(false);
+    setShowSettings(false);
   };
 
   const renderMarkdown = (text) => {
-    // Simple markdown rendering for chat
     return text
       .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.+?)\*/g, '<em>$1</em>')
-      .replace(/^- (.+)$/gm, '<span style="display:block;padding-left:12px">• $1</span>')
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/^- (.+)$/gm, '<span style="display:block;padding-left:12px">\u2022 $1</span>')
       .replace(/^(\d+)\. (.+)$/gm, '<span style="display:block;padding-left:12px">$1. $2</span>')
       .replace(/\n/g, '<br/>');
   };
@@ -3522,28 +3598,168 @@ function CodeyChat() {
     );
   }
 
+  // Settings panel
+  if (showSettings) {
+    return (
+      <div className="codey-panel">
+        <div className="codey-header">
+          <div className="codey-avatar">{'\uD83D\uDC1D'}</div>
+          <div className="codey-header-info">
+            <h3>Codey Settings</h3>
+            <span>Configure AI</span>
+          </div>
+          <div className="codey-header-actions">
+            <button onClick={() => setShowSettings(false)} title="Back to chat">{'\u2190'}</button>
+            <button onClick={() => setOpen(false)} title="Close">{'\u2715'}</button>
+          </div>
+        </div>
+        <div style={{padding:20,flex:1,overflow:'auto'}}>
+          <div style={{marginBottom:20}}>
+            <h4 style={{margin:'0 0 8px',fontFamily:'var(--font-heading)',fontSize:14}}>Anthropic API Key</h4>
+            <p style={{fontSize:12,color:'var(--text-muted)',margin:'0 0 12px'}}>
+              Codey uses Claude to power intelligent conversations about code quality, architecture, and more.
+              Get your API key at <a href="https://console.anthropic.com" target="_blank" rel="noopener" style={{color:'var(--primary)'}}>console.anthropic.com</a>
+            </p>
+            <div style={{display:'flex',gap:8}}>
+              <input
+                type="password"
+                value={apiKeyInput}
+                onChange={e => setApiKeyInput(e.target.value)}
+                placeholder={hasApiKey ? 'Key configured (enter new to replace)' : 'sk-ant-...'}
+                style={{flex:1,padding:'8px 12px',borderRadius:8,border:'1px solid var(--border)',background:'var(--bg-secondary)',color:'var(--text-primary)',fontSize:13}}
+              />
+              <button
+                onClick={saveApiKey}
+                disabled={!apiKeyInput.trim() || savingKey}
+                className="btn btn-primary btn-sm"
+                style={{whiteSpace:'nowrap'}}
+              >
+                {savingKey ? 'Saving...' : 'Save Key'}
+              </button>
+            </div>
+            {hasApiKey && (
+              <div style={{marginTop:8,fontSize:12,color:'var(--text-success, #22c55e)'}}>
+                {'\u2713'} API key is configured. Codey is AI-powered!
+              </div>
+            )}
+          </div>
+          <div style={{borderTop:'1px solid var(--border)',paddingTop:16}}>
+            <h4 style={{margin:'0 0 8px',fontFamily:'var(--font-heading)',fontSize:14}}>About Codey</h4>
+            <p style={{fontSize:12,color:'var(--text-muted)',margin:0,lineHeight:1.6}}>
+              Codey is your AI Code Quality Coach, powered by Claude. He can help with SRS documents,
+              code reviews, security practices, architecture decisions, testing strategies, and more.
+              All conversations are saved so you can pick up where you left off.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Conversation history panel
+  if (showHistory) {
+    return (
+      <div className="codey-panel">
+        <div className="codey-header">
+          <div className="codey-avatar">{'\uD83D\uDC1D'}</div>
+          <div className="codey-header-info">
+            <h3>Conversations</h3>
+            <span>{conversations.length} conversation(s)</span>
+          </div>
+          <div className="codey-header-actions">
+            <button onClick={() => setShowHistory(false)} title="Back to chat">{'\u2190'}</button>
+            <button onClick={() => setOpen(false)} title="Close">{'\u2715'}</button>
+          </div>
+        </div>
+        <div style={{flex:1,overflow:'auto',padding:8}}>
+          <button
+            onClick={() => { newConversation(); }}
+            style={{width:'100%',padding:'10px 12px',marginBottom:8,borderRadius:8,border:'1px dashed var(--border)',background:'transparent',color:'var(--primary)',cursor:'pointer',fontSize:13,fontWeight:600,textAlign:'left'}}
+          >
+            {'\u2795'} New Conversation
+          </button>
+          {conversations.length === 0 ? (
+            <p style={{textAlign:'center',color:'var(--text-muted)',fontSize:12,padding:20}}>No conversations yet. Start chatting with Codey!</p>
+          ) : (
+            conversations.map(conv => (
+              <div
+                key={conv.id}
+                onClick={() => loadConversation(conv)}
+                style={{
+                  padding:'10px 12px',marginBottom:4,borderRadius:8,cursor:'pointer',
+                  background: conv.id === conversationId ? 'var(--bg-tertiary, rgba(255,193,7,0.1))' : 'transparent',
+                  border:'1px solid ' + (conv.id === conversationId ? 'var(--primary)' : 'transparent'),
+                  display:'flex',justifyContent:'space-between',alignItems:'center',gap:8
+                }}
+              >
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontSize:13,fontWeight:500,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',color:'var(--text-primary)'}}>
+                    {conv.title || 'New conversation'}
+                  </div>
+                  <div style={{fontSize:11,color:'var(--text-muted)',marginTop:2}}>
+                    {new Date(conv.updated_at).toLocaleDateString()}
+                  </div>
+                </div>
+                <button
+                  onClick={(e) => deleteConversation(conv.id, e)}
+                  title="Delete conversation"
+                  style={{background:'none',border:'none',color:'var(--text-muted)',cursor:'pointer',fontSize:14,padding:'2px 6px',borderRadius:4,flexShrink:0}}
+                >
+                  {'\uD83D\uDDD1'}
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Setup prompt when no API key
+  const showSetupPrompt = !hasApiKey && codeyMode === 'setup-required' && messages.length === 0;
+
   return (
     <div className="codey-panel">
       <div className="codey-header">
         <div className="codey-avatar">{'\uD83D\uDC1D'}</div>
         <div className="codey-header-info">
           <h3>Codey</h3>
-          <span>AI Code Quality Coach</span>
+          <span>AI Code Quality Coach{codeyMode === 'ai' ? ' \u2022 AI-Powered' : ''}</span>
         </div>
         <div className="codey-header-actions">
+          <button onClick={() => { loadConversations(); setShowHistory(true); }} title="Conversation history">{'\uD83D\uDCCB'}</button>
           <button onClick={newConversation} title="New conversation">{'\u2795'}</button>
+          <button onClick={() => setShowSettings(true)} title="Settings">{'\u2699'}</button>
           <button onClick={() => setOpen(false)} title="Close">{'\u2715'}</button>
         </div>
       </div>
 
-      {messages.length === 0 && !loading ? (
+      {showSetupPrompt ? (
         <div className="codey-welcome">
           <div className="codey-welcome-avatar">{'\uD83D\uDC1D'}</div>
           <h3>Hey, I'm Codey!</h3>
-          <p>Your AI Code Quality Coach. I can help with SRS documents, code reviews, security practices, assessments, and more.</p>
-          <div style={{fontSize:11,color:'var(--text-muted)',marginTop:4}}>
-            Mode: {codeyMode === 'ai' ? 'AI-Powered' : 'Knowledge Base'}
+          <p>Your AI Code Quality Coach. To unlock my full AI-powered capabilities, I need a Claude API key.</p>
+          <div style={{margin:'16px 0',padding:16,borderRadius:12,background:'var(--bg-secondary)',textAlign:'left',fontSize:13}}>
+            <strong>Quick setup:</strong>
+            <ol style={{margin:'8px 0 0',paddingLeft:20,lineHeight:1.8}}>
+              <li>Go to <a href="https://console.anthropic.com" target="_blank" rel="noopener" style={{color:'var(--primary)'}}>console.anthropic.com</a></li>
+              <li>Create an API key</li>
+              <li>Click the gear icon above and paste it</li>
+            </ol>
           </div>
+          <button
+            className="btn btn-primary btn-sm"
+            onClick={() => setShowSettings(true)}
+            style={{marginTop:8}}
+          >
+            {'\u2699'} Configure API Key
+          </button>
+        </div>
+      ) : messages.length === 0 && !loading ? (
+        <div className="codey-welcome">
+          <div className="codey-welcome-avatar">{'\uD83D\uDC1D'}</div>
+          <h3>Hey, I'm Codey!</h3>
+          <p>Your AI Code Quality Coach, powered by Claude. I can help with SRS documents, code reviews, security practices, architecture, assessments, and more.</p>
           <div className="codey-suggestions">
             {suggestions.map((s, i) => (
               <button key={i} className="codey-suggestion" onClick={() => sendMessage(s)}>{s}</button>

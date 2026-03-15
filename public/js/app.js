@@ -5450,7 +5450,7 @@ function OnboardingOverlay({
 }
 
 // ============================================================
-// Codey - AI Chat Bot
+// Codey - AI Chat Bot (Claude-Powered)
 // ============================================================
 
 function CodeyChat() {
@@ -5459,7 +5459,13 @@ function CodeyChat() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState(null);
-  const [codeyMode, setCodeyMode] = useState('knowledge-base');
+  const [codeyMode, setCodeyMode] = useState('checking');
+  const [hasApiKey, setHasApiKey] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [apiKeyInput, setApiKeyInput] = useState('');
+  const [savingKey, setSavingKey] = useState(false);
+  const [conversations, setConversations] = useState([]);
+  const [showHistory, setShowHistory] = useState(false);
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
   const location = useLocation();
@@ -5479,9 +5485,73 @@ function CodeyChat() {
   useEffect(() => {
     scrollToBottom();
   }, [messages, scrollToBottom]);
+
+  // Check API key status on mount
   useEffect(() => {
-    api.get('/codey/status').then(d => setCodeyMode(d.mode || 'knowledge-base')).catch(() => {});
+    api.get('/codey/settings').then(d => {
+      setHasApiKey(d.has_api_key);
+      setCodeyMode(d.has_api_key ? 'ai' : 'setup-required');
+    }).catch(() => setCodeyMode('setup-required'));
   }, []);
+
+  // Load conversation history
+  const loadConversations = useCallback(() => {
+    api.get('/codey/conversations').then(d => setConversations(d.conversations || [])).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (open) loadConversations();
+  }, [open, loadConversations]);
+
+  // Load a specific conversation
+  const loadConversation = async conv => {
+    setConversationId(conv.id);
+    setShowHistory(false);
+    setLoading(true);
+    try {
+      const data = await api.get('/codey/conversations/' + conv.id + '/messages');
+      setMessages((data.messages || []).map(m => ({
+        role: m.role,
+        content: m.content
+      })));
+    } catch (err) {
+      setMessages([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Delete a conversation
+  const deleteConversation = async (convId, e) => {
+    e.stopPropagation();
+    try {
+      await api.del('/codey/conversations/' + convId);
+      setConversations(prev => prev.filter(c => c.id !== convId));
+      if (conversationId === convId) {
+        newConversation();
+      }
+    } catch (err) {
+      // ignore
+    }
+  };
+
+  // Save API key
+  const saveApiKey = async () => {
+    if (!apiKeyInput.trim()) return;
+    setSavingKey(true);
+    try {
+      await api.post('/codey/settings', {
+        anthropic_api_key: apiKeyInput.trim()
+      });
+      setHasApiKey(true);
+      setCodeyMode('ai');
+      setShowSettings(false);
+      setApiKeyInput('');
+    } catch (err) {
+      alert('Failed to save API key: ' + err.message);
+    } finally {
+      setSavingKey(false);
+    }
+  };
   const sendMessage = async text => {
     const msg = (text || input).trim();
     if (!msg || loading) return;
@@ -5502,10 +5572,14 @@ function CodeyChat() {
         role: 'assistant',
         content: data.response
       }]);
+      if (data.needs_setup) {
+        setCodeyMode('setup-required');
+        setHasApiKey(false);
+      }
     } catch (err) {
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: "Sorry, I hit a snag. Could you try rephrasing that? I'm here to help with code quality, SRS writing, assessments, security, and more."
+        content: "Sorry, I hit a snag. Could you try again? If the problem persists, check your API key in the settings (gear icon)."
       }]);
     } finally {
       setLoading(false);
@@ -5520,10 +5594,11 @@ function CodeyChat() {
   const newConversation = () => {
     setMessages([]);
     setConversationId(null);
+    setShowHistory(false);
+    setShowSettings(false);
   };
   const renderMarkdown = text => {
-    // Simple markdown rendering for chat
-    return text.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/^- (.+)$/gm, '<span style="display:block;padding-left:12px">• $1</span>').replace(/^(\d+)\. (.+)$/gm, '<span style="display:block;padding-left:12px">$1. $2</span>').replace(/\n/g, '<br/>');
+    return text.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/^- (.+)$/gm, '<span style="display:block;padding-left:12px">\u2022 $1</span>').replace(/^(\d+)\. (.+)$/gm, '<span style="display:block;padding-left:12px">$1. $2</span>').replace(/\n/g, '<br/>');
   };
   const suggestions = ['Help me write an SRS', 'Code quality tips', 'Security best practices', 'How to run assessments', 'Async workflow tips', 'My project status'];
   if (!open) {
@@ -5557,6 +5632,208 @@ function CodeyChat() {
       fill: "#222429"
     })));
   }
+
+  // Settings panel
+  if (showSettings) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "codey-panel"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "codey-header"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "codey-avatar"
+    }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("div", {
+      className: "codey-header-info"
+    }, /*#__PURE__*/React.createElement("h3", null, "Codey Settings"), /*#__PURE__*/React.createElement("span", null, "Configure AI")), /*#__PURE__*/React.createElement("div", {
+      className: "codey-header-actions"
+    }, /*#__PURE__*/React.createElement("button", {
+      onClick: () => setShowSettings(false),
+      title: "Back to chat"
+    }, '\u2190'), /*#__PURE__*/React.createElement("button", {
+      onClick: () => setOpen(false),
+      title: "Close"
+    }, '\u2715'))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: 20,
+        flex: 1,
+        overflow: 'auto'
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginBottom: 20
+      }
+    }, /*#__PURE__*/React.createElement("h4", {
+      style: {
+        margin: '0 0 8px',
+        fontFamily: 'var(--font-heading)',
+        fontSize: 14
+      }
+    }, "Anthropic API Key"), /*#__PURE__*/React.createElement("p", {
+      style: {
+        fontSize: 12,
+        color: 'var(--text-muted)',
+        margin: '0 0 12px'
+      }
+    }, "Codey uses Claude to power intelligent conversations about code quality, architecture, and more. Get your API key at ", /*#__PURE__*/React.createElement("a", {
+      href: "https://console.anthropic.com",
+      target: "_blank",
+      rel: "noopener",
+      style: {
+        color: 'var(--primary)'
+      }
+    }, "console.anthropic.com")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        gap: 8
+      }
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "password",
+      value: apiKeyInput,
+      onChange: e => setApiKeyInput(e.target.value),
+      placeholder: hasApiKey ? 'Key configured (enter new to replace)' : 'sk-ant-...',
+      style: {
+        flex: 1,
+        padding: '8px 12px',
+        borderRadius: 8,
+        border: '1px solid var(--border)',
+        background: 'var(--bg-secondary)',
+        color: 'var(--text-primary)',
+        fontSize: 13
+      }
+    }), /*#__PURE__*/React.createElement("button", {
+      onClick: saveApiKey,
+      disabled: !apiKeyInput.trim() || savingKey,
+      className: "btn btn-primary btn-sm",
+      style: {
+        whiteSpace: 'nowrap'
+      }
+    }, savingKey ? 'Saving...' : 'Save Key')), hasApiKey && /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 8,
+        fontSize: 12,
+        color: 'var(--text-success, #22c55e)'
+      }
+    }, '\u2713', " API key is configured. Codey is AI-powered!")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        borderTop: '1px solid var(--border)',
+        paddingTop: 16
+      }
+    }, /*#__PURE__*/React.createElement("h4", {
+      style: {
+        margin: '0 0 8px',
+        fontFamily: 'var(--font-heading)',
+        fontSize: 14
+      }
+    }, "About Codey"), /*#__PURE__*/React.createElement("p", {
+      style: {
+        fontSize: 12,
+        color: 'var(--text-muted)',
+        margin: 0,
+        lineHeight: 1.6
+      }
+    }, "Codey is your AI Code Quality Coach, powered by Claude. He can help with SRS documents, code reviews, security practices, architecture decisions, testing strategies, and more. All conversations are saved so you can pick up where you left off."))));
+  }
+
+  // Conversation history panel
+  if (showHistory) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "codey-panel"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "codey-header"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "codey-avatar"
+    }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("div", {
+      className: "codey-header-info"
+    }, /*#__PURE__*/React.createElement("h3", null, "Conversations"), /*#__PURE__*/React.createElement("span", null, conversations.length, " conversation(s)")), /*#__PURE__*/React.createElement("div", {
+      className: "codey-header-actions"
+    }, /*#__PURE__*/React.createElement("button", {
+      onClick: () => setShowHistory(false),
+      title: "Back to chat"
+    }, '\u2190'), /*#__PURE__*/React.createElement("button", {
+      onClick: () => setOpen(false),
+      title: "Close"
+    }, '\u2715'))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1,
+        overflow: 'auto',
+        padding: 8
+      }
+    }, /*#__PURE__*/React.createElement("button", {
+      onClick: () => {
+        newConversation();
+      },
+      style: {
+        width: '100%',
+        padding: '10px 12px',
+        marginBottom: 8,
+        borderRadius: 8,
+        border: '1px dashed var(--border)',
+        background: 'transparent',
+        color: 'var(--primary)',
+        cursor: 'pointer',
+        fontSize: 13,
+        fontWeight: 600,
+        textAlign: 'left'
+      }
+    }, '\u2795', " New Conversation"), conversations.length === 0 ? /*#__PURE__*/React.createElement("p", {
+      style: {
+        textAlign: 'center',
+        color: 'var(--text-muted)',
+        fontSize: 12,
+        padding: 20
+      }
+    }, "No conversations yet. Start chatting with Codey!") : conversations.map(conv => /*#__PURE__*/React.createElement("div", {
+      key: conv.id,
+      onClick: () => loadConversation(conv),
+      style: {
+        padding: '10px 12px',
+        marginBottom: 4,
+        borderRadius: 8,
+        cursor: 'pointer',
+        background: conv.id === conversationId ? 'var(--bg-tertiary, rgba(255,193,7,0.1))' : 'transparent',
+        border: '1px solid ' + (conv.id === conversationId ? 'var(--primary)' : 'transparent'),
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: 8
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1,
+        minWidth: 0
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 13,
+        fontWeight: 500,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        color: 'var(--text-primary)'
+      }
+    }, conv.title || 'New conversation'), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: 'var(--text-muted)',
+        marginTop: 2
+      }
+    }, new Date(conv.updated_at).toLocaleDateString())), /*#__PURE__*/React.createElement("button", {
+      onClick: e => deleteConversation(conv.id, e),
+      title: "Delete conversation",
+      style: {
+        background: 'none',
+        border: 'none',
+        color: 'var(--text-muted)',
+        cursor: 'pointer',
+        fontSize: 14,
+        padding: '2px 6px',
+        borderRadius: 4,
+        flexShrink: 0
+      }
+    }, '\uD83D\uDDD1')))));
+  }
+
+  // Setup prompt when no API key
+  const showSetupPrompt = !hasApiKey && codeyMode === 'setup-required' && messages.length === 0;
   return /*#__PURE__*/React.createElement("div", {
     className: "codey-panel"
   }, /*#__PURE__*/React.createElement("div", {
@@ -5565,25 +5842,60 @@ function CodeyChat() {
     className: "codey-avatar"
   }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("div", {
     className: "codey-header-info"
-  }, /*#__PURE__*/React.createElement("h3", null, "Codey"), /*#__PURE__*/React.createElement("span", null, "AI Code Quality Coach")), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("h3", null, "Codey"), /*#__PURE__*/React.createElement("span", null, "AI Code Quality Coach", codeyMode === 'ai' ? ' \u2022 AI-Powered' : '')), /*#__PURE__*/React.createElement("div", {
     className: "codey-header-actions"
   }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => {
+      loadConversations();
+      setShowHistory(true);
+    },
+    title: "Conversation history"
+  }, '\uD83D\uDCCB'), /*#__PURE__*/React.createElement("button", {
     onClick: newConversation,
     title: "New conversation"
   }, '\u2795'), /*#__PURE__*/React.createElement("button", {
+    onClick: () => setShowSettings(true),
+    title: "Settings"
+  }, '\u2699'), /*#__PURE__*/React.createElement("button", {
     onClick: () => setOpen(false),
     title: "Close"
-  }, '\u2715'))), messages.length === 0 && !loading ? /*#__PURE__*/React.createElement("div", {
+  }, '\u2715'))), showSetupPrompt ? /*#__PURE__*/React.createElement("div", {
     className: "codey-welcome"
   }, /*#__PURE__*/React.createElement("div", {
     className: "codey-welcome-avatar"
-  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("h3", null, "Hey, I'm Codey!"), /*#__PURE__*/React.createElement("p", null, "Your AI Code Quality Coach. I can help with SRS documents, code reviews, security practices, assessments, and more."), /*#__PURE__*/React.createElement("div", {
+  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("h3", null, "Hey, I'm Codey!"), /*#__PURE__*/React.createElement("p", null, "Your AI Code Quality Coach. To unlock my full AI-powered capabilities, I need a Claude API key."), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 11,
-      color: 'var(--text-muted)',
-      marginTop: 4
+      margin: '16px 0',
+      padding: 16,
+      borderRadius: 12,
+      background: 'var(--bg-secondary)',
+      textAlign: 'left',
+      fontSize: 13
     }
-  }, "Mode: ", codeyMode === 'ai' ? 'AI-Powered' : 'Knowledge Base'), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("strong", null, "Quick setup:"), /*#__PURE__*/React.createElement("ol", {
+    style: {
+      margin: '8px 0 0',
+      paddingLeft: 20,
+      lineHeight: 1.8
+    }
+  }, /*#__PURE__*/React.createElement("li", null, "Go to ", /*#__PURE__*/React.createElement("a", {
+    href: "https://console.anthropic.com",
+    target: "_blank",
+    rel: "noopener",
+    style: {
+      color: 'var(--primary)'
+    }
+  }, "console.anthropic.com")), /*#__PURE__*/React.createElement("li", null, "Create an API key"), /*#__PURE__*/React.createElement("li", null, "Click the gear icon above and paste it"))), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    onClick: () => setShowSettings(true),
+    style: {
+      marginTop: 8
+    }
+  }, '\u2699', " Configure API Key")) : messages.length === 0 && !loading ? /*#__PURE__*/React.createElement("div", {
+    className: "codey-welcome"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "codey-welcome-avatar"
+  }, '\uD83D\uDC1D'), /*#__PURE__*/React.createElement("h3", null, "Hey, I'm Codey!"), /*#__PURE__*/React.createElement("p", null, "Your AI Code Quality Coach, powered by Claude. I can help with SRS documents, code reviews, security practices, architecture, assessments, and more."), /*#__PURE__*/React.createElement("div", {
     className: "codey-suggestions"
   }, suggestions.map((s, i) => /*#__PURE__*/React.createElement("button", {
     key: i,
