@@ -135,6 +135,20 @@ const initDatabase = async () => {
       }
       console.log('Database already initialized');
     }
+
+    // Migration: add GitHub OAuth columns (safe to re-run)
+    await pool.query(`
+      DO $$ BEGIN
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS github_id TEXT UNIQUE;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS github_login TEXT;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS github_avatar TEXT;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS github_token TEXT;
+        ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+      EXCEPTION WHEN others THEN
+        RAISE NOTICE 'GitHub columns migration note: %', SQLERRM;
+      END $$;
+    `);
+    console.log('GitHub OAuth columns migration applied');
   } catch (err) {
     console.error('Database initialization error:', err);
     process.exit(1);

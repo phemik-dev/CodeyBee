@@ -17,7 +17,7 @@ CREATE TYPE coaching_status AS ENUM ('scheduled', 'in_progress', 'completed', 'a
 CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     email VARCHAR(255) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
+    password_hash VARCHAR(255),
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
     role user_role NOT NULL DEFAULT 'developer',
@@ -26,6 +26,10 @@ CREATE TABLE users (
     is_active BOOLEAN DEFAULT true,
     last_login TIMESTAMPTZ,
     onboarding_completed BOOLEAN DEFAULT false,
+    github_id TEXT UNIQUE,
+    github_login TEXT,
+    github_avatar TEXT,
+    github_token TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );

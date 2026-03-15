@@ -250,6 +250,28 @@ function AuthProvider(_ref2) {
     api.clearToken();
     setUser(null);
   };
+  var loginWithGithub = /*#__PURE__*/function () {
+    var _ref5 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4(github_token) {
+      var data;
+      return _regenerator().w(function (_context4) {
+        while (1) switch (_context4.n) {
+          case 0:
+            _context4.n = 1;
+            return api.post('/auth/github/connect', {
+              github_token: github_token
+            });
+          case 1:
+            data = _context4.v;
+            api.setToken(data.token);
+            setUser(data.user);
+            return _context4.a(2, data);
+        }
+      }, _callee4);
+    }));
+    return function loginWithGithub(_x4) {
+      return _ref5.apply(this, arguments);
+    };
+  }();
   var updateUser = function updateUser(u) {
     return setUser(u);
   };
@@ -270,6 +292,7 @@ function AuthProvider(_ref2) {
       user: user,
       login: login,
       register: register,
+      loginWithGithub: loginWithGithub,
       logout: logout,
       updateUser: updateUser
     }
@@ -379,8 +402,8 @@ function renderMarkdown(text) {
 // Reusable Components
 // ============================================================
 
-function Loading(_ref5) {
-  var text = _ref5.text;
+function Loading(_ref6) {
+  var text = _ref6.text;
   return /*#__PURE__*/React.createElement("div", {
     className: "loading"
   }, /*#__PURE__*/React.createElement("div", {
@@ -389,23 +412,23 @@ function Loading(_ref5) {
     className: "loading-text"
   }, text || 'Loading...'));
 }
-function EmptyState(_ref6) {
-  var icon = _ref6.icon,
-    title = _ref6.title,
-    description = _ref6.description,
-    action = _ref6.action;
+function EmptyState(_ref7) {
+  var icon = _ref7.icon,
+    title = _ref7.title,
+    description = _ref7.description,
+    action = _ref7.action;
   return /*#__PURE__*/React.createElement("div", {
     className: "empty-state"
   }, /*#__PURE__*/React.createElement("span", {
     className: "empty-state-icon"
   }, icon || "\uD83D\uDCED"), /*#__PURE__*/React.createElement("h3", null, title || 'Nothing here yet'), /*#__PURE__*/React.createElement("p", null, description || 'Get started by creating your first item.'), action);
 }
-function Modal(_ref7) {
-  var title = _ref7.title,
-    children = _ref7.children,
-    onClose = _ref7.onClose,
-    size = _ref7.size,
-    footer = _ref7.footer;
+function Modal(_ref8) {
+  var title = _ref8.title,
+    children = _ref8.children,
+    onClose = _ref8.onClose,
+    size = _ref8.size,
+    footer = _ref8.footer;
   useEffect(function () {
     var handler = function handler(e) {
       if (e.key === 'Escape') onClose();
@@ -440,7 +463,8 @@ function Modal(_ref7) {
 
 function LoginPage() {
   var _useAuth = useAuth(),
-    login = _useAuth.login;
+    login = _useAuth.login,
+    loginWithGithub = _useAuth.loginWithGithub;
   var toast = useToast();
   var navigate = useNavigate();
   var _useState7 = useState(''),
@@ -455,43 +479,94 @@ function LoginPage() {
     _useState10 = _slicedToArray(_useState1, 2),
     loading = _useState10[0],
     setLoading = _useState10[1];
+  var _useState11 = useState(''),
+    _useState12 = _slicedToArray(_useState11, 2),
+    ghToken = _useState12[0],
+    setGhToken = _useState12[1];
+  var _useState13 = useState(false),
+    _useState14 = _slicedToArray(_useState13, 2),
+    ghLoading = _useState14[0],
+    setGhLoading = _useState14[1];
+  var _useState15 = useState(false),
+    _useState16 = _slicedToArray(_useState15, 2),
+    showGithub = _useState16[0],
+    setShowGithub = _useState16[1];
   var handleSubmit = /*#__PURE__*/function () {
-    var _ref8 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4(e) {
+    var _ref9 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(e) {
       var _t;
-      return _regenerator().w(function (_context4) {
-        while (1) switch (_context4.p = _context4.n) {
+      return _regenerator().w(function (_context5) {
+        while (1) switch (_context5.p = _context5.n) {
           case 0:
             e.preventDefault();
             if (!(!email || !password)) {
-              _context4.n = 1;
+              _context5.n = 1;
               break;
             }
-            return _context4.a(2, toast('Please fill in all fields', 'warning'));
+            return _context5.a(2, toast('Please fill in all fields', 'warning'));
           case 1:
             setLoading(true);
-            _context4.p = 2;
-            _context4.n = 3;
+            _context5.p = 2;
+            _context5.n = 3;
             return login(email, password);
           case 3:
             toast('Welcome back!', 'success');
             navigate('/');
-            _context4.n = 5;
+            _context5.n = 5;
             break;
           case 4:
-            _context4.p = 4;
-            _t = _context4.v;
+            _context5.p = 4;
+            _t = _context5.v;
             toast(_t.message, 'error');
           case 5:
-            _context4.p = 5;
+            _context5.p = 5;
             setLoading(false);
-            return _context4.f(5);
+            return _context5.f(5);
           case 6:
-            return _context4.a(2);
+            return _context5.a(2);
         }
-      }, _callee4, null, [[2, 4, 5, 6]]);
+      }, _callee5, null, [[2, 4, 5, 6]]);
     }));
-    return function handleSubmit(_x4) {
-      return _ref8.apply(this, arguments);
+    return function handleSubmit(_x5) {
+      return _ref9.apply(this, arguments);
+    };
+  }();
+  var handleGithubLogin = /*#__PURE__*/function () {
+    var _ref0 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6(e) {
+      var _t2;
+      return _regenerator().w(function (_context6) {
+        while (1) switch (_context6.p = _context6.n) {
+          case 0:
+            e.preventDefault();
+            if (ghToken.trim()) {
+              _context6.n = 1;
+              break;
+            }
+            return _context6.a(2, toast('Please enter your GitHub Personal Access Token', 'warning'));
+          case 1:
+            setGhLoading(true);
+            _context6.p = 2;
+            _context6.n = 3;
+            return loginWithGithub(ghToken.trim());
+          case 3:
+            toast('Signed in with GitHub!', 'success');
+            navigate('/');
+            _context6.n = 5;
+            break;
+          case 4:
+            _context6.p = 4;
+            _t2 = _context6.v;
+            toast(_t2.message, 'error');
+          case 5:
+            _context6.p = 5;
+            setGhLoading(false);
+            return _context6.f(5);
+          case 6:
+            return _context6.a(2);
+        }
+      }, _callee6, null, [[2, 4, 5, 6]]);
+    }));
+    return function handleGithubLogin(_x6) {
+      return _ref0.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement("div", {
@@ -534,7 +609,79 @@ function LoginPage() {
     className: "btn btn-primary btn-block btn-lg",
     type: "submit",
     disabled: loading
-  }, loading ? 'Signing in...' : 'Sign In')), /*#__PURE__*/React.createElement("p", {
+  }, loading ? 'Signing in...' : 'Sign In')), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      margin: '20px 0',
+      gap: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      height: 1,
+      background: '#3a3b40'
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: '#6b7280',
+      fontSize: 13
+    }
+  }, "or"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      height: 1,
+      background: '#3a3b40'
+    }
+  })), !showGithub ? /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-block btn-lg",
+    style: {
+      background: '#24292e',
+      color: '#fff',
+      border: '1px solid #444',
+      cursor: 'pointer'
+    },
+    onClick: function onClick() {
+      return setShowGithub(true);
+    }
+  }, "Sign in with GitHub") : /*#__PURE__*/React.createElement("form", {
+    onSubmit: handleGithubLogin
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "GitHub Personal Access Token"), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    type: "password",
+    placeholder: "ghp_xxxxxxxxxxxx",
+    value: ghToken,
+    onChange: function onChange(e) {
+      return setGhToken(e.target.value);
+    }
+  }), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      color: '#6b7280',
+      marginTop: 6
+    }
+  }, "Generate a token at", ' ', /*#__PURE__*/React.createElement("a", {
+    href: "https://github.com/settings/tokens/new",
+    target: "_blank",
+    rel: "noopener noreferrer",
+    style: {
+      color: '#f5b301'
+    }
+  }, "github.com/settings/tokens"), ' ', "with ", /*#__PURE__*/React.createElement("strong", null, "repo"), " and ", /*#__PURE__*/React.createElement("strong", null, "read:user"), " scopes.")), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-block btn-lg",
+    style: {
+      background: '#24292e',
+      color: '#fff',
+      border: '1px solid #444',
+      cursor: 'pointer'
+    },
+    type: "submit",
+    disabled: ghLoading
+  }, ghLoading ? 'Connecting...' : 'Connect with GitHub')), /*#__PURE__*/React.createElement("p", {
     style: {
       textAlign: 'center',
       marginTop: 20,
@@ -547,65 +694,117 @@ function LoginPage() {
 }
 function RegisterPage() {
   var _useAuth2 = useAuth(),
-    register = _useAuth2.register;
+    register = _useAuth2.register,
+    loginWithGithub = _useAuth2.loginWithGithub;
   var toast = useToast();
   var navigate = useNavigate();
-  var _useState11 = useState({
+  var _useState17 = useState({
       email: '',
       password: '',
       first_name: '',
       last_name: '',
       division: 'fullstack'
     }),
-    _useState12 = _slicedToArray(_useState11, 2),
-    form = _useState12[0],
-    setForm = _useState12[1];
-  var _useState13 = useState(false),
-    _useState14 = _slicedToArray(_useState13, 2),
-    loading = _useState14[0],
-    setLoading = _useState14[1];
+    _useState18 = _slicedToArray(_useState17, 2),
+    form = _useState18[0],
+    setForm = _useState18[1];
+  var _useState19 = useState(false),
+    _useState20 = _slicedToArray(_useState19, 2),
+    loading = _useState20[0],
+    setLoading = _useState20[1];
+  var _useState21 = useState(''),
+    _useState22 = _slicedToArray(_useState21, 2),
+    ghToken = _useState22[0],
+    setGhToken = _useState22[1];
+  var _useState23 = useState(false),
+    _useState24 = _slicedToArray(_useState23, 2),
+    ghLoading = _useState24[0],
+    setGhLoading = _useState24[1];
+  var _useState25 = useState(false),
+    _useState26 = _slicedToArray(_useState25, 2),
+    showGithub = _useState26[0],
+    setShowGithub = _useState26[1];
   var set = function set(k, v) {
     return setForm(function (prev) {
       return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, k, v));
     });
   };
   var handleSubmit = /*#__PURE__*/function () {
-    var _ref9 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(e) {
-      var _t2;
-      return _regenerator().w(function (_context5) {
-        while (1) switch (_context5.p = _context5.n) {
+    var _ref1 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7(e) {
+      var _t3;
+      return _regenerator().w(function (_context7) {
+        while (1) switch (_context7.p = _context7.n) {
           case 0:
             e.preventDefault();
             if (!(!form.email || !form.password || !form.first_name)) {
-              _context5.n = 1;
+              _context7.n = 1;
               break;
             }
-            return _context5.a(2, toast('Please fill required fields', 'warning'));
+            return _context7.a(2, toast('Please fill required fields', 'warning'));
           case 1:
             setLoading(true);
-            _context5.p = 2;
-            _context5.n = 3;
+            _context7.p = 2;
+            _context7.n = 3;
             return register(form);
           case 3:
             toast('Account created successfully!', 'success');
             navigate('/');
-            _context5.n = 5;
+            _context7.n = 5;
             break;
           case 4:
-            _context5.p = 4;
-            _t2 = _context5.v;
-            toast(_t2.message, 'error');
+            _context7.p = 4;
+            _t3 = _context7.v;
+            toast(_t3.message, 'error');
           case 5:
-            _context5.p = 5;
+            _context7.p = 5;
             setLoading(false);
-            return _context5.f(5);
+            return _context7.f(5);
           case 6:
-            return _context5.a(2);
+            return _context7.a(2);
         }
-      }, _callee5, null, [[2, 4, 5, 6]]);
+      }, _callee7, null, [[2, 4, 5, 6]]);
     }));
-    return function handleSubmit(_x5) {
-      return _ref9.apply(this, arguments);
+    return function handleSubmit(_x7) {
+      return _ref1.apply(this, arguments);
+    };
+  }();
+  var handleGithubRegister = /*#__PURE__*/function () {
+    var _ref10 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8(e) {
+      var _t4;
+      return _regenerator().w(function (_context8) {
+        while (1) switch (_context8.p = _context8.n) {
+          case 0:
+            e.preventDefault();
+            if (ghToken.trim()) {
+              _context8.n = 1;
+              break;
+            }
+            return _context8.a(2, toast('Please enter your GitHub Personal Access Token', 'warning'));
+          case 1:
+            setGhLoading(true);
+            _context8.p = 2;
+            _context8.n = 3;
+            return loginWithGithub(ghToken.trim());
+          case 3:
+            toast('Account created with GitHub!', 'success');
+            navigate('/');
+            _context8.n = 5;
+            break;
+          case 4:
+            _context8.p = 4;
+            _t4 = _context8.v;
+            toast(_t4.message, 'error');
+          case 5:
+            _context8.p = 5;
+            setGhLoading(false);
+            return _context8.f(5);
+          case 6:
+            return _context8.a(2);
+        }
+      }, _callee8, null, [[2, 4, 5, 6]]);
+    }));
+    return function handleGithubRegister(_x8) {
+      return _ref10.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement("div", {
@@ -691,7 +890,79 @@ function RegisterPage() {
     className: "btn btn-primary btn-block btn-lg",
     type: "submit",
     disabled: loading
-  }, loading ? 'Creating Account...' : 'Create Account')), /*#__PURE__*/React.createElement("p", {
+  }, loading ? 'Creating Account...' : 'Create Account')), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      margin: '20px 0',
+      gap: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      height: 1,
+      background: '#3a3b40'
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: '#6b7280',
+      fontSize: 13
+    }
+  }, "or"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      height: 1,
+      background: '#3a3b40'
+    }
+  })), !showGithub ? /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-block btn-lg",
+    style: {
+      background: '#24292e',
+      color: '#fff',
+      border: '1px solid #444',
+      cursor: 'pointer'
+    },
+    onClick: function onClick() {
+      return setShowGithub(true);
+    }
+  }, "Sign up with GitHub") : /*#__PURE__*/React.createElement("form", {
+    onSubmit: handleGithubRegister
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
+  }, "GitHub Personal Access Token"), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    type: "password",
+    placeholder: "ghp_xxxxxxxxxxxx",
+    value: ghToken,
+    onChange: function onChange(e) {
+      return setGhToken(e.target.value);
+    }
+  }), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      color: '#6b7280',
+      marginTop: 6
+    }
+  }, "Generate a token at", ' ', /*#__PURE__*/React.createElement("a", {
+    href: "https://github.com/settings/tokens/new",
+    target: "_blank",
+    rel: "noopener noreferrer",
+    style: {
+      color: '#f5b301'
+    }
+  }, "github.com/settings/tokens"), ' ', "with ", /*#__PURE__*/React.createElement("strong", null, "repo"), " and ", /*#__PURE__*/React.createElement("strong", null, "read:user"), " scopes.")), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-block btn-lg",
+    style: {
+      background: '#24292e',
+      color: '#fff',
+      border: '1px solid #444',
+      cursor: 'pointer'
+    },
+    type: "submit",
+    disabled: ghLoading
+  }, ghLoading ? 'Connecting...' : 'Connect with GitHub')), /*#__PURE__*/React.createElement("p", {
     style: {
       textAlign: 'center',
       marginTop: 20,
@@ -707,9 +978,9 @@ function RegisterPage() {
 // Layout Components
 // ============================================================
 
-function Sidebar(_ref0) {
-  var sidebarOpen = _ref0.sidebarOpen,
-    onCloseSidebar = _ref0.onCloseSidebar;
+function Sidebar(_ref11) {
+  var sidebarOpen = _ref11.sidebarOpen,
+    onCloseSidebar = _ref11.onCloseSidebar;
   var _useAuth3 = useAuth(),
     user = _useAuth3.user,
     logout = _useAuth3.logout;
@@ -813,18 +1084,18 @@ function Sidebar(_ref0) {
   }, "\u23FB")))));
 }
 function NotificationBell() {
-  var _useState15 = useState([]),
-    _useState16 = _slicedToArray(_useState15, 2),
-    notifications = _useState16[0],
-    setNotifications = _useState16[1];
-  var _useState17 = useState(false),
-    _useState18 = _slicedToArray(_useState17, 2),
-    open = _useState18[0],
-    setOpen = _useState18[1];
-  var _useState19 = useState(false),
-    _useState20 = _slicedToArray(_useState19, 2),
-    loaded = _useState20[0],
-    setLoaded = _useState20[1];
+  var _useState27 = useState([]),
+    _useState28 = _slicedToArray(_useState27, 2),
+    notifications = _useState28[0],
+    setNotifications = _useState28[1];
+  var _useState29 = useState(false),
+    _useState30 = _slicedToArray(_useState29, 2),
+    open = _useState30[0],
+    setOpen = _useState30[1];
+  var _useState31 = useState(false),
+    _useState32 = _slicedToArray(_useState31, 2),
+    loaded = _useState32[0],
+    setLoaded = _useState32[1];
   var load = function load() {
     api.get('/users/notifications?limit=10').then(function (d) {
       return setNotifications(d.notifications || []);
@@ -929,45 +1200,45 @@ function AppLayout() {
   var _useAuth4 = useAuth(),
     user = _useAuth4.user,
     updateUser = _useAuth4.updateUser;
-  var _useState21 = useState(false),
-    _useState22 = _slicedToArray(_useState21, 2),
-    sidebarOpen = _useState22[0],
-    setSidebarOpen = _useState22[1];
-  var _useState23 = useState(false),
-    _useState24 = _slicedToArray(_useState23, 2),
-    showOnboarding = _useState24[0],
-    setShowOnboarding = _useState24[1];
+  var _useState33 = useState(false),
+    _useState34 = _slicedToArray(_useState33, 2),
+    sidebarOpen = _useState34[0],
+    setSidebarOpen = _useState34[1];
+  var _useState35 = useState(false),
+    _useState36 = _slicedToArray(_useState35, 2),
+    showOnboarding = _useState36[0],
+    setShowOnboarding = _useState36[1];
   useEffect(function () {
     if (user && !user.onboarding_completed) {
       setShowOnboarding(true);
     }
   }, [user]);
   var completeOnboarding = /*#__PURE__*/function () {
-    var _ref1 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6() {
-      var _t3;
-      return _regenerator().w(function (_context6) {
-        while (1) switch (_context6.p = _context6.n) {
+    var _ref12 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9() {
+      var _t5;
+      return _regenerator().w(function (_context9) {
+        while (1) switch (_context9.p = _context9.n) {
           case 0:
             setShowOnboarding(false);
-            _context6.p = 1;
-            _context6.n = 2;
+            _context9.p = 1;
+            _context9.n = 2;
             return api.post('/auth/onboarding/complete');
           case 2:
             updateUser(_objectSpread(_objectSpread({}, user), {}, {
               onboarding_completed: true
             }));
-            _context6.n = 4;
+            _context9.n = 4;
             break;
           case 3:
-            _context6.p = 3;
-            _t3 = _context6.v;
+            _context9.p = 3;
+            _t5 = _context9.v;
           case 4:
-            return _context6.a(2);
+            return _context9.a(2);
         }
-      }, _callee6, null, [[1, 3]]);
+      }, _callee9, null, [[1, 3]]);
     }));
     return function completeOnboarding() {
-      return _ref1.apply(this, arguments);
+      return _ref12.apply(this, arguments);
     };
   }();
   if (!user) return /*#__PURE__*/React.createElement(Navigate, {
@@ -1046,16 +1317,16 @@ function AppLayout() {
 }
 
 // Redirect components for global nav - show a project selector
-function GlobalRedirect(_ref10) {
-  var section = _ref10.section;
-  var _useState25 = useState([]),
-    _useState26 = _slicedToArray(_useState25, 2),
-    projects = _useState26[0],
-    setProjects = _useState26[1];
-  var _useState27 = useState(true),
-    _useState28 = _slicedToArray(_useState27, 2),
-    loading = _useState28[0],
-    setLoading = _useState28[1];
+function GlobalRedirect(_ref13) {
+  var section = _ref13.section;
+  var _useState37 = useState([]),
+    _useState38 = _slicedToArray(_useState37, 2),
+    projects = _useState38[0],
+    setProjects = _useState38[1];
+  var _useState39 = useState(true),
+    _useState40 = _slicedToArray(_useState39, 2),
+    loading = _useState40[0],
+    setLoading = _useState40[1];
   var navigate = useNavigate();
   useEffect(function () {
     api.get('/projects').then(function (d) {
@@ -1136,18 +1407,18 @@ function GlobalGitRedirect() {
 function DashboardPage() {
   var _useAuth5 = useAuth(),
     user = _useAuth5.user;
-  var _useState29 = useState(null),
-    _useState30 = _slicedToArray(_useState29, 2),
-    stats = _useState30[0],
-    setStats = _useState30[1];
-  var _useState31 = useState([]),
-    _useState32 = _slicedToArray(_useState31, 2),
-    projects = _useState32[0],
-    setProjects = _useState32[1];
-  var _useState33 = useState(true),
-    _useState34 = _slicedToArray(_useState33, 2),
-    loading = _useState34[0],
-    setLoading = _useState34[1];
+  var _useState41 = useState(null),
+    _useState42 = _slicedToArray(_useState41, 2),
+    stats = _useState42[0],
+    setStats = _useState42[1];
+  var _useState43 = useState([]),
+    _useState44 = _slicedToArray(_useState43, 2),
+    projects = _useState44[0],
+    setProjects = _useState44[1];
+  var _useState45 = useState(true),
+    _useState46 = _slicedToArray(_useState45, 2),
+    loading = _useState46[0],
+    setLoading = _useState46[1];
   var navigate = useNavigate();
   useEffect(function () {
     Promise.all([api.get('/users/dashboard')["catch"](function () {
@@ -1156,10 +1427,10 @@ function DashboardPage() {
       return {
         projects: []
       };
-    })]).then(function (_ref11) {
-      var _ref12 = _slicedToArray(_ref11, 2),
-        s = _ref12[0],
-        p = _ref12[1];
+    })]).then(function (_ref14) {
+      var _ref15 = _slicedToArray(_ref14, 2),
+        s = _ref15[0],
+        p = _ref15[1];
       // Dashboard response has { tasks: [{status,count},...], recentActivity: [...], upcomingCoaching: [...] }
       var dashData = s || {};
       var taskRows = dashData.tasks || [];
@@ -1328,26 +1599,26 @@ function DashboardPage() {
 // ============================================================
 
 function ProjectsPage() {
-  var _useState35 = useState([]),
-    _useState36 = _slicedToArray(_useState35, 2),
-    projects = _useState36[0],
-    setProjects = _useState36[1];
-  var _useState37 = useState(true),
-    _useState38 = _slicedToArray(_useState37, 2),
-    loading = _useState38[0],
-    setLoading = _useState38[1];
-  var _useState39 = useState(false),
-    _useState40 = _slicedToArray(_useState39, 2),
-    showCreate = _useState40[0],
-    setShowCreate = _useState40[1];
-  var _useState41 = useState(''),
-    _useState42 = _slicedToArray(_useState41, 2),
-    clientFilter = _useState42[0],
-    setClientFilter = _useState42[1];
-  var _useState43 = useState([]),
-    _useState44 = _slicedToArray(_useState43, 2),
-    clients = _useState44[0],
-    setClients = _useState44[1];
+  var _useState47 = useState([]),
+    _useState48 = _slicedToArray(_useState47, 2),
+    projects = _useState48[0],
+    setProjects = _useState48[1];
+  var _useState49 = useState(true),
+    _useState50 = _slicedToArray(_useState49, 2),
+    loading = _useState50[0],
+    setLoading = _useState50[1];
+  var _useState51 = useState(false),
+    _useState52 = _slicedToArray(_useState51, 2),
+    showCreate = _useState52[0],
+    setShowCreate = _useState52[1];
+  var _useState53 = useState(''),
+    _useState54 = _slicedToArray(_useState53, 2),
+    clientFilter = _useState54[0],
+    setClientFilter = _useState54[1];
+  var _useState55 = useState([]),
+    _useState56 = _slicedToArray(_useState55, 2),
+    clients = _useState56[0],
+    setClients = _useState56[1];
   var toast = useToast();
   var navigate = useNavigate();
   var load = function load() {
@@ -1465,33 +1736,33 @@ function ProjectsPage() {
     }
   }));
 }
-function CreateProjectModal(_ref13) {
-  var onClose = _ref13.onClose,
-    onCreated = _ref13.onCreated;
-  var _useState45 = useState(''),
-    _useState46 = _slicedToArray(_useState45, 2),
-    name = _useState46[0],
-    setName = _useState46[1];
-  var _useState47 = useState(''),
-    _useState48 = _slicedToArray(_useState47, 2),
-    description = _useState48[0],
-    setDescription = _useState48[1];
-  var _useState49 = useState(''),
-    _useState50 = _slicedToArray(_useState49, 2),
-    clientName = _useState50[0],
-    setClientName = _useState50[1];
-  var _useState51 = useState(''),
-    _useState52 = _slicedToArray(_useState51, 2),
-    techInput = _useState52[0],
-    setTechInput = _useState52[1];
-  var _useState53 = useState([]),
-    _useState54 = _slicedToArray(_useState53, 2),
-    techStack = _useState54[0],
-    setTechStack = _useState54[1];
-  var _useState55 = useState(false),
-    _useState56 = _slicedToArray(_useState55, 2),
-    saving = _useState56[0],
-    setSaving = _useState56[1];
+function CreateProjectModal(_ref16) {
+  var onClose = _ref16.onClose,
+    onCreated = _ref16.onCreated;
+  var _useState57 = useState(''),
+    _useState58 = _slicedToArray(_useState57, 2),
+    name = _useState58[0],
+    setName = _useState58[1];
+  var _useState59 = useState(''),
+    _useState60 = _slicedToArray(_useState59, 2),
+    description = _useState60[0],
+    setDescription = _useState60[1];
+  var _useState61 = useState(''),
+    _useState62 = _slicedToArray(_useState61, 2),
+    clientName = _useState62[0],
+    setClientName = _useState62[1];
+  var _useState63 = useState(''),
+    _useState64 = _slicedToArray(_useState63, 2),
+    techInput = _useState64[0],
+    setTechInput = _useState64[1];
+  var _useState65 = useState([]),
+    _useState66 = _slicedToArray(_useState65, 2),
+    techStack = _useState66[0],
+    setTechStack = _useState66[1];
+  var _useState67 = useState(false),
+    _useState68 = _slicedToArray(_useState67, 2),
+    saving = _useState68[0],
+    setSaving = _useState68[1];
   var toast = useToast();
   var addTech = function addTech() {
     var t = techInput.trim();
@@ -1503,21 +1774,21 @@ function CreateProjectModal(_ref13) {
     }
   };
   var handleSubmit = /*#__PURE__*/function () {
-    var _ref14 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7(e) {
-      var _t4;
-      return _regenerator().w(function (_context7) {
-        while (1) switch (_context7.p = _context7.n) {
+    var _ref17 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0(e) {
+      var _t6;
+      return _regenerator().w(function (_context0) {
+        while (1) switch (_context0.p = _context0.n) {
           case 0:
             e.preventDefault();
             if (name) {
-              _context7.n = 1;
+              _context0.n = 1;
               break;
             }
-            return _context7.a(2, toast('Project name is required', 'warning'));
+            return _context0.a(2, toast('Project name is required', 'warning'));
           case 1:
             setSaving(true);
-            _context7.p = 2;
-            _context7.n = 3;
+            _context0.p = 2;
+            _context0.n = 3;
             return api.post('/projects', {
               name: name,
               description: description,
@@ -1527,23 +1798,23 @@ function CreateProjectModal(_ref13) {
           case 3:
             toast('Project created!', 'success');
             onCreated();
-            _context7.n = 5;
+            _context0.n = 5;
             break;
           case 4:
-            _context7.p = 4;
-            _t4 = _context7.v;
-            toast(_t4.message, 'error');
+            _context0.p = 4;
+            _t6 = _context0.v;
+            toast(_t6.message, 'error');
           case 5:
-            _context7.p = 5;
+            _context0.p = 5;
             setSaving(false);
-            return _context7.f(5);
+            return _context0.f(5);
           case 6:
-            return _context7.a(2);
+            return _context0.a(2);
         }
-      }, _callee7, null, [[2, 4, 5, 6]]);
+      }, _callee0, null, [[2, 4, 5, 6]]);
     }));
-    return function handleSubmit(_x6) {
-      return _ref14.apply(this, arguments);
+    return function handleSubmit(_x9) {
+      return _ref17.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement(Modal, {
@@ -1654,26 +1925,26 @@ function CreateProjectModal(_ref13) {
 function ProjectDetailPage() {
   var _useParams = useParams(),
     id = _useParams.id;
-  var _useState57 = useState(null),
-    _useState58 = _slicedToArray(_useState57, 2),
-    project = _useState58[0],
-    setProject = _useState58[1];
-  var _useState59 = useState([]),
-    _useState60 = _slicedToArray(_useState59, 2),
-    projectMembers = _useState60[0],
-    setProjectMembers = _useState60[1];
-  var _useState61 = useState({}),
-    _useState62 = _slicedToArray(_useState61, 2),
-    projectStats = _useState62[0],
-    setProjectStats = _useState62[1];
-  var _useState63 = useState(true),
-    _useState64 = _slicedToArray(_useState63, 2),
-    loading = _useState64[0],
-    setLoading = _useState64[1];
-  var _useState65 = useState('overview'),
-    _useState66 = _slicedToArray(_useState65, 2),
-    activeTab = _useState66[0],
-    setActiveTab = _useState66[1];
+  var _useState69 = useState(null),
+    _useState70 = _slicedToArray(_useState69, 2),
+    project = _useState70[0],
+    setProject = _useState70[1];
+  var _useState71 = useState([]),
+    _useState72 = _slicedToArray(_useState71, 2),
+    projectMembers = _useState72[0],
+    setProjectMembers = _useState72[1];
+  var _useState73 = useState({}),
+    _useState74 = _slicedToArray(_useState73, 2),
+    projectStats = _useState74[0],
+    setProjectStats = _useState74[1];
+  var _useState75 = useState(true),
+    _useState76 = _slicedToArray(_useState75, 2),
+    loading = _useState76[0],
+    setLoading = _useState76[1];
+  var _useState77 = useState('overview'),
+    _useState78 = _slicedToArray(_useState77, 2),
+    activeTab = _useState78[0],
+    setActiveTab = _useState78[1];
   var toast = useToast();
   var navigate = useNavigate();
   var location = useLocation();
@@ -1771,15 +2042,15 @@ function ProjectDetailPage() {
     projectName: project.name
   }));
 }
-function ProjectOverview(_ref15) {
-  var project = _ref15.project,
-    members = _ref15.members,
-    stats = _ref15.stats,
-    onUpdate = _ref15.onUpdate;
-  var _useState67 = useState([]),
-    _useState68 = _slicedToArray(_useState67, 2),
-    activity = _useState68[0],
-    setActivity = _useState68[1];
+function ProjectOverview(_ref18) {
+  var project = _ref18.project,
+    members = _ref18.members,
+    stats = _ref18.stats,
+    onUpdate = _ref18.onUpdate;
+  var _useState79 = useState([]),
+    _useState80 = _slicedToArray(_useState79, 2),
+    activity = _useState80[0],
+    setActivity = _useState80[1];
   var toast = useToast();
   useEffect(function () {
     var pid = project.id || project._id;
@@ -1893,28 +2164,28 @@ function ProjectOverview(_ref15) {
 // SRS Tab
 // ============================================================
 
-function SRSTab(_ref16) {
-  var projectId = _ref16.projectId;
-  var _useState69 = useState([]),
-    _useState70 = _slicedToArray(_useState69, 2),
-    srsList = _useState70[0],
-    setSrsList = _useState70[1];
-  var _useState71 = useState(true),
-    _useState72 = _slicedToArray(_useState71, 2),
-    loading = _useState72[0],
-    setLoading = _useState72[1];
-  var _useState73 = useState(false),
-    _useState74 = _slicedToArray(_useState73, 2),
-    showCreate = _useState74[0],
-    setShowCreate = _useState74[1];
-  var _useState75 = useState(null),
-    _useState76 = _slicedToArray(_useState75, 2),
-    viewSrs = _useState76[0],
-    setViewSrs = _useState76[1];
-  var _useState77 = useState(null),
-    _useState78 = _slicedToArray(_useState77, 2),
-    editSrs = _useState78[0],
-    setEditSrs = _useState78[1];
+function SRSTab(_ref19) {
+  var projectId = _ref19.projectId;
+  var _useState81 = useState([]),
+    _useState82 = _slicedToArray(_useState81, 2),
+    srsList = _useState82[0],
+    setSrsList = _useState82[1];
+  var _useState83 = useState(true),
+    _useState84 = _slicedToArray(_useState83, 2),
+    loading = _useState84[0],
+    setLoading = _useState84[1];
+  var _useState85 = useState(false),
+    _useState86 = _slicedToArray(_useState85, 2),
+    showCreate = _useState86[0],
+    setShowCreate = _useState86[1];
+  var _useState87 = useState(null),
+    _useState88 = _slicedToArray(_useState87, 2),
+    viewSrs = _useState88[0],
+    setViewSrs = _useState88[1];
+  var _useState89 = useState(null),
+    _useState90 = _slicedToArray(_useState89, 2),
+    editSrs = _useState90[0],
+    setEditSrs = _useState90[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -2006,20 +2277,20 @@ function SRSTab(_ref16) {
     }, "Edit")));
   })))));
 }
-function SRSEditor(_ref17) {
-  var srsId = _ref17.srsId,
-    projectId = _ref17.projectId,
-    onBack = _ref17.onBack;
+function SRSEditor(_ref20) {
+  var srsId = _ref20.srsId,
+    projectId = _ref20.projectId,
+    onBack = _ref20.onBack;
   var toast = useToast();
-  var _useState79 = useState(!!srsId),
-    _useState80 = _slicedToArray(_useState79, 2),
-    loading = _useState80[0],
-    setLoading = _useState80[1];
-  var _useState81 = useState(false),
-    _useState82 = _slicedToArray(_useState81, 2),
-    saving = _useState82[0],
-    setSaving = _useState82[1];
-  var _useState83 = useState({
+  var _useState91 = useState(!!srsId),
+    _useState92 = _slicedToArray(_useState91, 2),
+    loading = _useState92[0],
+    setLoading = _useState92[1];
+  var _useState93 = useState(false),
+    _useState94 = _slicedToArray(_useState93, 2),
+    saving = _useState94[0],
+    setSaving = _useState94[1];
+  var _useState95 = useState({
       title: '',
       project_id: projectId,
       introduction: '',
@@ -2052,9 +2323,9 @@ function SRSEditor(_ref17) {
         condition: ''
       }]
     }),
-    _useState84 = _slicedToArray(_useState83, 2),
-    form = _useState84[0],
-    setForm = _useState84[1];
+    _useState96 = _slicedToArray(_useState95, 2),
+    form = _useState96[0],
+    setForm = _useState96[1];
   useEffect(function () {
     if (srsId) {
       api.get('/srs/' + srsId).then(function (d) {
@@ -2161,53 +2432,53 @@ function SRSEditor(_ref17) {
     set('acceptance_criteria', updated);
   };
   var handleSave = /*#__PURE__*/function () {
-    var _ref18 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8() {
-      var _t5;
-      return _regenerator().w(function (_context8) {
-        while (1) switch (_context8.p = _context8.n) {
+    var _ref21 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1() {
+      var _t7;
+      return _regenerator().w(function (_context1) {
+        while (1) switch (_context1.p = _context1.n) {
           case 0:
             if (form.title) {
-              _context8.n = 1;
+              _context1.n = 1;
               break;
             }
-            return _context8.a(2, toast('Title is required', 'warning'));
+            return _context1.a(2, toast('Title is required', 'warning'));
           case 1:
             setSaving(true);
-            _context8.p = 2;
+            _context1.p = 2;
             if (!srsId) {
-              _context8.n = 4;
+              _context1.n = 4;
               break;
             }
-            _context8.n = 3;
+            _context1.n = 3;
             return api.put('/srs/' + srsId, form);
           case 3:
             toast('SRS updated!', 'success');
-            _context8.n = 6;
+            _context1.n = 6;
             break;
           case 4:
-            _context8.n = 5;
+            _context1.n = 5;
             return api.post('/srs', form);
           case 5:
             toast('SRS created!', 'success');
           case 6:
             onBack();
-            _context8.n = 8;
+            _context1.n = 8;
             break;
           case 7:
-            _context8.p = 7;
-            _t5 = _context8.v;
-            toast(_t5.message, 'error');
+            _context1.p = 7;
+            _t7 = _context1.v;
+            toast(_t7.message, 'error');
           case 8:
-            _context8.p = 8;
+            _context1.p = 8;
             setSaving(false);
-            return _context8.f(8);
+            return _context1.f(8);
           case 9:
-            return _context8.a(2);
+            return _context1.a(2);
         }
-      }, _callee8, null, [[2, 7, 8, 9]]);
+      }, _callee1, null, [[2, 7, 8, 9]]);
     }));
     return function handleSave() {
-      return _ref18.apply(this, arguments);
+      return _ref21.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
@@ -2632,18 +2903,18 @@ function SRSEditor(_ref17) {
     onClick: addAC
   }, "+ Add Acceptance Criteria")))));
 }
-function SRSViewer(_ref19) {
-  var srsId = _ref19.srsId,
-    onBack = _ref19.onBack,
-    onEdit = _ref19.onEdit;
-  var _useState85 = useState(null),
-    _useState86 = _slicedToArray(_useState85, 2),
-    srs = _useState86[0],
-    setSrs = _useState86[1];
-  var _useState87 = useState(true),
-    _useState88 = _slicedToArray(_useState87, 2),
-    loading = _useState88[0],
-    setLoading = _useState88[1];
+function SRSViewer(_ref22) {
+  var srsId = _ref22.srsId,
+    onBack = _ref22.onBack,
+    onEdit = _ref22.onEdit;
+  var _useState97 = useState(null),
+    _useState98 = _slicedToArray(_useState97, 2),
+    srs = _useState98[0],
+    setSrs = _useState98[1];
+  var _useState99 = useState(true),
+    _useState100 = _slicedToArray(_useState99, 2),
+    loading = _useState100[0],
+    setLoading = _useState100[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/srs/' + srsId).then(function (d) {
@@ -2755,18 +3026,18 @@ function SRSViewer(_ref19) {
 // Assessments Tab
 // ============================================================
 
-function AssessmentComparison(_ref20) {
-  var id1 = _ref20.id1,
-    id2 = _ref20.id2,
-    onBack = _ref20.onBack;
-  var _useState89 = useState(null),
-    _useState90 = _slicedToArray(_useState89, 2),
-    data = _useState90[0],
-    setData = _useState90[1];
-  var _useState91 = useState(true),
-    _useState92 = _slicedToArray(_useState91, 2),
-    loading = _useState92[0],
-    setLoading = _useState92[1];
+function AssessmentComparison(_ref23) {
+  var id1 = _ref23.id1,
+    id2 = _ref23.id2,
+    onBack = _ref23.onBack;
+  var _useState101 = useState(null),
+    _useState102 = _slicedToArray(_useState101, 2),
+    data = _useState102[0],
+    setData = _useState102[1];
+  var _useState103 = useState(true),
+    _useState104 = _slicedToArray(_useState103, 2),
+    loading = _useState104[0],
+    setLoading = _useState104[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/assessments/compare/' + id1 + '/' + id2).then(function (d) {
@@ -2936,36 +3207,36 @@ function AssessmentComparison(_ref20) {
     }, c.delta !== null ? "".concat(deltaSign(c.delta)).concat(c.delta) : 'N/A'));
   })))))));
 }
-function AssessmentsTab(_ref21) {
-  var projectId = _ref21.projectId;
-  var _useState93 = useState([]),
-    _useState94 = _slicedToArray(_useState93, 2),
-    assessments = _useState94[0],
-    setAssessments = _useState94[1];
-  var _useState95 = useState(true),
-    _useState96 = _slicedToArray(_useState95, 2),
-    loading = _useState96[0],
-    setLoading = _useState96[1];
-  var _useState97 = useState(false),
-    _useState98 = _slicedToArray(_useState97, 2),
-    showCreate = _useState98[0],
-    setShowCreate = _useState98[1];
-  var _useState99 = useState(null),
-    _useState100 = _slicedToArray(_useState99, 2),
-    viewId = _useState100[0],
-    setViewId = _useState100[1];
-  var _useState101 = useState(null),
-    _useState102 = _slicedToArray(_useState101, 2),
-    summary = _useState102[0],
-    setSummary = _useState102[1];
-  var _useState103 = useState(null),
-    _useState104 = _slicedToArray(_useState103, 2),
-    compareIds = _useState104[0],
-    setCompareIds = _useState104[1];
+function AssessmentsTab(_ref24) {
+  var projectId = _ref24.projectId;
   var _useState105 = useState([]),
     _useState106 = _slicedToArray(_useState105, 2),
-    selectedForCompare = _useState106[0],
-    setSelectedForCompare = _useState106[1];
+    assessments = _useState106[0],
+    setAssessments = _useState106[1];
+  var _useState107 = useState(true),
+    _useState108 = _slicedToArray(_useState107, 2),
+    loading = _useState108[0],
+    setLoading = _useState108[1];
+  var _useState109 = useState(false),
+    _useState110 = _slicedToArray(_useState109, 2),
+    showCreate = _useState110[0],
+    setShowCreate = _useState110[1];
+  var _useState111 = useState(null),
+    _useState112 = _slicedToArray(_useState111, 2),
+    viewId = _useState112[0],
+    setViewId = _useState112[1];
+  var _useState113 = useState(null),
+    _useState114 = _slicedToArray(_useState113, 2),
+    summary = _useState114[0],
+    setSummary = _useState114[1];
+  var _useState115 = useState(null),
+    _useState116 = _slicedToArray(_useState115, 2),
+    compareIds = _useState116[0],
+    setCompareIds = _useState116[1];
+  var _useState117 = useState([]),
+    _useState118 = _slicedToArray(_useState117, 2),
+    selectedForCompare = _useState118[0],
+    setSelectedForCompare = _useState118[1];
   var toast = useToast();
   var toggleCompare = function toggleCompare(id) {
     setSelectedForCompare(function (prev) {
@@ -3140,37 +3411,37 @@ function AssessmentsTab(_ref21) {
     }, "View")));
   })))));
 }
-function CreateAssessment(_ref22) {
-  var projectId = _ref22.projectId,
-    onBack = _ref22.onBack;
-  var _useState107 = useState('code_quality'),
-    _useState108 = _slicedToArray(_useState107, 2),
-    type = _useState108[0],
-    setType = _useState108[1];
-  var _useState109 = useState(''),
-    _useState110 = _slicedToArray(_useState109, 2),
-    title = _useState110[0],
-    setTitle = _useState110[1];
-  var _useState111 = useState(false),
-    _useState112 = _slicedToArray(_useState111, 2),
-    saving = _useState112[0],
-    setSaving = _useState112[1];
+function CreateAssessment(_ref25) {
+  var projectId = _ref25.projectId,
+    onBack = _ref25.onBack;
+  var _useState119 = useState('code_quality'),
+    _useState120 = _slicedToArray(_useState119, 2),
+    type = _useState120[0],
+    setType = _useState120[1];
+  var _useState121 = useState(''),
+    _useState122 = _slicedToArray(_useState121, 2),
+    title = _useState122[0],
+    setTitle = _useState122[1];
+  var _useState123 = useState(false),
+    _useState124 = _slicedToArray(_useState123, 2),
+    saving = _useState124[0],
+    setSaving = _useState124[1];
   var toast = useToast();
   var handleCreate = /*#__PURE__*/function () {
-    var _ref23 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9() {
-      var _t6;
-      return _regenerator().w(function (_context9) {
-        while (1) switch (_context9.p = _context9.n) {
+    var _ref26 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10() {
+      var _t8;
+      return _regenerator().w(function (_context10) {
+        while (1) switch (_context10.p = _context10.n) {
           case 0:
             if (title) {
-              _context9.n = 1;
+              _context10.n = 1;
               break;
             }
-            return _context9.a(2, toast('Title is required', 'warning'));
+            return _context10.a(2, toast('Title is required', 'warning'));
           case 1:
             setSaving(true);
-            _context9.p = 2;
-            _context9.n = 3;
+            _context10.p = 2;
+            _context10.n = 3;
             return api.post('/assessments', {
               project_id: projectId,
               type: type,
@@ -3180,23 +3451,23 @@ function CreateAssessment(_ref22) {
           case 3:
             toast('Assessment created!', 'success');
             onBack();
-            _context9.n = 5;
+            _context10.n = 5;
             break;
           case 4:
-            _context9.p = 4;
-            _t6 = _context9.v;
-            toast(_t6.message, 'error');
+            _context10.p = 4;
+            _t8 = _context10.v;
+            toast(_t8.message, 'error');
           case 5:
-            _context9.p = 5;
+            _context10.p = 5;
             setSaving(false);
-            return _context9.f(5);
+            return _context10.f(5);
           case 6:
-            return _context9.a(2);
+            return _context10.a(2);
         }
-      }, _callee9, null, [[2, 4, 5, 6]]);
+      }, _callee10, null, [[2, 4, 5, 6]]);
     }));
     return function handleCreate() {
-      return _ref23.apply(this, arguments);
+      return _ref26.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("a", {
@@ -3265,57 +3536,57 @@ function CreateAssessment(_ref22) {
     disabled: saving
   }, saving ? 'Creating...' : 'Create Assessment')))));
 }
-function AssessmentDetail(_ref24) {
-  var assessmentId = _ref24.assessmentId,
-    onBack = _ref24.onBack;
-  var _useState113 = useState(null),
-    _useState114 = _slicedToArray(_useState113, 2),
-    assessment = _useState114[0],
-    setAssessment = _useState114[1];
-  var _useState115 = useState(true),
-    _useState116 = _slicedToArray(_useState115, 2),
-    loading = _useState116[0],
-    setLoading = _useState116[1];
-  var _useState117 = useState(false),
-    _useState118 = _slicedToArray(_useState117, 2),
-    editing = _useState118[0],
-    setEditing = _useState118[1];
-  var _useState119 = useState([]),
-    _useState120 = _slicedToArray(_useState119, 2),
-    criteria = _useState120[0],
-    setCriteria = _useState120[1];
-  var _useState121 = useState([]),
-    _useState122 = _slicedToArray(_useState121, 2),
-    findings = _useState122[0],
-    setFindings = _useState122[1];
-  var _useState123 = useState([]),
-    _useState124 = _slicedToArray(_useState123, 2),
-    recommendations = _useState124[0],
-    setRecommendations = _useState124[1];
-  var _useState125 = useState([]),
+function AssessmentDetail(_ref27) {
+  var assessmentId = _ref27.assessmentId,
+    onBack = _ref27.onBack;
+  var _useState125 = useState(null),
     _useState126 = _slicedToArray(_useState125, 2),
-    blockers = _useState126[0],
-    setBlockers = _useState126[1];
-  var _useState127 = useState(''),
+    assessment = _useState126[0],
+    setAssessment = _useState126[1];
+  var _useState127 = useState(true),
     _useState128 = _slicedToArray(_useState127, 2),
-    newFinding = _useState128[0],
-    setNewFinding = _useState128[1];
-  var _useState129 = useState('medium'),
+    loading = _useState128[0],
+    setLoading = _useState128[1];
+  var _useState129 = useState(false),
     _useState130 = _slicedToArray(_useState129, 2),
-    newFindingSeverity = _useState130[0],
-    setNewFindingSeverity = _useState130[1];
-  var _useState131 = useState(''),
+    editing = _useState130[0],
+    setEditing = _useState130[1];
+  var _useState131 = useState([]),
     _useState132 = _slicedToArray(_useState131, 2),
-    newRec = _useState132[0],
-    setNewRec = _useState132[1];
-  var _useState133 = useState(''),
+    criteria = _useState132[0],
+    setCriteria = _useState132[1];
+  var _useState133 = useState([]),
     _useState134 = _slicedToArray(_useState133, 2),
-    newBlocker = _useState134[0],
-    setNewBlocker = _useState134[1];
-  var _useState135 = useState(false),
+    findings = _useState134[0],
+    setFindings = _useState134[1];
+  var _useState135 = useState([]),
     _useState136 = _slicedToArray(_useState135, 2),
-    saving = _useState136[0],
-    setSaving = _useState136[1];
+    recommendations = _useState136[0],
+    setRecommendations = _useState136[1];
+  var _useState137 = useState([]),
+    _useState138 = _slicedToArray(_useState137, 2),
+    blockers = _useState138[0],
+    setBlockers = _useState138[1];
+  var _useState139 = useState(''),
+    _useState140 = _slicedToArray(_useState139, 2),
+    newFinding = _useState140[0],
+    setNewFinding = _useState140[1];
+  var _useState141 = useState('medium'),
+    _useState142 = _slicedToArray(_useState141, 2),
+    newFindingSeverity = _useState142[0],
+    setNewFindingSeverity = _useState142[1];
+  var _useState143 = useState(''),
+    _useState144 = _slicedToArray(_useState143, 2),
+    newRec = _useState144[0],
+    setNewRec = _useState144[1];
+  var _useState145 = useState(''),
+    _useState146 = _slicedToArray(_useState145, 2),
+    newBlocker = _useState146[0],
+    setNewBlocker = _useState146[1];
+  var _useState147 = useState(false),
+    _useState148 = _slicedToArray(_useState147, 2),
+    saving = _useState148[0],
+    setSaving = _useState148[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/assessments/' + assessmentId).then(function (d) {
@@ -3350,14 +3621,14 @@ function AssessmentDetail(_ref24) {
     setCriteria(updated);
   };
   var handleSave = /*#__PURE__*/function () {
-    var _ref25 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0() {
-      var _t7;
-      return _regenerator().w(function (_context0) {
-        while (1) switch (_context0.p = _context0.n) {
+    var _ref28 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11() {
+      var _t9;
+      return _regenerator().w(function (_context11) {
+        while (1) switch (_context11.p = _context11.n) {
           case 0:
             setSaving(true);
-            _context0.p = 1;
-            _context0.n = 2;
+            _context11.p = 1;
+            _context11.n = 2;
             return api.put('/assessments/' + assessmentId, {
               criteria: criteria,
               findings: findings,
@@ -3367,23 +3638,23 @@ function AssessmentDetail(_ref24) {
           case 2:
             toast('Assessment saved!', 'success');
             setEditing(false);
-            _context0.n = 4;
+            _context11.n = 4;
             break;
           case 3:
-            _context0.p = 3;
-            _t7 = _context0.v;
-            toast(_t7.message, 'error');
+            _context11.p = 3;
+            _t9 = _context11.v;
+            toast(_t9.message, 'error');
           case 4:
-            _context0.p = 4;
+            _context11.p = 4;
             setSaving(false);
-            return _context0.f(4);
+            return _context11.f(4);
           case 5:
-            return _context0.a(2);
+            return _context11.a(2);
         }
-      }, _callee0, null, [[1, 3, 4, 5]]);
+      }, _callee11, null, [[1, 3, 4, 5]]);
     }));
     return function handleSave() {
-      return _ref25.apply(this, arguments);
+      return _ref28.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
@@ -3445,31 +3716,31 @@ function AssessmentDetail(_ref24) {
     style: {
       color: 'var(--danger)'
     },
-    onClick: /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1() {
-      var _t8;
-      return _regenerator().w(function (_context1) {
-        while (1) switch (_context1.p = _context1.n) {
+    onClick: /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12() {
+      var _t0;
+      return _regenerator().w(function (_context12) {
+        while (1) switch (_context12.p = _context12.n) {
           case 0:
             if (!confirm('Delete this assessment? This cannot be undone.')) {
-              _context1.n = 4;
+              _context12.n = 4;
               break;
             }
-            _context1.p = 1;
-            _context1.n = 2;
+            _context12.p = 1;
+            _context12.n = 2;
             return api.del('/assessments/' + assessmentId);
           case 2:
             toast('Assessment deleted', 'success');
             onBack();
-            _context1.n = 4;
+            _context12.n = 4;
             break;
           case 3:
-            _context1.p = 3;
-            _t8 = _context1.v;
-            toast(_t8.message, 'error');
+            _context12.p = 3;
+            _t0 = _context12.v;
+            toast(_t0.message, 'error');
           case 4:
-            return _context1.a(2);
+            return _context12.a(2);
         }
-      }, _callee1, null, [[1, 3]]);
+      }, _callee12, null, [[1, 3]]);
     }))
   }, "Delete")))), /*#__PURE__*/React.createElement("div", {
     className: "scorecard"
@@ -3782,44 +4053,44 @@ function AssessmentDetail(_ref24) {
 // Tasks Tab
 // ============================================================
 
-function TasksTab(_ref27) {
-  var projectId = _ref27.projectId;
-  var _useState137 = useState('board'),
-    _useState138 = _slicedToArray(_useState137, 2),
-    view = _useState138[0],
-    setView = _useState138[1];
-  var _useState139 = useState('all'),
-    _useState140 = _slicedToArray(_useState139, 2),
-    division = _useState140[0],
-    setDivision = _useState140[1];
-  var _useState141 = useState([]),
-    _useState142 = _slicedToArray(_useState141, 2),
-    tasks = _useState142[0],
-    setTasks = _useState142[1];
-  var _useState143 = useState(null),
-    _useState144 = _slicedToArray(_useState143, 2),
-    boardData = _useState144[0],
-    setBoardData = _useState144[1];
-  var _useState145 = useState(true),
-    _useState146 = _slicedToArray(_useState145, 2),
-    loading = _useState146[0],
-    setLoading = _useState146[1];
-  var _useState147 = useState(false),
-    _useState148 = _slicedToArray(_useState147, 2),
-    showCreate = _useState148[0],
-    setShowCreate = _useState148[1];
-  var _useState149 = useState(null),
+function TasksTab(_ref30) {
+  var projectId = _ref30.projectId;
+  var _useState149 = useState('board'),
     _useState150 = _slicedToArray(_useState149, 2),
-    viewTask = _useState150[0],
-    setViewTask = _useState150[1];
-  var _useState151 = useState(''),
+    view = _useState150[0],
+    setView = _useState150[1];
+  var _useState151 = useState('all'),
     _useState152 = _slicedToArray(_useState151, 2),
-    statusFilter = _useState152[0],
-    setStatusFilter = _useState152[1];
+    division = _useState152[0],
+    setDivision = _useState152[1];
   var _useState153 = useState([]),
     _useState154 = _slicedToArray(_useState153, 2),
-    users = _useState154[0],
-    setUsers = _useState154[1];
+    tasks = _useState154[0],
+    setTasks = _useState154[1];
+  var _useState155 = useState(null),
+    _useState156 = _slicedToArray(_useState155, 2),
+    boardData = _useState156[0],
+    setBoardData = _useState156[1];
+  var _useState157 = useState(true),
+    _useState158 = _slicedToArray(_useState157, 2),
+    loading = _useState158[0],
+    setLoading = _useState158[1];
+  var _useState159 = useState(false),
+    _useState160 = _slicedToArray(_useState159, 2),
+    showCreate = _useState160[0],
+    setShowCreate = _useState160[1];
+  var _useState161 = useState(null),
+    _useState162 = _slicedToArray(_useState161, 2),
+    viewTask = _useState162[0],
+    setViewTask = _useState162[1];
+  var _useState163 = useState(''),
+    _useState164 = _slicedToArray(_useState163, 2),
+    statusFilter = _useState164[0],
+    setStatusFilter = _useState164[1];
+  var _useState165 = useState([]),
+    _useState166 = _slicedToArray(_useState165, 2),
+    users = _useState166[0],
+    setUsers = _useState166[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -3864,31 +4135,31 @@ function TasksTab(_ref27) {
     })["catch"](function () {});
   }, []);
   var moveTask = /*#__PURE__*/function () {
-    var _ref28 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10(taskId, newStatus) {
-      var _t9;
-      return _regenerator().w(function (_context10) {
-        while (1) switch (_context10.p = _context10.n) {
+    var _ref31 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13(taskId, newStatus) {
+      var _t1;
+      return _regenerator().w(function (_context13) {
+        while (1) switch (_context13.p = _context13.n) {
           case 0:
-            _context10.p = 0;
-            _context10.n = 1;
+            _context13.p = 0;
+            _context13.n = 1;
             return api.put('/tasks/' + taskId, {
               status: newStatus
             });
           case 1:
             load();
-            _context10.n = 3;
+            _context13.n = 3;
             break;
           case 2:
-            _context10.p = 2;
-            _t9 = _context10.v;
-            toast(_t9.message, 'error');
+            _context13.p = 2;
+            _t1 = _context13.v;
+            toast(_t1.message, 'error');
           case 3:
-            return _context10.a(2);
+            return _context13.a(2);
         }
-      }, _callee10, null, [[0, 2]]);
+      }, _callee13, null, [[0, 2]]);
     }));
-    return function moveTask(_x7, _x8) {
-      return _ref28.apply(this, arguments);
+    return function moveTask(_x0, _x1) {
+      return _ref31.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
@@ -4047,12 +4318,12 @@ function TasksTab(_ref27) {
     }
   }));
 }
-function CreateTaskModal(_ref29) {
-  var projectId = _ref29.projectId,
-    users = _ref29.users,
-    onClose = _ref29.onClose,
-    onCreated = _ref29.onCreated;
-  var _useState155 = useState({
+function CreateTaskModal(_ref32) {
+  var projectId = _ref32.projectId,
+    users = _ref32.users,
+    onClose = _ref32.onClose,
+    onCreated = _ref32.onCreated;
+  var _useState167 = useState({
       project_id: projectId,
       title: '',
       description: '',
@@ -4061,13 +4332,13 @@ function CreateTaskModal(_ref29) {
       assigned_to: '',
       due_date: ''
     }),
-    _useState156 = _slicedToArray(_useState155, 2),
-    form = _useState156[0],
-    setForm = _useState156[1];
-  var _useState157 = useState(false),
-    _useState158 = _slicedToArray(_useState157, 2),
-    saving = _useState158[0],
-    setSaving = _useState158[1];
+    _useState168 = _slicedToArray(_useState167, 2),
+    form = _useState168[0],
+    setForm = _useState168[1];
+  var _useState169 = useState(false),
+    _useState170 = _slicedToArray(_useState169, 2),
+    saving = _useState170[0],
+    setSaving = _useState170[1];
   var toast = useToast();
   var set = function set(k, v) {
     return setForm(function (prev) {
@@ -4075,47 +4346,47 @@ function CreateTaskModal(_ref29) {
     });
   };
   var handleSubmit = /*#__PURE__*/function () {
-    var _ref30 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11(e) {
-      var payload, _t0;
-      return _regenerator().w(function (_context11) {
-        while (1) switch (_context11.p = _context11.n) {
+    var _ref33 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14(e) {
+      var payload, _t10;
+      return _regenerator().w(function (_context14) {
+        while (1) switch (_context14.p = _context14.n) {
           case 0:
             e.preventDefault();
             if (form.title) {
-              _context11.n = 1;
+              _context14.n = 1;
               break;
             }
-            return _context11.a(2, toast('Title is required', 'warning'));
+            return _context14.a(2, toast('Title is required', 'warning'));
           case 1:
             setSaving(true);
-            _context11.p = 2;
+            _context14.p = 2;
             payload = _objectSpread(_objectSpread({}, form), {}, {
               priority: Number(form.priority)
             });
             if (!payload.assigned_to) delete payload.assigned_to;
             if (!payload.due_date) delete payload.due_date;
-            _context11.n = 3;
+            _context14.n = 3;
             return api.post('/tasks', payload);
           case 3:
             toast('Task created!', 'success');
             onCreated();
-            _context11.n = 5;
+            _context14.n = 5;
             break;
           case 4:
-            _context11.p = 4;
-            _t0 = _context11.v;
-            toast(_t0.message, 'error');
+            _context14.p = 4;
+            _t10 = _context14.v;
+            toast(_t10.message, 'error');
           case 5:
-            _context11.p = 5;
+            _context14.p = 5;
             setSaving(false);
-            return _context11.f(5);
+            return _context14.f(5);
           case 6:
-            return _context11.a(2);
+            return _context14.a(2);
         }
-      }, _callee11, null, [[2, 4, 5, 6]]);
+      }, _callee14, null, [[2, 4, 5, 6]]);
     }));
-    return function handleSubmit(_x9) {
-      return _ref30.apply(this, arguments);
+    return function handleSubmit(_x10) {
+      return _ref33.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement(Modal, {
@@ -4219,38 +4490,38 @@ function CreateTaskModal(_ref29) {
     }
   })))));
 }
-function TaskDetailModal(_ref31) {
-  var taskId = _ref31.taskId,
-    users = _ref31.users,
-    onClose = _ref31.onClose;
-  var _useState159 = useState(null),
-    _useState160 = _slicedToArray(_useState159, 2),
-    task = _useState160[0],
-    setTask = _useState160[1];
-  var _useState161 = useState([]),
-    _useState162 = _slicedToArray(_useState161, 2),
-    comments = _useState162[0],
-    setComments = _useState162[1];
-  var _useState163 = useState(true),
-    _useState164 = _slicedToArray(_useState163, 2),
-    loading = _useState164[0],
-    setLoading = _useState164[1];
-  var _useState165 = useState(''),
-    _useState166 = _slicedToArray(_useState165, 2),
-    newComment = _useState166[0],
-    setNewComment = _useState166[1];
-  var _useState167 = useState(false),
-    _useState168 = _slicedToArray(_useState167, 2),
-    posting = _useState168[0],
-    setPosting = _useState168[1];
-  var _useState169 = useState(false),
-    _useState170 = _slicedToArray(_useState169, 2),
-    editing = _useState170[0],
-    setEditing = _useState170[1];
-  var _useState171 = useState({}),
+function TaskDetailModal(_ref34) {
+  var taskId = _ref34.taskId,
+    users = _ref34.users,
+    onClose = _ref34.onClose;
+  var _useState171 = useState(null),
     _useState172 = _slicedToArray(_useState171, 2),
-    editForm = _useState172[0],
-    setEditForm = _useState172[1];
+    task = _useState172[0],
+    setTask = _useState172[1];
+  var _useState173 = useState([]),
+    _useState174 = _slicedToArray(_useState173, 2),
+    comments = _useState174[0],
+    setComments = _useState174[1];
+  var _useState175 = useState(true),
+    _useState176 = _slicedToArray(_useState175, 2),
+    loading = _useState176[0],
+    setLoading = _useState176[1];
+  var _useState177 = useState(''),
+    _useState178 = _slicedToArray(_useState177, 2),
+    newComment = _useState178[0],
+    setNewComment = _useState178[1];
+  var _useState179 = useState(false),
+    _useState180 = _slicedToArray(_useState179, 2),
+    posting = _useState180[0],
+    setPosting = _useState180[1];
+  var _useState181 = useState(false),
+    _useState182 = _slicedToArray(_useState181, 2),
+    editing = _useState182[0],
+    setEditing = _useState182[1];
+  var _useState183 = useState({}),
+    _useState184 = _slicedToArray(_useState183, 2),
+    editForm = _useState184[0],
+    setEditForm = _useState184[1];
   var toast = useToast();
   useEffect(function () {
     Promise.all([api.get('/tasks/' + taskId)["catch"](function () {
@@ -4259,10 +4530,10 @@ function TaskDetailModal(_ref31) {
       return {
         comments: []
       };
-    })]).then(function (_ref32) {
-      var _ref33 = _slicedToArray(_ref32, 2),
-        t = _ref33[0],
-        c = _ref33[1];
+    })]).then(function (_ref35) {
+      var _ref36 = _slicedToArray(_ref35, 2),
+        t = _ref36[0],
+        c = _ref36[1];
       var taskData = (t === null || t === void 0 ? void 0 : t.task) || t;
       setTask(taskData);
       setEditForm({
@@ -4276,86 +4547,86 @@ function TaskDetailModal(_ref31) {
     });
   }, [taskId]);
   var postComment = /*#__PURE__*/function () {
-    var _ref34 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12() {
-      var c, _t1;
-      return _regenerator().w(function (_context12) {
-        while (1) switch (_context12.p = _context12.n) {
+    var _ref37 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15() {
+      var c, _t11;
+      return _regenerator().w(function (_context15) {
+        while (1) switch (_context15.p = _context15.n) {
           case 0:
             if (newComment.trim()) {
-              _context12.n = 1;
+              _context15.n = 1;
               break;
             }
-            return _context12.a(2);
+            return _context15.a(2);
           case 1:
             setPosting(true);
-            _context12.p = 2;
-            _context12.n = 3;
+            _context15.p = 2;
+            _context15.n = 3;
             return api.post('/tasks/' + taskId + '/comments', {
               content: newComment
             });
           case 3:
             setNewComment('');
-            _context12.n = 4;
+            _context15.n = 4;
             return api.get('/tasks/' + taskId + '/comments')["catch"](function () {
               return {
                 comments: []
               };
             });
           case 4:
-            c = _context12.v;
+            c = _context15.v;
             setComments(c.comments || []);
             toast('Comment added', 'success');
-            _context12.n = 6;
+            _context15.n = 6;
             break;
           case 5:
-            _context12.p = 5;
-            _t1 = _context12.v;
-            toast(_t1.message, 'error');
+            _context15.p = 5;
+            _t11 = _context15.v;
+            toast(_t11.message, 'error');
           case 6:
-            _context12.p = 6;
+            _context15.p = 6;
             setPosting(false);
-            return _context12.f(6);
+            return _context15.f(6);
           case 7:
-            return _context12.a(2);
+            return _context15.a(2);
         }
-      }, _callee12, null, [[2, 5, 6, 7]]);
+      }, _callee15, null, [[2, 5, 6, 7]]);
     }));
     return function postComment() {
-      return _ref34.apply(this, arguments);
+      return _ref37.apply(this, arguments);
     };
   }();
   var saveEdit = /*#__PURE__*/function () {
-    var _ref35 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13() {
-      var t, _t10;
-      return _regenerator().w(function (_context13) {
-        while (1) switch (_context13.p = _context13.n) {
+    var _ref38 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee16() {
+      var t, _t12;
+      return _regenerator().w(function (_context16) {
+        while (1) switch (_context16.p = _context16.n) {
           case 0:
-            _context13.p = 0;
-            _context13.n = 1;
+            _context16.p = 0;
+            _context16.n = 1;
             return api.put('/tasks/' + taskId, editForm);
           case 1:
             toast('Task updated!', 'success');
             setEditing(false);
-            _context13.n = 2;
+            _context16.n = 2;
             return api.get('/tasks/' + taskId)["catch"](function () {
               return null;
             });
           case 2:
-            t = _context13.v;
+            t = _context16.v;
             if (t) setTask(t.task || t);
-            _context13.n = 4;
+            _context16.n = 4;
             break;
           case 3:
-            _context13.p = 3;
-            _t10 = _context13.v;
-            toast(_t10.message, 'error');
+            _context16.p = 3;
+            _t12 = _context16.v;
+            toast(_t12.message, 'error');
           case 4:
-            return _context13.a(2);
+            return _context16.a(2);
         }
-      }, _callee13, null, [[0, 3]]);
+      }, _callee16, null, [[0, 3]]);
     }));
     return function saveEdit() {
-      return _ref35.apply(this, arguments);
+      return _ref38.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Modal, {
@@ -4542,32 +4813,32 @@ function TaskDetailModal(_ref31) {
 // Knowledge Base Tab
 // ============================================================
 
-function KnowledgeTab(_ref36) {
-  var projectId = _ref36.projectId;
-  var _useState173 = useState([]),
-    _useState174 = _slicedToArray(_useState173, 2),
-    files = _useState174[0],
-    setFiles = _useState174[1];
-  var _useState175 = useState(true),
-    _useState176 = _slicedToArray(_useState175, 2),
-    loading = _useState176[0],
-    setLoading = _useState176[1];
-  var _useState177 = useState(''),
-    _useState178 = _slicedToArray(_useState177, 2),
-    category = _useState178[0],
-    setCategory = _useState178[1];
-  var _useState179 = useState(false),
-    _useState180 = _slicedToArray(_useState179, 2),
-    showUpload = _useState180[0],
-    setShowUpload = _useState180[1];
-  var _useState181 = useState(false),
-    _useState182 = _slicedToArray(_useState181, 2),
-    showInline = _useState182[0],
-    setShowInline = _useState182[1];
-  var _useState183 = useState(null),
-    _useState184 = _slicedToArray(_useState183, 2),
-    viewFile = _useState184[0],
-    setViewFile = _useState184[1];
+function KnowledgeTab(_ref39) {
+  var projectId = _ref39.projectId;
+  var _useState185 = useState([]),
+    _useState186 = _slicedToArray(_useState185, 2),
+    files = _useState186[0],
+    setFiles = _useState186[1];
+  var _useState187 = useState(true),
+    _useState188 = _slicedToArray(_useState187, 2),
+    loading = _useState188[0],
+    setLoading = _useState188[1];
+  var _useState189 = useState(''),
+    _useState190 = _slicedToArray(_useState189, 2),
+    category = _useState190[0],
+    setCategory = _useState190[1];
+  var _useState191 = useState(false),
+    _useState192 = _slicedToArray(_useState191, 2),
+    showUpload = _useState192[0],
+    setShowUpload = _useState192[1];
+  var _useState193 = useState(false),
+    _useState194 = _slicedToArray(_useState193, 2),
+    showInline = _useState194[0],
+    setShowInline = _useState194[1];
+  var _useState195 = useState(null),
+    _useState196 = _slicedToArray(_useState195, 2),
+    viewFile = _useState196[0],
+    setViewFile = _useState196[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -4684,30 +4955,30 @@ function KnowledgeTab(_ref36) {
     }
   }));
 }
-function UploadFileModal(_ref37) {
-  var projectId = _ref37.projectId,
-    onClose = _ref37.onClose,
-    onDone = _ref37.onDone;
-  var _useState185 = useState(null),
-    _useState186 = _slicedToArray(_useState185, 2),
-    file = _useState186[0],
-    setFile = _useState186[1];
-  var _useState187 = useState('reference'),
-    _useState188 = _slicedToArray(_useState187, 2),
-    cat = _useState188[0],
-    setCat = _useState188[1];
-  var _useState189 = useState(''),
-    _useState190 = _slicedToArray(_useState189, 2),
-    tags = _useState190[0],
-    setTags = _useState190[1];
-  var _useState191 = useState(false),
-    _useState192 = _slicedToArray(_useState191, 2),
-    dragOver = _useState192[0],
-    setDragOver = _useState192[1];
-  var _useState193 = useState(false),
-    _useState194 = _slicedToArray(_useState193, 2),
-    uploading = _useState194[0],
-    setUploading = _useState194[1];
+function UploadFileModal(_ref40) {
+  var projectId = _ref40.projectId,
+    onClose = _ref40.onClose,
+    onDone = _ref40.onDone;
+  var _useState197 = useState(null),
+    _useState198 = _slicedToArray(_useState197, 2),
+    file = _useState198[0],
+    setFile = _useState198[1];
+  var _useState199 = useState('reference'),
+    _useState200 = _slicedToArray(_useState199, 2),
+    cat = _useState200[0],
+    setCat = _useState200[1];
+  var _useState201 = useState(''),
+    _useState202 = _slicedToArray(_useState201, 2),
+    tags = _useState202[0],
+    setTags = _useState202[1];
+  var _useState203 = useState(false),
+    _useState204 = _slicedToArray(_useState203, 2),
+    dragOver = _useState204[0],
+    setDragOver = _useState204[1];
+  var _useState205 = useState(false),
+    _useState206 = _slicedToArray(_useState205, 2),
+    uploading = _useState206[0],
+    setUploading = _useState206[1];
   var fileRef = useRef();
   var toast = useToast();
   var handleDrop = function handleDrop(e) {
@@ -4716,46 +4987,46 @@ function UploadFileModal(_ref37) {
     if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
   };
   var handleUpload = /*#__PURE__*/function () {
-    var _ref38 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14() {
-      var fd, _t11;
-      return _regenerator().w(function (_context14) {
-        while (1) switch (_context14.p = _context14.n) {
+    var _ref41 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee17() {
+      var fd, _t13;
+      return _regenerator().w(function (_context17) {
+        while (1) switch (_context17.p = _context17.n) {
           case 0:
             if (file) {
-              _context14.n = 1;
+              _context17.n = 1;
               break;
             }
-            return _context14.a(2, toast('Please select a file', 'warning'));
+            return _context17.a(2, toast('Please select a file', 'warning'));
           case 1:
             setUploading(true);
-            _context14.p = 2;
+            _context17.p = 2;
             fd = new FormData();
             fd.append('file', file);
             fd.append('project_id', projectId);
             fd.append('category', cat);
             fd.append('tags', tags);
-            _context14.n = 3;
+            _context17.n = 3;
             return api.upload('/knowledge/upload', fd);
           case 3:
             toast('File uploaded!', 'success');
             onDone();
-            _context14.n = 5;
+            _context17.n = 5;
             break;
           case 4:
-            _context14.p = 4;
-            _t11 = _context14.v;
-            toast(_t11.message, 'error');
+            _context17.p = 4;
+            _t13 = _context17.v;
+            toast(_t13.message, 'error');
           case 5:
-            _context14.p = 5;
+            _context17.p = 5;
             setUploading(false);
-            return _context14.f(5);
+            return _context17.f(5);
           case 6:
-            return _context14.a(2);
+            return _context17.a(2);
         }
-      }, _callee14, null, [[2, 4, 5, 6]]);
+      }, _callee17, null, [[2, 4, 5, 6]]);
     }));
     return function handleUpload() {
-      return _ref38.apply(this, arguments);
+      return _ref41.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement(Modal, {
@@ -4827,53 +5098,53 @@ function UploadFileModal(_ref37) {
     }
   }))));
 }
-function InlineCreateModal(_ref39) {
-  var projectId = _ref39.projectId,
-    onClose = _ref39.onClose,
-    onDone = _ref39.onDone;
-  var _useState195 = useState(''),
-    _useState196 = _slicedToArray(_useState195, 2),
-    name = _useState196[0],
-    setName = _useState196[1];
-  var _useState197 = useState(''),
-    _useState198 = _slicedToArray(_useState197, 2),
-    content = _useState198[0],
-    setContent = _useState198[1];
-  var _useState199 = useState('guideline'),
-    _useState200 = _slicedToArray(_useState199, 2),
-    cat = _useState200[0],
-    setCat = _useState200[1];
-  var _useState201 = useState(''),
-    _useState202 = _slicedToArray(_useState201, 2),
-    tags = _useState202[0],
-    setTags = _useState202[1];
-  var _useState203 = useState(false),
-    _useState204 = _slicedToArray(_useState203, 2),
-    previewMode = _useState204[0],
-    setPreviewMode = _useState204[1];
-  var _useState205 = useState(false),
-    _useState206 = _slicedToArray(_useState205, 2),
-    saving = _useState206[0],
-    setSaving = _useState206[1];
+function InlineCreateModal(_ref42) {
+  var projectId = _ref42.projectId,
+    onClose = _ref42.onClose,
+    onDone = _ref42.onDone;
+  var _useState207 = useState(''),
+    _useState208 = _slicedToArray(_useState207, 2),
+    name = _useState208[0],
+    setName = _useState208[1];
+  var _useState209 = useState(''),
+    _useState210 = _slicedToArray(_useState209, 2),
+    content = _useState210[0],
+    setContent = _useState210[1];
+  var _useState211 = useState('guideline'),
+    _useState212 = _slicedToArray(_useState211, 2),
+    cat = _useState212[0],
+    setCat = _useState212[1];
+  var _useState213 = useState(''),
+    _useState214 = _slicedToArray(_useState213, 2),
+    tags = _useState214[0],
+    setTags = _useState214[1];
+  var _useState215 = useState(false),
+    _useState216 = _slicedToArray(_useState215, 2),
+    previewMode = _useState216[0],
+    setPreviewMode = _useState216[1];
+  var _useState217 = useState(false),
+    _useState218 = _slicedToArray(_useState217, 2),
+    saving = _useState218[0],
+    setSaving = _useState218[1];
   var toast = useToast();
   var handleSave = /*#__PURE__*/function () {
-    var _ref40 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15() {
-      var tagArr, _t12;
-      return _regenerator().w(function (_context15) {
-        while (1) switch (_context15.p = _context15.n) {
+    var _ref43 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18() {
+      var tagArr, _t14;
+      return _regenerator().w(function (_context18) {
+        while (1) switch (_context18.p = _context18.n) {
           case 0:
             if (!(!name || !content)) {
-              _context15.n = 1;
+              _context18.n = 1;
               break;
             }
-            return _context15.a(2, toast('Name and content are required', 'warning'));
+            return _context18.a(2, toast('Name and content are required', 'warning'));
           case 1:
             setSaving(true);
-            _context15.p = 2;
+            _context18.p = 2;
             tagArr = tags.split(',').map(function (t) {
               return t.trim();
             }).filter(Boolean);
-            _context15.n = 3;
+            _context18.n = 3;
             return api.post('/knowledge', {
               project_id: projectId,
               original_name: name,
@@ -4884,23 +5155,23 @@ function InlineCreateModal(_ref39) {
           case 3:
             toast('Knowledge entry created!', 'success');
             onDone();
-            _context15.n = 5;
+            _context18.n = 5;
             break;
           case 4:
-            _context15.p = 4;
-            _t12 = _context15.v;
-            toast(_t12.message, 'error');
+            _context18.p = 4;
+            _t14 = _context18.v;
+            toast(_t14.message, 'error');
           case 5:
-            _context15.p = 5;
+            _context18.p = 5;
             setSaving(false);
-            return _context15.f(5);
+            return _context18.f(5);
           case 6:
-            return _context15.a(2);
+            return _context18.a(2);
         }
-      }, _callee15, null, [[2, 4, 5, 6]]);
+      }, _callee18, null, [[2, 4, 5, 6]]);
     }));
     return function handleSave() {
-      return _ref40.apply(this, arguments);
+      return _ref43.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement(Modal, {
@@ -5003,30 +5274,30 @@ function InlineCreateModal(_ref39) {
     }
   }))));
 }
-function KnowledgeViewer(_ref41) {
-  var fileId = _ref41.fileId,
-    projectId = _ref41.projectId,
-    onBack = _ref41.onBack;
-  var _useState207 = useState(null),
-    _useState208 = _slicedToArray(_useState207, 2),
-    file = _useState208[0],
-    setFile = _useState208[1];
-  var _useState209 = useState(true),
-    _useState210 = _slicedToArray(_useState209, 2),
-    loading = _useState210[0],
-    setLoading = _useState210[1];
-  var _useState211 = useState(false),
-    _useState212 = _slicedToArray(_useState211, 2),
-    editing = _useState212[0],
-    setEditing = _useState212[1];
-  var _useState213 = useState(''),
-    _useState214 = _slicedToArray(_useState213, 2),
-    editContent = _useState214[0],
-    setEditContent = _useState214[1];
-  var _useState215 = useState(false),
-    _useState216 = _slicedToArray(_useState215, 2),
-    saving = _useState216[0],
-    setSaving = _useState216[1];
+function KnowledgeViewer(_ref44) {
+  var fileId = _ref44.fileId,
+    projectId = _ref44.projectId,
+    onBack = _ref44.onBack;
+  var _useState219 = useState(null),
+    _useState220 = _slicedToArray(_useState219, 2),
+    file = _useState220[0],
+    setFile = _useState220[1];
+  var _useState221 = useState(true),
+    _useState222 = _slicedToArray(_useState221, 2),
+    loading = _useState222[0],
+    setLoading = _useState222[1];
+  var _useState223 = useState(false),
+    _useState224 = _slicedToArray(_useState223, 2),
+    editing = _useState224[0],
+    setEditing = _useState224[1];
+  var _useState225 = useState(''),
+    _useState226 = _slicedToArray(_useState225, 2),
+    editContent = _useState226[0],
+    setEditContent = _useState226[1];
+  var _useState227 = useState(false),
+    _useState228 = _slicedToArray(_useState227, 2),
+    saving = _useState228[0],
+    setSaving = _useState228[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/knowledge/' + fileId).then(function (d) {
@@ -5040,14 +5311,14 @@ function KnowledgeViewer(_ref41) {
     });
   }, [fileId]);
   var handleSave = /*#__PURE__*/function () {
-    var _ref42 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee16() {
-      var _t13;
-      return _regenerator().w(function (_context16) {
-        while (1) switch (_context16.p = _context16.n) {
+    var _ref45 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19() {
+      var _t15;
+      return _regenerator().w(function (_context19) {
+        while (1) switch (_context19.p = _context19.n) {
           case 0:
             setSaving(true);
-            _context16.p = 1;
-            _context16.n = 2;
+            _context19.p = 1;
+            _context19.n = 2;
             return api.put('/knowledge/' + fileId, {
               content: editContent
             });
@@ -5059,56 +5330,56 @@ function KnowledgeViewer(_ref41) {
               });
             });
             setEditing(false);
-            _context16.n = 4;
+            _context19.n = 4;
             break;
           case 3:
-            _context16.p = 3;
-            _t13 = _context16.v;
-            toast(_t13.message, 'error');
+            _context19.p = 3;
+            _t15 = _context19.v;
+            toast(_t15.message, 'error');
           case 4:
-            _context16.p = 4;
+            _context19.p = 4;
             setSaving(false);
-            return _context16.f(4);
+            return _context19.f(4);
           case 5:
-            return _context16.a(2);
+            return _context19.a(2);
         }
-      }, _callee16, null, [[1, 3, 4, 5]]);
+      }, _callee19, null, [[1, 3, 4, 5]]);
     }));
     return function handleSave() {
-      return _ref42.apply(this, arguments);
+      return _ref45.apply(this, arguments);
     };
   }();
   var handleDelete = /*#__PURE__*/function () {
-    var _ref43 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee17() {
-      var _t14;
-      return _regenerator().w(function (_context17) {
-        while (1) switch (_context17.p = _context17.n) {
+    var _ref46 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20() {
+      var _t16;
+      return _regenerator().w(function (_context20) {
+        while (1) switch (_context20.p = _context20.n) {
           case 0:
             if (confirm('Delete this knowledge entry?')) {
-              _context17.n = 1;
+              _context20.n = 1;
               break;
             }
-            return _context17.a(2);
+            return _context20.a(2);
           case 1:
-            _context17.p = 1;
-            _context17.n = 2;
+            _context20.p = 1;
+            _context20.n = 2;
             return api.del('/knowledge/' + fileId);
           case 2:
             toast('Entry deleted', 'success');
             onBack();
-            _context17.n = 4;
+            _context20.n = 4;
             break;
           case 3:
-            _context17.p = 3;
-            _t14 = _context17.v;
-            toast(_t14.message, 'error');
+            _context20.p = 3;
+            _t16 = _context20.v;
+            toast(_t16.message, 'error');
           case 4:
-            return _context17.a(2);
+            return _context20.a(2);
         }
-      }, _callee17, null, [[1, 3]]);
+      }, _callee20, null, [[1, 3]]);
     }));
     return function handleDelete() {
-      return _ref43.apply(this, arguments);
+      return _ref46.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
@@ -5190,24 +5461,24 @@ function KnowledgeViewer(_ref41) {
 // Coaching Tab
 // ============================================================
 
-function CoachingTab(_ref44) {
-  var projectId = _ref44.projectId;
-  var _useState217 = useState([]),
-    _useState218 = _slicedToArray(_useState217, 2),
-    sessions = _useState218[0],
-    setSessions = _useState218[1];
-  var _useState219 = useState(true),
-    _useState220 = _slicedToArray(_useState219, 2),
-    loading = _useState220[0],
-    setLoading = _useState220[1];
-  var _useState221 = useState(false),
-    _useState222 = _slicedToArray(_useState221, 2),
-    showCreate = _useState222[0],
-    setShowCreate = _useState222[1];
-  var _useState223 = useState(null),
-    _useState224 = _slicedToArray(_useState223, 2),
-    viewSession = _useState224[0],
-    setViewSession = _useState224[1];
+function CoachingTab(_ref47) {
+  var projectId = _ref47.projectId;
+  var _useState229 = useState([]),
+    _useState230 = _slicedToArray(_useState229, 2),
+    sessions = _useState230[0],
+    setSessions = _useState230[1];
+  var _useState231 = useState(true),
+    _useState232 = _slicedToArray(_useState231, 2),
+    loading = _useState232[0],
+    setLoading = _useState232[1];
+  var _useState233 = useState(false),
+    _useState234 = _slicedToArray(_useState233, 2),
+    showCreate = _useState234[0],
+    setShowCreate = _useState234[1];
+  var _useState235 = useState(null),
+    _useState236 = _slicedToArray(_useState235, 2),
+    viewSession = _useState236[0],
+    setViewSession = _useState236[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -5278,38 +5549,38 @@ function CoachingTab(_ref44) {
     }
   }));
 }
-function CreateCoachingModal(_ref45) {
-  var projectId = _ref45.projectId,
-    onClose = _ref45.onClose,
-    onDone = _ref45.onDone;
-  var _useState225 = useState(''),
-    _useState226 = _slicedToArray(_useState225, 2),
-    title = _useState226[0],
-    setTitle = _useState226[1];
-  var _useState227 = useState(''),
-    _useState228 = _slicedToArray(_useState227, 2),
-    description = _useState228[0],
-    setDescription = _useState228[1];
-  var _useState229 = useState(false),
-    _useState230 = _slicedToArray(_useState229, 2),
-    saving = _useState230[0],
-    setSaving = _useState230[1];
+function CreateCoachingModal(_ref48) {
+  var projectId = _ref48.projectId,
+    onClose = _ref48.onClose,
+    onDone = _ref48.onDone;
+  var _useState237 = useState(''),
+    _useState238 = _slicedToArray(_useState237, 2),
+    title = _useState238[0],
+    setTitle = _useState238[1];
+  var _useState239 = useState(''),
+    _useState240 = _slicedToArray(_useState239, 2),
+    description = _useState240[0],
+    setDescription = _useState240[1];
+  var _useState241 = useState(false),
+    _useState242 = _slicedToArray(_useState241, 2),
+    saving = _useState242[0],
+    setSaving = _useState242[1];
   var toast = useToast();
   var handleCreate = /*#__PURE__*/function () {
-    var _ref46 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18() {
-      var _t15;
-      return _regenerator().w(function (_context18) {
-        while (1) switch (_context18.p = _context18.n) {
+    var _ref49 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21() {
+      var _t17;
+      return _regenerator().w(function (_context21) {
+        while (1) switch (_context21.p = _context21.n) {
           case 0:
             if (title) {
-              _context18.n = 1;
+              _context21.n = 1;
               break;
             }
-            return _context18.a(2, toast('Title is required', 'warning'));
+            return _context21.a(2, toast('Title is required', 'warning'));
           case 1:
             setSaving(true);
-            _context18.p = 2;
-            _context18.n = 3;
+            _context21.p = 2;
+            _context21.n = 3;
             return api.post('/coaching', {
               project_id: projectId,
               title: title,
@@ -5318,23 +5589,23 @@ function CreateCoachingModal(_ref45) {
           case 3:
             toast('Coaching session created!', 'success');
             onDone();
-            _context18.n = 5;
+            _context21.n = 5;
             break;
           case 4:
-            _context18.p = 4;
-            _t15 = _context18.v;
-            toast(_t15.message, 'error');
+            _context21.p = 4;
+            _t17 = _context21.v;
+            toast(_t17.message, 'error');
           case 5:
-            _context18.p = 5;
+            _context21.p = 5;
             setSaving(false);
-            return _context18.f(5);
+            return _context21.f(5);
           case 6:
-            return _context18.a(2);
+            return _context21.a(2);
         }
-      }, _callee18, null, [[2, 4, 5, 6]]);
+      }, _callee21, null, [[2, 4, 5, 6]]);
     }));
     return function handleCreate() {
-      return _ref46.apply(this, arguments);
+      return _ref49.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement(Modal, {
@@ -5374,33 +5645,33 @@ function CreateCoachingModal(_ref45) {
     }
   })));
 }
-function CoachingDetail(_ref47) {
-  var sessionId = _ref47.sessionId,
-    onBack = _ref47.onBack;
-  var _useState231 = useState(null),
-    _useState232 = _slicedToArray(_useState231, 2),
-    session = _useState232[0],
-    setSession = _useState232[1];
-  var _useState233 = useState(true),
-    _useState234 = _slicedToArray(_useState233, 2),
-    loading = _useState234[0],
-    setLoading = _useState234[1];
-  var _useState235 = useState([]),
-    _useState236 = _slicedToArray(_useState235, 2),
-    actionItems = _useState236[0],
-    setActionItems = _useState236[1];
-  var _useState237 = useState(''),
-    _useState238 = _slicedToArray(_useState237, 2),
-    newAction = _useState238[0],
-    setNewAction = _useState238[1];
-  var _useState239 = useState(''),
-    _useState240 = _slicedToArray(_useState239, 2),
-    notes = _useState240[0],
-    setNotes = _useState240[1];
-  var _useState241 = useState(false),
-    _useState242 = _slicedToArray(_useState241, 2),
-    saving = _useState242[0],
-    setSaving = _useState242[1];
+function CoachingDetail(_ref50) {
+  var sessionId = _ref50.sessionId,
+    onBack = _ref50.onBack;
+  var _useState243 = useState(null),
+    _useState244 = _slicedToArray(_useState243, 2),
+    session = _useState244[0],
+    setSession = _useState244[1];
+  var _useState245 = useState(true),
+    _useState246 = _slicedToArray(_useState245, 2),
+    loading = _useState246[0],
+    setLoading = _useState246[1];
+  var _useState247 = useState([]),
+    _useState248 = _slicedToArray(_useState247, 2),
+    actionItems = _useState248[0],
+    setActionItems = _useState248[1];
+  var _useState249 = useState(''),
+    _useState250 = _slicedToArray(_useState249, 2),
+    newAction = _useState250[0],
+    setNewAction = _useState250[1];
+  var _useState251 = useState(''),
+    _useState252 = _slicedToArray(_useState251, 2),
+    notes = _useState252[0],
+    setNotes = _useState252[1];
+  var _useState253 = useState(false),
+    _useState254 = _slicedToArray(_useState253, 2),
+    saving = _useState254[0],
+    setSaving = _useState254[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/coaching/' + sessionId).then(function (d) {
@@ -5439,37 +5710,37 @@ function CoachingDetail(_ref47) {
     });
   };
   var handleSave = /*#__PURE__*/function () {
-    var _ref48 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19() {
-      var _t16;
-      return _regenerator().w(function (_context19) {
-        while (1) switch (_context19.p = _context19.n) {
+    var _ref51 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22() {
+      var _t18;
+      return _regenerator().w(function (_context22) {
+        while (1) switch (_context22.p = _context22.n) {
           case 0:
             setSaving(true);
-            _context19.p = 1;
-            _context19.n = 2;
+            _context22.p = 1;
+            _context22.n = 2;
             return api.put('/coaching/' + sessionId, {
               notes: notes,
               action_items: actionItems
             });
           case 2:
             toast('Session updated!', 'success');
-            _context19.n = 4;
+            _context22.n = 4;
             break;
           case 3:
-            _context19.p = 3;
-            _t16 = _context19.v;
-            toast(_t16.message, 'error');
+            _context22.p = 3;
+            _t18 = _context22.v;
+            toast(_t18.message, 'error');
           case 4:
-            _context19.p = 4;
+            _context22.p = 4;
             setSaving(false);
-            return _context19.f(4);
+            return _context22.f(4);
           case 5:
-            return _context19.a(2);
+            return _context22.a(2);
         }
-      }, _callee19, null, [[1, 3, 4, 5]]);
+      }, _callee22, null, [[1, 3, 4, 5]]);
     }));
     return function handleSave() {
-      return _ref48.apply(this, arguments);
+      return _ref51.apply(this, arguments);
     };
   }();
   if (loading) return /*#__PURE__*/React.createElement(Loading, null);
@@ -5569,83 +5840,83 @@ function CoachingDetail(_ref47) {
 // Git Tab
 // ============================================================
 
-function GitTab(_ref49) {
-  var projectId = _ref49.projectId,
-    projectName = _ref49.projectName;
-  var _useState243 = useState([]),
-    _useState244 = _slicedToArray(_useState243, 2),
-    repos = _useState244[0],
-    setRepos = _useState244[1];
-  var _useState245 = useState(true),
-    _useState246 = _slicedToArray(_useState245, 2),
-    loading = _useState246[0],
-    setLoading = _useState246[1];
-  var _useState247 = useState(null),
-    _useState248 = _slicedToArray(_useState247, 2),
-    project = _useState248[0],
-    setProject = _useState248[1];
+function GitTab(_ref52) {
+  var projectId = _ref52.projectId,
+    projectName = _ref52.projectName;
+  var _useState255 = useState([]),
+    _useState256 = _slicedToArray(_useState255, 2),
+    repos = _useState256[0],
+    setRepos = _useState256[1];
+  var _useState257 = useState(true),
+    _useState258 = _slicedToArray(_useState257, 2),
+    loading = _useState258[0],
+    setLoading = _useState258[1];
+  var _useState259 = useState(null),
+    _useState260 = _slicedToArray(_useState259, 2),
+    project = _useState260[0],
+    setProject = _useState260[1];
   var toast = useToast();
 
   // GitHub connection state
-  var _useState249 = useState(false),
-    _useState250 = _slicedToArray(_useState249, 2),
-    showConnect = _useState250[0],
-    setShowConnect = _useState250[1];
-  var _useState251 = useState(''),
-    _useState252 = _slicedToArray(_useState251, 2),
-    repoUrl = _useState252[0],
-    setRepoUrl = _useState252[1];
-  var _useState253 = useState(''),
-    _useState254 = _slicedToArray(_useState253, 2),
-    ghToken = _useState254[0],
-    setGhToken = _useState254[1];
-  var _useState255 = useState(false),
-    _useState256 = _slicedToArray(_useState255, 2),
-    connecting = _useState256[0],
-    setConnecting = _useState256[1];
-  var _useState257 = useState(null),
-    _useState258 = _slicedToArray(_useState257, 2),
-    connected = _useState258[0],
-    setConnected = _useState258[1];
+  var _useState261 = useState(false),
+    _useState262 = _slicedToArray(_useState261, 2),
+    showConnect = _useState262[0],
+    setShowConnect = _useState262[1];
+  var _useState263 = useState(''),
+    _useState264 = _slicedToArray(_useState263, 2),
+    repoUrl = _useState264[0],
+    setRepoUrl = _useState264[1];
+  var _useState265 = useState(''),
+    _useState266 = _slicedToArray(_useState265, 2),
+    ghToken = _useState266[0],
+    setGhToken = _useState266[1];
+  var _useState267 = useState(false),
+    _useState268 = _slicedToArray(_useState267, 2),
+    connecting = _useState268[0],
+    setConnecting = _useState268[1];
+  var _useState269 = useState(null),
+    _useState270 = _slicedToArray(_useState269, 2),
+    connected = _useState270[0],
+    setConnected = _useState270[1];
 
   // Analysis state
-  var _useState259 = useState(false),
-    _useState260 = _slicedToArray(_useState259, 2),
-    analyzing = _useState260[0],
-    setAnalyzing = _useState260[1];
-  var _useState261 = useState(null),
-    _useState262 = _slicedToArray(_useState261, 2),
-    analysis = _useState262[0],
-    setAnalysis = _useState262[1];
+  var _useState271 = useState(false),
+    _useState272 = _slicedToArray(_useState271, 2),
+    analyzing = _useState272[0],
+    setAnalyzing = _useState272[1];
+  var _useState273 = useState(null),
+    _useState274 = _slicedToArray(_useState273, 2),
+    analysis = _useState274[0],
+    setAnalysis = _useState274[1];
 
   // Auto-assess state
-  var _useState263 = useState(false),
-    _useState264 = _slicedToArray(_useState263, 2),
-    autoAssessing = _useState264[0],
-    setAutoAssessing = _useState264[1];
+  var _useState275 = useState(false),
+    _useState276 = _slicedToArray(_useState275, 2),
+    autoAssessing = _useState276[0],
+    setAutoAssessing = _useState276[1];
 
   // Generate state
-  var _useState265 = useState(false),
-    _useState266 = _slicedToArray(_useState265, 2),
-    showGenerate = _useState266[0],
-    setShowGenerate = _useState266[1];
-  var _useState267 = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : ''),
-    _useState268 = _slicedToArray(_useState267, 2),
-    repoName = _useState268[0],
-    setRepoName = _useState268[1];
-  var _useState269 = useState(false),
-    _useState270 = _slicedToArray(_useState269, 2),
-    generating = _useState270[0],
-    setGenerating = _useState270[1];
+  var _useState277 = useState(false),
+    _useState278 = _slicedToArray(_useState277, 2),
+    showGenerate = _useState278[0],
+    setShowGenerate = _useState278[1];
+  var _useState279 = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : ''),
+    _useState280 = _slicedToArray(_useState279, 2),
+    repoName = _useState280[0],
+    setRepoName = _useState280[1];
+  var _useState281 = useState(false),
+    _useState282 = _slicedToArray(_useState281, 2),
+    generating = _useState282[0],
+    setGenerating = _useState282[1];
   useEffect(function () {
-    Promise.all([api.get('/git/project/' + projectId), api.get('/projects/' + projectId)]).then(function (_ref50) {
-      var _ref52;
-      var _ref51 = _slicedToArray(_ref50, 2),
-        gitData = _ref51[0],
-        projData = _ref51[1];
+    Promise.all([api.get('/git/project/' + projectId), api.get('/projects/' + projectId)]).then(function (_ref53) {
+      var _ref55;
+      var _ref54 = _slicedToArray(_ref53, 2),
+        gitData = _ref54[0],
+        projData = _ref54[1];
       setRepos(gitData.repositories || gitData.repos || []);
       setProject(projData.project || projData);
-      if ((_ref52 = projData.project || projData) !== null && _ref52 !== void 0 && _ref52.repository_url) {
+      if ((_ref55 = projData.project || projData) !== null && _ref55 !== void 0 && _ref55.repository_url) {
         setConnected({
           url: (projData.project || projData).repository_url
         });
@@ -5657,149 +5928,149 @@ function GitTab(_ref49) {
     });
   }, [projectId]);
   var handleConnect = /*#__PURE__*/function () {
-    var _ref53 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20() {
-      var data, _t17;
-      return _regenerator().w(function (_context20) {
-        while (1) switch (_context20.p = _context20.n) {
+    var _ref56 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee23() {
+      var data, _t19;
+      return _regenerator().w(function (_context23) {
+        while (1) switch (_context23.p = _context23.n) {
           case 0:
             if (!(!repoUrl || !ghToken)) {
-              _context20.n = 1;
+              _context23.n = 1;
               break;
             }
-            return _context20.a(2, toast('Repository URL and GitHub token are required', 'warning'));
+            return _context23.a(2, toast('Repository URL and GitHub token are required', 'warning'));
           case 1:
             setConnecting(true);
-            _context20.p = 2;
-            _context20.n = 3;
+            _context23.p = 2;
+            _context23.n = 3;
             return api.post('/github/connect', {
               project_id: projectId,
               repo_url: repoUrl,
               github_token: ghToken
             });
           case 3:
-            data = _context20.v;
+            data = _context23.v;
             setConnected(data.repo);
             setShowConnect(false);
             toast('GitHub repository connected!', 'success');
-            _context20.n = 5;
+            _context23.n = 5;
             break;
           case 4:
-            _context20.p = 4;
-            _t17 = _context20.v;
-            toast(_t17.message, 'error');
+            _context23.p = 4;
+            _t19 = _context23.v;
+            toast(_t19.message, 'error');
           case 5:
-            _context20.p = 5;
+            _context23.p = 5;
             setConnecting(false);
-            return _context20.f(5);
+            return _context23.f(5);
           case 6:
-            return _context20.a(2);
+            return _context23.a(2);
         }
-      }, _callee20, null, [[2, 4, 5, 6]]);
+      }, _callee23, null, [[2, 4, 5, 6]]);
     }));
     return function handleConnect() {
-      return _ref53.apply(this, arguments);
+      return _ref56.apply(this, arguments);
     };
   }();
   var handleAnalyze = /*#__PURE__*/function () {
-    var _ref54 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21() {
-      var data, _t18;
-      return _regenerator().w(function (_context21) {
-        while (1) switch (_context21.p = _context21.n) {
+    var _ref57 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee24() {
+      var data, _t20;
+      return _regenerator().w(function (_context24) {
+        while (1) switch (_context24.p = _context24.n) {
           case 0:
             if (ghToken) {
-              _context21.n = 1;
+              _context24.n = 1;
               break;
             }
-            return _context21.a(2, toast('Enter your GitHub token to analyze', 'warning'));
+            return _context24.a(2, toast('Enter your GitHub token to analyze', 'warning'));
           case 1:
             setAnalyzing(true);
             setAnalysis(null);
-            _context21.p = 2;
-            _context21.n = 3;
+            _context24.p = 2;
+            _context24.n = 3;
             return api.post('/github/analyze', {
               project_id: projectId,
               github_token: ghToken
             });
           case 3:
-            data = _context21.v;
+            data = _context24.v;
             setAnalysis(data.analysis);
             toast('Repository analyzed!', 'success');
-            _context21.n = 5;
+            _context24.n = 5;
             break;
           case 4:
-            _context21.p = 4;
-            _t18 = _context21.v;
-            toast(_t18.message, 'error');
+            _context24.p = 4;
+            _t20 = _context24.v;
+            toast(_t20.message, 'error');
           case 5:
-            _context21.p = 5;
+            _context24.p = 5;
             setAnalyzing(false);
-            return _context21.f(5);
+            return _context24.f(5);
           case 6:
-            return _context21.a(2);
+            return _context24.a(2);
         }
-      }, _callee21, null, [[2, 4, 5, 6]]);
+      }, _callee24, null, [[2, 4, 5, 6]]);
     }));
     return function handleAnalyze() {
-      return _ref54.apply(this, arguments);
+      return _ref57.apply(this, arguments);
     };
   }();
   var handleAutoAssess = /*#__PURE__*/function () {
-    var _ref55 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22() {
-      var data, _t19;
-      return _regenerator().w(function (_context22) {
-        while (1) switch (_context22.p = _context22.n) {
+    var _ref58 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee25() {
+      var data, _t21;
+      return _regenerator().w(function (_context25) {
+        while (1) switch (_context25.p = _context25.n) {
           case 0:
             if (ghToken) {
-              _context22.n = 1;
+              _context25.n = 1;
               break;
             }
-            return _context22.a(2, toast('GitHub token required', 'warning'));
+            return _context25.a(2, toast('GitHub token required', 'warning'));
           case 1:
             setAutoAssessing(true);
-            _context22.p = 2;
-            _context22.n = 3;
+            _context25.p = 2;
+            _context25.n = 3;
             return api.post('/github/auto-assess', {
               project_id: projectId,
               github_token: ghToken,
               types: ['code_quality', 'security', 'architecture']
             });
           case 3:
-            data = _context22.v;
+            data = _context25.v;
             toast("Created ".concat(data.assessments.length, " auto-assessment(s)! Review them in the Assessments tab."), 'success');
-            _context22.n = 5;
+            _context25.n = 5;
             break;
           case 4:
-            _context22.p = 4;
-            _t19 = _context22.v;
-            toast(_t19.message, 'error');
+            _context25.p = 4;
+            _t21 = _context25.v;
+            toast(_t21.message, 'error');
           case 5:
-            _context22.p = 5;
+            _context25.p = 5;
             setAutoAssessing(false);
-            return _context22.f(5);
+            return _context25.f(5);
           case 6:
-            return _context22.a(2);
+            return _context25.a(2);
         }
-      }, _callee22, null, [[2, 4, 5, 6]]);
+      }, _callee25, null, [[2, 4, 5, 6]]);
     }));
     return function handleAutoAssess() {
-      return _ref55.apply(this, arguments);
+      return _ref58.apply(this, arguments);
     };
   }();
   var handleGenerate = /*#__PURE__*/function () {
-    var _ref56 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee23() {
-      var data, _t20;
-      return _regenerator().w(function (_context23) {
-        while (1) switch (_context23.p = _context23.n) {
+    var _ref59 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee26() {
+      var data, _t22;
+      return _regenerator().w(function (_context26) {
+        while (1) switch (_context26.p = _context26.n) {
           case 0:
             if (repoName) {
-              _context23.n = 1;
+              _context26.n = 1;
               break;
             }
-            return _context23.a(2, toast('Repository name required', 'warning'));
+            return _context26.a(2, toast('Repository name required', 'warning'));
           case 1:
             setGenerating(true);
-            _context23.p = 2;
-            _context23.n = 3;
+            _context26.p = 2;
+            _context26.n = 3;
             return api.post('/git/generate', {
               project_id: projectId,
               repo_name: repoName
@@ -5808,28 +6079,28 @@ function GitTab(_ref49) {
             toast('Repository generated!', 'success');
             setShowGenerate(false);
             setRepoName('');
-            _context23.n = 4;
+            _context26.n = 4;
             return api.get('/git/project/' + projectId);
           case 4:
-            data = _context23.v;
+            data = _context26.v;
             setRepos(data.repositories || data.repos || []);
-            _context23.n = 6;
+            _context26.n = 6;
             break;
           case 5:
-            _context23.p = 5;
-            _t20 = _context23.v;
-            toast(_t20.message, 'error');
+            _context26.p = 5;
+            _t22 = _context26.v;
+            toast(_t22.message, 'error');
           case 6:
-            _context23.p = 6;
+            _context26.p = 6;
             setGenerating(false);
-            return _context23.f(6);
+            return _context26.f(6);
           case 7:
-            return _context23.a(2);
+            return _context26.a(2);
         }
-      }, _callee23, null, [[2, 5, 6, 7]]);
+      }, _callee26, null, [[2, 5, 6, 7]]);
     }));
     return function handleGenerate() {
-      return _ref56.apply(this, arguments);
+      return _ref59.apply(this, arguments);
     };
   }();
   var downloadRepo = function downloadRepo(repoId) {
@@ -5955,10 +6226,10 @@ function GitTab(_ref49) {
     }
   }, analysis.repo.has_branch_protection ? 'Yes' : 'No'), /*#__PURE__*/React.createElement("div", {
     className: "health-label"
-  }, "Branch Protection"))), Object.entries(analysis.assessments).map(function (_ref57) {
-    var _ref58 = _slicedToArray(_ref57, 2),
-      type = _ref58[0],
-      criteria = _ref58[1];
+  }, "Branch Protection"))), Object.entries(analysis.assessments).map(function (_ref60) {
+    var _ref61 = _slicedToArray(_ref60, 2),
+      type = _ref61[0],
+      criteria = _ref61[1];
     var avg = criteria.reduce(function (s, c) {
       return s + c.score;
     }, 0) / criteria.length;
@@ -6184,19 +6455,19 @@ function SettingsPage() {
   var _useAuth6 = useAuth(),
     user = _useAuth6.user,
     updateUser = _useAuth6.updateUser;
-  var _useState271 = useState({
+  var _useState283 = useState({
       first_name: (user === null || user === void 0 ? void 0 : user.first_name) || '',
       last_name: (user === null || user === void 0 ? void 0 : user.last_name) || '',
       email: (user === null || user === void 0 ? void 0 : user.email) || '',
       division: (user === null || user === void 0 ? void 0 : user.division) || 'fullstack'
     }),
-    _useState272 = _slicedToArray(_useState271, 2),
-    form = _useState272[0],
-    setForm = _useState272[1];
-  var _useState273 = useState(false),
-    _useState274 = _slicedToArray(_useState273, 2),
-    saving = _useState274[0],
-    setSaving = _useState274[1];
+    _useState284 = _slicedToArray(_useState283, 2),
+    form = _useState284[0],
+    setForm = _useState284[1];
+  var _useState285 = useState(false),
+    _useState286 = _slicedToArray(_useState285, 2),
+    saving = _useState286[0],
+    setSaving = _useState286[1];
   var toast = useToast();
   var set = function set(k, v) {
     return setForm(function (prev) {
@@ -6204,37 +6475,37 @@ function SettingsPage() {
     });
   };
   var handleSave = /*#__PURE__*/function () {
-    var _ref59 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee24(e) {
-      var data, _t21;
-      return _regenerator().w(function (_context24) {
-        while (1) switch (_context24.p = _context24.n) {
+    var _ref62 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee27(e) {
+      var data, _t23;
+      return _regenerator().w(function (_context27) {
+        while (1) switch (_context27.p = _context27.n) {
           case 0:
             e.preventDefault();
             setSaving(true);
-            _context24.p = 1;
-            _context24.n = 2;
+            _context27.p = 1;
+            _context27.n = 2;
             return api.put('/auth/profile', form);
           case 2:
-            data = _context24.v;
+            data = _context27.v;
             updateUser(data.user || _objectSpread(_objectSpread({}, user), form));
             toast('Profile updated!', 'success');
-            _context24.n = 4;
+            _context27.n = 4;
             break;
           case 3:
-            _context24.p = 3;
-            _t21 = _context24.v;
-            toast(_t21.message, 'error');
+            _context27.p = 3;
+            _t23 = _context27.v;
+            toast(_t23.message, 'error');
           case 4:
-            _context24.p = 4;
+            _context27.p = 4;
             setSaving(false);
-            return _context24.f(4);
+            return _context27.f(4);
           case 5:
-            return _context24.a(2);
+            return _context27.a(2);
         }
-      }, _callee24, null, [[1, 3, 4, 5]]);
+      }, _callee27, null, [[1, 3, 4, 5]]);
     }));
-    return function handleSave(_x0) {
-      return _ref59.apply(this, arguments);
+    return function handleSave(_x11) {
+      return _ref62.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
@@ -6334,26 +6605,26 @@ function SettingsPage() {
 // Interactive Onboarding - Codey as Guide
 // ============================================================
 
-function OnboardingOverlay(_ref60) {
-  var onComplete = _ref60.onComplete;
+function OnboardingOverlay(_ref63) {
+  var onComplete = _ref63.onComplete;
   var _useAuth7 = useAuth(),
     user = _useAuth7.user;
-  var _useState275 = useState(0),
-    _useState276 = _slicedToArray(_useState275, 2),
-    step = _useState276[0],
-    setStep = _useState276[1];
-  var _useState277 = useState([]),
-    _useState278 = _slicedToArray(_useState277, 2),
-    chatMessages = _useState278[0],
-    setChatMessages = _useState278[1];
-  var _useState279 = useState(''),
-    _useState280 = _slicedToArray(_useState279, 2),
-    input = _useState280[0],
-    setInput = _useState280[1];
-  var _useState281 = useState(false),
-    _useState282 = _slicedToArray(_useState281, 2),
-    typing = _useState282[0],
-    setTyping = _useState282[1];
+  var _useState287 = useState(0),
+    _useState288 = _slicedToArray(_useState287, 2),
+    step = _useState288[0],
+    setStep = _useState288[1];
+  var _useState289 = useState([]),
+    _useState290 = _slicedToArray(_useState289, 2),
+    chatMessages = _useState290[0],
+    setChatMessages = _useState290[1];
+  var _useState291 = useState(''),
+    _useState292 = _slicedToArray(_useState291, 2),
+    input = _useState292[0],
+    setInput = _useState292[1];
+  var _useState293 = useState(false),
+    _useState294 = _slicedToArray(_useState293, 2),
+    typing = _useState294[0],
+    setTyping = _useState294[1];
   var messagesEndRef = useRef(null);
   var scrollToBottom = function scrollToBottom() {
     setTimeout(function () {
@@ -6542,30 +6813,30 @@ function OnboardingOverlay(_ref60) {
 // ============================================================
 
 function CodeyChat() {
-  var _useState283 = useState(false),
-    _useState284 = _slicedToArray(_useState283, 2),
-    open = _useState284[0],
-    setOpen = _useState284[1];
-  var _useState285 = useState([]),
-    _useState286 = _slicedToArray(_useState285, 2),
-    messages = _useState286[0],
-    setMessages = _useState286[1];
-  var _useState287 = useState(''),
-    _useState288 = _slicedToArray(_useState287, 2),
-    input = _useState288[0],
-    setInput = _useState288[1];
-  var _useState289 = useState(false),
-    _useState290 = _slicedToArray(_useState289, 2),
-    loading = _useState290[0],
-    setLoading = _useState290[1];
-  var _useState291 = useState(null),
-    _useState292 = _slicedToArray(_useState291, 2),
-    conversationId = _useState292[0],
-    setConversationId = _useState292[1];
-  var _useState293 = useState('knowledge-base'),
-    _useState294 = _slicedToArray(_useState293, 2),
-    codeyMode = _useState294[0],
-    setCodeyMode = _useState294[1];
+  var _useState295 = useState(false),
+    _useState296 = _slicedToArray(_useState295, 2),
+    open = _useState296[0],
+    setOpen = _useState296[1];
+  var _useState297 = useState([]),
+    _useState298 = _slicedToArray(_useState297, 2),
+    messages = _useState298[0],
+    setMessages = _useState298[1];
+  var _useState299 = useState(''),
+    _useState300 = _slicedToArray(_useState299, 2),
+    input = _useState300[0],
+    setInput = _useState300[1];
+  var _useState301 = useState(false),
+    _useState302 = _slicedToArray(_useState301, 2),
+    loading = _useState302[0],
+    setLoading = _useState302[1];
+  var _useState303 = useState(null),
+    _useState304 = _slicedToArray(_useState303, 2),
+    conversationId = _useState304[0],
+    setConversationId = _useState304[1];
+  var _useState305 = useState('knowledge-base'),
+    _useState306 = _slicedToArray(_useState305, 2),
+    codeyMode = _useState306[0],
+    setCodeyMode = _useState306[1];
   var messagesEndRef = useRef(null);
   var textareaRef = useRef(null);
   var location = useLocation();
@@ -6592,17 +6863,17 @@ function CodeyChat() {
     })["catch"](function () {});
   }, []);
   var sendMessage = /*#__PURE__*/function () {
-    var _ref61 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee25(text) {
-      var msg, data, _t22;
-      return _regenerator().w(function (_context25) {
-        while (1) switch (_context25.p = _context25.n) {
+    var _ref64 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee28(text) {
+      var msg, data, _t24;
+      return _regenerator().w(function (_context28) {
+        while (1) switch (_context28.p = _context28.n) {
           case 0:
             msg = (text || input).trim();
             if (!(!msg || loading)) {
-              _context25.n = 1;
+              _context28.n = 1;
               break;
             }
-            return _context25.a(2);
+            return _context28.a(2);
           case 1:
             setInput('');
             setMessages(function (prev) {
@@ -6612,15 +6883,15 @@ function CodeyChat() {
               }]);
             });
             setLoading(true);
-            _context25.p = 2;
-            _context25.n = 3;
+            _context28.p = 2;
+            _context28.n = 3;
             return api.post('/codey/chat', {
               message: msg,
               conversation_id: conversationId,
               project_id: projectId
             });
           case 3:
-            data = _context25.v;
+            data = _context28.v;
             setConversationId(data.conversation_id);
             setMessages(function (prev) {
               return [].concat(_toConsumableArray(prev), [{
@@ -6628,11 +6899,11 @@ function CodeyChat() {
                 content: data.response
               }]);
             });
-            _context25.n = 5;
+            _context28.n = 5;
             break;
           case 4:
-            _context25.p = 4;
-            _t22 = _context25.v;
+            _context28.p = 4;
+            _t24 = _context28.v;
             setMessages(function (prev) {
               return [].concat(_toConsumableArray(prev), [{
                 role: 'assistant',
@@ -6640,16 +6911,16 @@ function CodeyChat() {
               }]);
             });
           case 5:
-            _context25.p = 5;
+            _context28.p = 5;
             setLoading(false);
-            return _context25.f(5);
+            return _context28.f(5);
           case 6:
-            return _context25.a(2);
+            return _context28.a(2);
         }
-      }, _callee25, null, [[2, 4, 5, 6]]);
+      }, _callee28, null, [[2, 4, 5, 6]]);
     }));
-    return function sendMessage(_x1) {
-      return _ref61.apply(this, arguments);
+    return function sendMessage(_x12) {
+      return _ref64.apply(this, arguments);
     };
   }();
   var handleKeyDown = function handleKeyDown(e) {

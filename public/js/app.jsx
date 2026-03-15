@@ -123,6 +123,13 @@ function AuthProvider({ children }) {
     setUser(null);
   };
 
+  const loginWithGithub = async (github_token) => {
+    const data = await api.post('/auth/github/connect', { github_token });
+    api.setToken(data.token);
+    setUser(data.user);
+    return data;
+  };
+
   const updateUser = (u) => setUser(u);
 
   if (loading) {
@@ -130,7 +137,7 @@ function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, login, register, loginWithGithub, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
@@ -255,12 +262,15 @@ function Modal({ title, children, onClose, size, footer }) {
 // ============================================================
 
 function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginWithGithub } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [ghToken, setGhToken] = useState('');
+  const [ghLoading, setGhLoading] = useState(false);
+  const [showGithub, setShowGithub] = useState(false);
 
   const handleSubmit = async e => {
     e.preventDefault();
@@ -274,6 +284,21 @@ function LoginPage() {
       toast(err.message, 'error');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGithubLogin = async e => {
+    e.preventDefault();
+    if (!ghToken.trim()) return toast('Please enter your GitHub Personal Access Token', 'warning');
+    setGhLoading(true);
+    try {
+      await loginWithGithub(ghToken.trim());
+      toast('Signed in with GitHub!', 'success');
+      navigate('/');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setGhLoading(false);
     }
   };
 
@@ -299,6 +324,51 @@ function LoginPage() {
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+
+        <div style={{ display: 'flex', alignItems: 'center', margin: '20px 0', gap: 12 }}>
+          <div style={{ flex: 1, height: 1, background: '#3a3b40' }}></div>
+          <span style={{ color: '#6b7280', fontSize: 13 }}>or</span>
+          <div style={{ flex: 1, height: 1, background: '#3a3b40' }}></div>
+        </div>
+
+        {!showGithub ? (
+          <button
+            className="btn btn-block btn-lg"
+            style={{ background: '#24292e', color: '#fff', border: '1px solid #444', cursor: 'pointer' }}
+            onClick={() => setShowGithub(true)}
+          >
+            Sign in with GitHub
+          </button>
+        ) : (
+          <form onSubmit={handleGithubLogin}>
+            <div className="form-group">
+              <label className="form-label">GitHub Personal Access Token</label>
+              <input
+                className="form-input"
+                type="password"
+                placeholder="ghp_xxxxxxxxxxxx"
+                value={ghToken}
+                onChange={e => setGhToken(e.target.value)}
+              />
+              <p style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>
+                Generate a token at{' '}
+                <a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener noreferrer" style={{ color: '#f5b301' }}>
+                  github.com/settings/tokens
+                </a>
+                {' '}with <strong>repo</strong> and <strong>read:user</strong> scopes.
+              </p>
+            </div>
+            <button
+              className="btn btn-block btn-lg"
+              style={{ background: '#24292e', color: '#fff', border: '1px solid #444', cursor: 'pointer' }}
+              type="submit"
+              disabled={ghLoading}
+            >
+              {ghLoading ? 'Connecting...' : 'Connect with GitHub'}
+            </button>
+          </form>
+        )}
+
         <p style={{ textAlign: 'center', marginTop: 20, fontSize: 14, color: '#6b7280' }}>
           Don't have an account? <Link to="/register">Create one</Link>
         </p>
@@ -308,11 +378,14 @@ function LoginPage() {
 }
 
 function RegisterPage() {
-  const { register } = useAuth();
+  const { register, loginWithGithub } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '', first_name: '', last_name: '', division: 'fullstack' });
   const [loading, setLoading] = useState(false);
+  const [ghToken, setGhToken] = useState('');
+  const [ghLoading, setGhLoading] = useState(false);
+  const [showGithub, setShowGithub] = useState(false);
 
   const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
 
@@ -328,6 +401,21 @@ function RegisterPage() {
       toast(err.message, 'error');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGithubRegister = async e => {
+    e.preventDefault();
+    if (!ghToken.trim()) return toast('Please enter your GitHub Personal Access Token', 'warning');
+    setGhLoading(true);
+    try {
+      await loginWithGithub(ghToken.trim());
+      toast('Account created with GitHub!', 'success');
+      navigate('/');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setGhLoading(false);
     }
   };
 
@@ -368,6 +456,51 @@ function RegisterPage() {
             {loading ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
+
+        <div style={{ display: 'flex', alignItems: 'center', margin: '20px 0', gap: 12 }}>
+          <div style={{ flex: 1, height: 1, background: '#3a3b40' }}></div>
+          <span style={{ color: '#6b7280', fontSize: 13 }}>or</span>
+          <div style={{ flex: 1, height: 1, background: '#3a3b40' }}></div>
+        </div>
+
+        {!showGithub ? (
+          <button
+            className="btn btn-block btn-lg"
+            style={{ background: '#24292e', color: '#fff', border: '1px solid #444', cursor: 'pointer' }}
+            onClick={() => setShowGithub(true)}
+          >
+            Sign up with GitHub
+          </button>
+        ) : (
+          <form onSubmit={handleGithubRegister}>
+            <div className="form-group">
+              <label className="form-label">GitHub Personal Access Token</label>
+              <input
+                className="form-input"
+                type="password"
+                placeholder="ghp_xxxxxxxxxxxx"
+                value={ghToken}
+                onChange={e => setGhToken(e.target.value)}
+              />
+              <p style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>
+                Generate a token at{' '}
+                <a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener noreferrer" style={{ color: '#f5b301' }}>
+                  github.com/settings/tokens
+                </a>
+                {' '}with <strong>repo</strong> and <strong>read:user</strong> scopes.
+              </p>
+            </div>
+            <button
+              className="btn btn-block btn-lg"
+              style={{ background: '#24292e', color: '#fff', border: '1px solid #444', cursor: 'pointer' }}
+              type="submit"
+              disabled={ghLoading}
+            >
+              {ghLoading ? 'Connecting...' : 'Connect with GitHub'}
+            </button>
+          </form>
+        )}
+
         <p style={{ textAlign: 'center', marginTop: 20, fontSize: 14, color: '#6b7280' }}>
           Already have an account? <Link to="/login">Sign in</Link>
         </p>
