@@ -34,7 +34,7 @@ const PORT = process.env.PORT || 3001;
 
 // Security middleware
 app.use(helmet({ contentSecurityPolicy: false }));
-app.use(cors({ origin: true, credentials: true }));
+app.use(cors({ origin: process.env.CORS_ORIGIN || 'https://codeybee.clodhost.com', credentials: true }));
 app.use(compression());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
@@ -91,7 +91,11 @@ app.get('/api/health', async (req, res) => {
 });
 
 // Webhook endpoint — no auth, uses HMAC signature
-app.post('/webhook/github', express.json(), async (req, res) => {
+app.post('/webhook/github', express.json({
+  verify: (req, _res, buf) => {
+    req.rawBody = buf;
+  }
+}), async (req, res) => {
   const signature = req.headers['x-hub-signature-256'] || '';
   const event = req.headers['x-github-event'] || '';
 
@@ -100,10 +104,10 @@ app.post('/webhook/github', express.json(), async (req, res) => {
   const webhookSecret = secretResult.rows[0]?.value;
   if (!webhookSecret) return res.status(500).json({ error: 'Webhook secret not configured' });
 
-  // Verify HMAC
+  // Verify HMAC using raw body to avoid re-serialization mismatches
   const crypto = require('crypto');
   const expected =
-    'sha256=' + crypto.createHmac('sha256', webhookSecret).update(JSON.stringify(req.body)).digest('hex');
+    'sha256=' + crypto.createHmac('sha256', webhookSecret).update(req.rawBody).digest('hex');
   if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) {
     return res.status(403).json({ error: 'Invalid signature' });
   }
@@ -183,7 +187,7 @@ const initDatabase = async () => {
 
       // Create proper admin user with bcrypt hash
       const bcrypt = require('bcryptjs');
-      const adminPassword = await bcrypt.hash('CodeyBee@2024!', 12);
+      const adminPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD || 'ChangeMe!2024', 12);
       await pool.query("UPDATE users SET password_hash = $1 WHERE email = 'admin@aibizhive.com'", [adminPassword]);
       logger.info('Admin user initialized');
     } else {
@@ -191,7 +195,7 @@ const initDatabase = async () => {
       const bcrypt = require('bcryptjs');
       const adminCheck = await pool.query("SELECT password_hash FROM users WHERE email = 'admin@aibizhive.com'");
       if (adminCheck.rows.length > 0 && adminCheck.rows[0].password_hash.includes('placeholder')) {
-        const adminPassword = await bcrypt.hash('CodeyBee@2024!', 12);
+        const adminPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD || 'ChangeMe!2024', 12);
         await pool.query("UPDATE users SET password_hash = $1 WHERE email = 'admin@aibizhive.com'", [adminPassword]);
         logger.info('Admin password hash updated');
       }

@@ -182,7 +182,7 @@ docker-compose up -d
 ### Default Admin Account
 
 - **Email:** `admin@aibizhive.com`
-- **Password:** `CodeyBee@2024!`
+- **Password:** Set the `ADMIN_PASSWORD` environment variable before first run. Default: `ChangeMe!2024`
 
 > Change this password immediately in production.
 

@@ -2,6 +2,17 @@ const { execSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
+// Escape a value for safe use as a shell argument
+function escapeShellArg(arg) {
+  return "'" + String(arg).replace(/'/g, "'\\''") + "'";
+}
+
+// Sanitize log output to remove embedded tokens from URLs
+function sanitizeLog(text) {
+  if (typeof text !== 'string') return text;
+  return text.replace(/https:\/\/[^@\s]+@/g, 'https://***@');
+}
+
 class Deployer {
   constructor(pool) {
     this.pool = pool;
@@ -14,16 +25,18 @@ class Deployer {
   }
 
   // Helper to run shell commands
-  run(cmd, cwd = null) {
+  run(cmd, cwd = null, env = null) {
     try {
-      return execSync(cmd, {
+      const opts = {
         cwd: cwd || this.deploysDir,
         timeout: 120000,
         encoding: 'utf-8',
         stdio: ['pipe', 'pipe', 'pipe'],
-      });
+      };
+      if (env) opts.env = env;
+      return sanitizeLog(execSync(cmd, opts));
     } catch (e) {
-      return e.stderr || e.stdout || e.message;
+      return sanitizeLog(e.stderr || e.stdout || e.message);
     }
   }
 
@@ -58,6 +71,13 @@ class Deployer {
     const deployId = deployResult.rows[0].id;
 
     try {
+      // Validate clone URL
+      try {
+        new URL(repoUrl);
+      } catch (e) {
+        throw new Error('Invalid repository URL');
+      }
+
       // Build clone URL with auth for private repos
       let cloneUrl = repoUrl;
       if (isPrivate && githubToken) {
@@ -74,7 +94,7 @@ class Deployer {
           fs.rmSync(deployPath, { recursive: true, force: true });
         }
         log.push('Cloning repository...');
-        log.push(this.run(`git clone ${cloneUrl} ${deployPath}`));
+        log.push(this.run(`git clone ${escapeShellArg(cloneUrl)} ${escapeShellArg(deployPath)}`));
 
         if (!fs.existsSync(path.join(deployPath, '.git'))) {
           throw new Error('Git clone failed');
@@ -153,10 +173,10 @@ class Deployer {
       log.push(`Symlinked ${sitesLink} -> ${docRoot}`);
       log.push(`Site accessible at ${deployUrl}`);
 
-      // Update deployment record
+      // Update deployment record (sanitize to strip any embedded tokens)
       await this.pool.query(
         `UPDATE deployments SET status = 'deployed', log = $1, completed_at = NOW() WHERE id = $2`,
-        [log.join('\n'), deployId]
+        [sanitizeLog(log.join('\n')), deployId]
       );
 
       // Update project with deploy info
@@ -171,14 +191,14 @@ class Deployer {
         [projectId, JSON.stringify({ url: deployUrl, path: deployPath })]
       );
 
-      return { status: 'deployed', url: deployUrl, path: deployPath, log };
+      return { status: 'deployed', url: deployUrl, path: deployPath, log: log.map(sanitizeLog) };
     } catch (e) {
       log.push('ERROR: ' + e.message);
       await this.pool.query(`UPDATE deployments SET status = 'failed', log = $1, completed_at = NOW() WHERE id = $2`, [
-        log.join('\n'),
+        sanitizeLog(log.join('\n')),
         deployId,
       ]);
-      return { status: 'failed', log, error: e.message };
+      return { status: 'failed', log: log.map(sanitizeLog), error: sanitizeLog(e.message) };
     }
   }
 
@@ -231,7 +251,7 @@ class Deployer {
     if (!previousCommit) return { status: 'failed', log: ['No previous commit to roll back to'] };
 
     log.push(`Rolling back from ${currentCommit.substring(0, 7)} to ${previousCommit.substring(0, 7)}`);
-    log.push(this.run(`git checkout ${previousCommit} -- .`, deployPath));
+    log.push(this.run(`git checkout ${escapeShellArg(previousCommit)} -- .`, deployPath));
 
     // Re-run build
     const projectType = this.detectProjectType(deployPath);
@@ -294,8 +314,8 @@ class Deployer {
       gitLastCommit = '';
     if (filesExist) {
       try {
-        fileCount = parseInt(this.run(`find ${deployPath} -type f 2>/dev/null | wc -l`).trim()) || 0;
-        diskSize = this.run(`du -sh ${deployPath} 2>/dev/null | cut -f1`).trim();
+        fileCount = parseInt(this.run(`find ${escapeShellArg(deployPath)} -type f 2>/dev/null | wc -l`).trim()) || 0;
+        diskSize = this.run(`du -sh ${escapeShellArg(deployPath)} 2>/dev/null | cut -f1`).trim();
         gitBranch = this.run('git rev-parse --abbrev-ref HEAD 2>/dev/null', deployPath).trim();
         gitLastCommit = this.run("git log -1 --format='%h %s' 2>/dev/null", deployPath).trim();
       } catch (e) {
