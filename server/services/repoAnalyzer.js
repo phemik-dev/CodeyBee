@@ -222,6 +222,7 @@ class RepoAnalyzer {
       /\.min\.js$/,
       /\/vendor\//,
       /\/dist\//,
+      /\/data\//,
       /\/build\//,
       /public\/js\/app\.js$/,
       /public\/js\/app\.jsx$/,
