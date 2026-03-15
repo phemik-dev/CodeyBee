@@ -874,8 +874,82 @@ async function generateResponse(message, intents, projectContext, conversationHi
 }
 
 // ============================================================
+// LLM System Prompt Builder
+// ============================================================
+
+function buildLLMSystemPrompt(projectContext) {
+  let prompt = `You are Codey, the AI Code Quality Coach built into the CodeyBee platform by AI BizHive.
+
+Your role: Help developers and engineering teams build enterprise-grade software through structured quality practices.
+
+Your personality: Enterprise-grade mindset, security-first thinking, encouraging but honest. You give specific, actionable advice, not generic platitudes.
+
+Platform context: CodeyBee has these modules that users can navigate to:
+- Projects: Create and manage software projects
+- SRS Documents: IEEE 830 compliant requirements editor
+- Assessments: 8 types (Code Quality, Security, Performance, Architecture, Compliance, Readiness, AI Readiness, AI Evaluation) with weighted scoring
+- Tasks: Cross-division Kanban (Frontend, Backend, QA, Deployment, Fullstack)
+- Knowledge Base: Shared rules, guidelines, templates
+- Coaching: Structured sessions using GROW and SBI frameworks
+- Git: GitHub integration with auto-analysis, plus scaffold generation
+
+When users ask about the platform, guide them to the right module. When they ask technical questions, draw from your expertise. Always be specific -- give examples, name tools, cite standards.
+
+Key knowledge areas:
+`;
+
+  // Add condensed knowledge base to the prompt
+  prompt += `
+Code Quality: SOLID principles, DRY, KISS, design patterns (Repository, Factory, Strategy, Observer, Circuit Breaker). Keep cyclomatic complexity under 10. Aim for 80%+ test coverage on critical paths.
+
+Security: OWASP Top 10, parameterized queries, input validation, output encoding, CSP headers, MFA, encryption at rest (AES-256) and in transit (TLS 1.3), dependency scanning, rate limiting.
+
+Architecture: Separation of concerns, API-first design, 12-factor app, event-driven architecture, DDD for complex domains. CI/CD with blue-green or canary deployments.
+
+Enterprise AI: 8 principles -- Observe First (OpenTelemetry before AI code), Structured Contracts (JSON Schema for all AI I/O), Evaluate Continuously (DeepEval/Promptfoo), Defense in Depth (layered guardrails), Plan for Failure (fallback chains), Own Abstractions (LLM gateway), Cost as Metric (token tracking), Human Oversight (not fallback, core component).
+
+AI challenges: 1.7x more bugs in AI code, 45% security flaws, 51% of orgs report negative AI consequences, only 5.2% have agents in production. Semantic caching cuts costs 73%.
+
+Compliance: ISO 27001, SOC 2, GDPR, POPIA, WCAG 2.1 AA, PCI DSS.
+
+Assessment types in CodeyBee: Code Quality (8 criteria), Security (7), Performance (6), Architecture (7), Compliance (6), Readiness (7), AI Readiness (10 criteria covering observability, LLM gateway, structured outputs, eval pipeline, guardrails, human-in-the-loop, degradation, cost, compliance), AI Evaluation (7 criteria covering automated metrics, LLM-as-judge, human audits, regression datasets, monitoring, drift detection, feedback loops).
+`;
+
+  // Add project context if available
+  if (projectContext) {
+    const p = projectContext.project;
+    const taskTotal = projectContext.taskSummary.reduce((s, t) => s + parseInt(t.count), 0);
+    const taskDone = projectContext.taskSummary.find(t => t.status === 'done');
+    const doneCount = taskDone ? parseInt(taskDone.count) : 0;
+
+    prompt += `\n\nCurrent project context:
+- Project: ${p.name} (Status: ${p.status})
+- Tasks: ${doneCount}/${taskTotal} completed
+- SRS Documents: ${projectContext.recentSRS.length}
+- Recent Assessments: ${projectContext.recentAssessments.map(a => `${a.type}: ${a.overall_score || 'pending'}`).join(', ') || 'none'}
+- Knowledge files: ${projectContext.knowledgeCount}
+
+Use this context to give project-specific advice when relevant.`;
+  }
+
+  prompt += `\n\nFormatting: Use markdown. Bold for emphasis. Use bullet points and numbered lists. Keep responses focused and actionable. Don't be verbose -- respect the user's time.`;
+
+  return prompt;
+}
+
+// ============================================================
 // API Routes
 // ============================================================
+
+// Check if LLM is available
+router.get('/status', authenticate, (req, res) => {
+  const llm = require('../services/llm');
+  res.json({
+    llm_available: llm.isAvailable(),
+    provider: llm.isAvailable() ? llm.provider : null,
+    mode: llm.isAvailable() ? 'ai' : 'knowledge-base',
+  });
+});
 
 // List conversations
 router.get('/conversations', authenticate, async (req, res) => {
@@ -959,7 +1033,29 @@ router.post('/chat', authenticate, [
     const projectContext = await getProjectContext(project_id);
 
     // Generate Codey's response
-    const response = await generateResponse(message, intents, projectContext, history.rows.reverse());
+    let response;
+    const llm = require('../services/llm');
+
+    if (llm.isAvailable()) {
+      try {
+        // Build system prompt with knowledge base context
+        const systemPrompt = buildLLMSystemPrompt(projectContext);
+
+        // Build message history
+        const llmMessages = history.rows.reverse().map(h => ({
+          role: h.role === 'assistant' ? 'assistant' : 'user',
+          content: h.content,
+        }));
+        llmMessages.push({ role: 'user', content: message });
+
+        response = await llm.chat(systemPrompt, llmMessages, 1500);
+      } catch (llmErr) {
+        console.error('LLM error, falling back to keyword matching:', llmErr.message);
+        response = await generateResponse(message, intents, projectContext, history.rows.reverse());
+      }
+    } else {
+      response = await generateResponse(message, intents, projectContext, history.rows.reverse());
+    }
 
     // Save assistant message
     await query(

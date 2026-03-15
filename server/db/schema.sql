@@ -36,6 +36,7 @@ CREATE TABLE projects (
     name VARCHAR(255) NOT NULL,
     slug VARCHAR(255) UNIQUE NOT NULL,
     description TEXT,
+    client_name VARCHAR(255),
     status project_status DEFAULT 'draft',
     repository_url VARCHAR(500),
     tech_stack JSONB DEFAULT '[]',

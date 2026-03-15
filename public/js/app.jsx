@@ -735,15 +735,22 @@ function ProjectsPage() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
+  const [clientFilter, setClientFilter] = useState('');
+  const [clients, setClients] = useState([]);
   const toast = useToast();
   const navigate = useNavigate();
 
   const load = () => {
     setLoading(true);
-    api.get('/projects').then(d => setProjects(d.projects || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
+    api.get('/projects' + (clientFilter ? '?client=' + encodeURIComponent(clientFilter) : '')).then(d => setProjects(d.projects || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
   };
 
-  useEffect(load, []);
+  const loadClients = () => {
+    api.get('/projects/clients').then(d => setClients(d.clients || [])).catch(() => {});
+  };
+
+  useEffect(load, [clientFilter]);
+  useEffect(loadClients, []);
 
   return (
     <div>
@@ -754,6 +761,17 @@ function ProjectsPage() {
         </div>
       </div>
 
+      {clients.length > 0 && (
+        <div style={{display:'flex',gap:6,marginBottom:16,flexWrap:'wrap'}}>
+          <button className={`badge ${!clientFilter ? 'badge-primary' : 'badge-secondary'}`} style={{cursor:'pointer',border:'none',padding:'4px 12px',borderRadius:12,fontSize:13}} onClick={() => setClientFilter('')}>All Projects</button>
+          {clients.map(c => (
+            <button key={c.client_name} className={`badge ${clientFilter === c.client_name ? 'badge-primary' : 'badge-secondary'}`} style={{cursor:'pointer',border:'none',padding:'4px 12px',borderRadius:12,fontSize:13}} onClick={() => setClientFilter(c.client_name)}>
+              {c.client_name} ({c.project_count})
+            </button>
+          ))}
+        </div>
+      )}
+
       {loading ? <Loading /> : projects.length === 0 ? (
         <EmptyState icon={'\uD83D\uDCC1'} title="No projects yet" description="Create your first project to get started with CodeyBee." action={<button className="btn btn-primary" onClick={() => setShowCreate(true)}>Create Project</button>} />
       ) : (
@@ -761,6 +779,7 @@ function ProjectsPage() {
           {projects.map(p => (
             <div key={p.id || p._id} className="project-card" onClick={() => navigate('/projects/' + (p.id || p._id))}>
               <div className="project-card-name">{p.name}</div>
+              {p.client_name && <div className="text-xs text-muted" style={{marginBottom:4}}>{p.client_name}</div>}
               <div className="project-card-desc">{p.description || 'No description provided'}</div>
               <div className="project-card-tech">
                 {(p.tech_stack || []).map(t => <span key={t} className="tech-tag">{t}</span>)}
@@ -775,7 +794,7 @@ function ProjectsPage() {
         </div>
       )}
 
-      {showCreate && <CreateProjectModal onClose={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); load(); }} />}
+      {showCreate && <CreateProjectModal onClose={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); load(); loadClients(); }} />}
     </div>
   );
 }
@@ -783,6 +802,7 @@ function ProjectsPage() {
 function CreateProjectModal({ onClose, onCreated }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [clientName, setClientName] = useState('');
   const [techInput, setTechInput] = useState('');
   const [techStack, setTechStack] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -798,7 +818,7 @@ function CreateProjectModal({ onClose, onCreated }) {
     if (!name) return toast('Project name is required', 'warning');
     setSaving(true);
     try {
-      await api.post('/projects', { name, description, tech_stack: techStack });
+      await api.post('/projects', { name, description, tech_stack: techStack, client_name: clientName || undefined });
       toast('Project created!', 'success');
       onCreated();
     } catch (err) {
@@ -821,6 +841,11 @@ function CreateProjectModal({ onClose, onCreated }) {
         <div className="form-group">
           <label className="form-label">Description</label>
           <textarea className="form-textarea" placeholder="Describe your project..." value={description} onChange={e => setDescription(e.target.value)} />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Client / Engagement</label>
+          <input className="form-input" placeholder="e.g. Acme Corp" value={clientName} onChange={e => setClientName(e.target.value)} />
+          <div className="form-hint">Optional. Groups projects by consulting engagement.</div>
         </div>
         <div className="form-group">
           <label className="form-label">Tech Stack</label>
@@ -3103,6 +3128,7 @@ function CodeyChat() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState(null);
+  const [codeyMode, setCodeyMode] = useState('knowledge-base');
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
   const location = useLocation();
@@ -3120,6 +3146,10 @@ function CodeyChat() {
   }, []);
 
   useEffect(() => { scrollToBottom(); }, [messages, scrollToBottom]);
+
+  useEffect(() => {
+    api.get('/codey/status').then(d => setCodeyMode(d.mode || 'knowledge-base')).catch(() => {});
+  }, []);
 
   const sendMessage = async (text) => {
     const msg = (text || input).trim();
@@ -3212,6 +3242,9 @@ function CodeyChat() {
           <div className="codey-welcome-avatar">{'\uD83D\uDC1D'}</div>
           <h3>Hey, I'm Codey!</h3>
           <p>Your AI Code Quality Coach. I can help with SRS documents, code reviews, security practices, assessments, and more.</p>
+          <div style={{fontSize:11,color:'var(--text-muted)',marginTop:4}}>
+            Mode: {codeyMode === 'ai' ? 'AI-Powered' : 'Knowledge Base'}
+          </div>
           <div className="codey-suggestions">
             {suggestions.map((s, i) => (
               <button key={i} className="codey-suggestion" onClick={() => sendMessage(s)}>{s}</button>

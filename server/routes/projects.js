@@ -10,16 +10,24 @@ const slugify = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace
 
 router.get('/', authenticate, async (req, res) => {
   try {
+    let clientFilter = '';
+    const params = [req.user.id];
+    if (req.query.client) {
+      clientFilter = 'AND p.client_name = $2';
+      params.push(req.query.client);
+    }
+
     const result = await query(`
       SELECT p.*, u.first_name || ' ' || u.last_name as creator_name,
         (SELECT COUNT(*) FROM project_members pm WHERE pm.project_id = p.id) as member_count,
         (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) as task_count
       FROM projects p
       LEFT JOIN users u ON p.created_by = u.id
-      WHERE p.id IN (SELECT project_id FROM project_members WHERE user_id = $1)
-         OR p.created_by = $1
+      WHERE (p.id IN (SELECT project_id FROM project_members WHERE user_id = $1)
+         OR p.created_by = $1)
+      ${clientFilter}
       ORDER BY p.updated_at DESC
-    `, [req.user.id]);
+    `, params);
     res.json({ projects: result.rows });
   } catch (err) {
     console.error('Projects list error:', err);
@@ -27,18 +35,37 @@ router.get('/', authenticate, async (req, res) => {
   }
 });
 
+// List unique clients
+router.get('/clients', authenticate, async (req, res) => {
+  try {
+    const result = await query(`
+      SELECT DISTINCT p.client_name, COUNT(*) as project_count
+      FROM projects p
+      WHERE p.client_name IS NOT NULL AND p.client_name != ''
+        AND (p.id IN (SELECT project_id FROM project_members WHERE user_id = $1) OR p.created_by = $1)
+      GROUP BY p.client_name
+      ORDER BY p.client_name
+    `, [req.user.id]);
+    res.json({ clients: result.rows });
+  } catch (err) {
+    console.error('List clients error:', err);
+    res.status(500).json({ error: 'Failed to fetch clients' });
+  }
+});
+
 router.post('/', authenticate, [
   body('name').trim().notEmpty().escape().withMessage('Project name required'),
   body('description').optional().trim().escape(),
   body('tech_stack').optional().isArray(),
+  body('client_name').optional().trim().escape(),
 ], validate, async (req, res) => {
   try {
-    const { name, description, tech_stack } = req.body;
+    const { name, description, tech_stack, client_name } = req.body;
     const slug = slugify(name) + '-' + Date.now().toString(36);
 
     const result = await query(
-      'INSERT INTO projects (name, slug, description, tech_stack, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-      [name, slug, description || '', JSON.stringify(tech_stack || []), req.user.id]
+      'INSERT INTO projects (name, slug, description, tech_stack, created_by, client_name) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+      [name, slug, description || '', JSON.stringify(tech_stack || []), req.user.id, client_name || null]
     );
 
     const project = result.rows[0];
@@ -93,6 +120,7 @@ router.put('/:id', authenticate, [
   body('description').optional().trim().escape(),
   body('status').optional().isIn(['draft', 'planning', 'active', 'review', 'completed', 'archived']),
   body('tech_stack').optional().isArray(),
+  body('client_name').optional().trim().escape(),
 ], validate, requireProjectMembership, async (req, res) => {
   try {
     const { name, description, status, tech_stack } = req.body;
@@ -104,6 +132,7 @@ router.put('/:id', authenticate, [
     if (description !== undefined) { updates.push(`description = $${idx++}`); values.push(description); }
     if (status) { updates.push(`status = $${idx++}`); values.push(status); }
     if (tech_stack) { updates.push(`tech_stack = $${idx++}`); values.push(JSON.stringify(tech_stack)); }
+    if (req.body.client_name !== undefined) { updates.push(`client_name = $${idx++}`); values.push(req.body.client_name); }
 
     if (updates.length === 0) return res.status(400).json({ error: 'No fields to update' });
 

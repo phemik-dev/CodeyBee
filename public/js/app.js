@@ -1340,11 +1340,19 @@ function ProjectsPage() {
     _useState40 = _slicedToArray(_useState39, 2),
     showCreate = _useState40[0],
     setShowCreate = _useState40[1];
+  var _useState41 = useState(''),
+    _useState42 = _slicedToArray(_useState41, 2),
+    clientFilter = _useState42[0],
+    setClientFilter = _useState42[1];
+  var _useState43 = useState([]),
+    _useState44 = _slicedToArray(_useState43, 2),
+    clients = _useState44[0],
+    setClients = _useState44[1];
   var toast = useToast();
   var navigate = useNavigate();
   var load = function load() {
     setLoading(true);
-    api.get('/projects').then(function (d) {
+    api.get('/projects' + (clientFilter ? '?client=' + encodeURIComponent(clientFilter) : '')).then(function (d) {
       return setProjects(d.projects || []);
     })["catch"](function (e) {
       return toast(e.message, 'error');
@@ -1352,7 +1360,13 @@ function ProjectsPage() {
       return setLoading(false);
     });
   };
-  useEffect(load, []);
+  var loadClients = function loadClients() {
+    api.get('/projects/clients').then(function (d) {
+      return setClients(d.clients || []);
+    })["catch"](function () {});
+  };
+  useEffect(load, [clientFilter]);
+  useEffect(loadClients, []);
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "page-header"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", null, "Projects"), /*#__PURE__*/React.createElement("p", null, "Manage your software projects")), /*#__PURE__*/React.createElement("div", {
@@ -1362,7 +1376,41 @@ function ProjectsPage() {
     onClick: function onClick() {
       return setShowCreate(true);
     }
-  }, "+ New Project"))), loading ? /*#__PURE__*/React.createElement(Loading, null) : projects.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+  }, "+ New Project"))), clients.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 6,
+      marginBottom: 16,
+      flexWrap: 'wrap'
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "badge ".concat(!clientFilter ? 'badge-primary' : 'badge-secondary'),
+    style: {
+      cursor: 'pointer',
+      border: 'none',
+      padding: '4px 12px',
+      borderRadius: 12,
+      fontSize: 13
+    },
+    onClick: function onClick() {
+      return setClientFilter('');
+    }
+  }, "All Projects"), clients.map(function (c) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: c.client_name,
+      className: "badge ".concat(clientFilter === c.client_name ? 'badge-primary' : 'badge-secondary'),
+      style: {
+        cursor: 'pointer',
+        border: 'none',
+        padding: '4px 12px',
+        borderRadius: 12,
+        fontSize: 13
+      },
+      onClick: function onClick() {
+        return setClientFilter(c.client_name);
+      }
+    }, c.client_name, " (", c.project_count, ")");
+  })), loading ? /*#__PURE__*/React.createElement(Loading, null) : projects.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
     icon: "\uD83D\uDCC1",
     title: "No projects yet",
     description: "Create your first project to get started with CodeyBee.",
@@ -1383,7 +1431,12 @@ function ProjectsPage() {
       }
     }, /*#__PURE__*/React.createElement("div", {
       className: "project-card-name"
-    }, p.name), /*#__PURE__*/React.createElement("div", {
+    }, p.name), p.client_name && /*#__PURE__*/React.createElement("div", {
+      className: "text-xs text-muted",
+      style: {
+        marginBottom: 4
+      }
+    }, p.client_name), /*#__PURE__*/React.createElement("div", {
       className: "project-card-desc"
     }, p.description || 'No description provided'), /*#__PURE__*/React.createElement("div", {
       className: "project-card-tech"
@@ -1408,32 +1461,37 @@ function ProjectsPage() {
     onCreated: function onCreated() {
       setShowCreate(false);
       load();
+      loadClients();
     }
   }));
 }
 function CreateProjectModal(_ref13) {
   var onClose = _ref13.onClose,
     onCreated = _ref13.onCreated;
-  var _useState41 = useState(''),
-    _useState42 = _slicedToArray(_useState41, 2),
-    name = _useState42[0],
-    setName = _useState42[1];
-  var _useState43 = useState(''),
-    _useState44 = _slicedToArray(_useState43, 2),
-    description = _useState44[0],
-    setDescription = _useState44[1];
   var _useState45 = useState(''),
     _useState46 = _slicedToArray(_useState45, 2),
-    techInput = _useState46[0],
-    setTechInput = _useState46[1];
-  var _useState47 = useState([]),
+    name = _useState46[0],
+    setName = _useState46[1];
+  var _useState47 = useState(''),
     _useState48 = _slicedToArray(_useState47, 2),
-    techStack = _useState48[0],
-    setTechStack = _useState48[1];
-  var _useState49 = useState(false),
+    description = _useState48[0],
+    setDescription = _useState48[1];
+  var _useState49 = useState(''),
     _useState50 = _slicedToArray(_useState49, 2),
-    saving = _useState50[0],
-    setSaving = _useState50[1];
+    clientName = _useState50[0],
+    setClientName = _useState50[1];
+  var _useState51 = useState(''),
+    _useState52 = _slicedToArray(_useState51, 2),
+    techInput = _useState52[0],
+    setTechInput = _useState52[1];
+  var _useState53 = useState([]),
+    _useState54 = _slicedToArray(_useState53, 2),
+    techStack = _useState54[0],
+    setTechStack = _useState54[1];
+  var _useState55 = useState(false),
+    _useState56 = _slicedToArray(_useState55, 2),
+    saving = _useState56[0],
+    setSaving = _useState56[1];
   var toast = useToast();
   var addTech = function addTech() {
     var t = techInput.trim();
@@ -1463,7 +1521,8 @@ function CreateProjectModal(_ref13) {
             return api.post('/projects', {
               name: name,
               description: description,
-              tech_stack: techStack
+              tech_stack: techStack,
+              client_name: clientName || undefined
             });
           case 3:
             toast('Project created!', 'success');
@@ -1528,6 +1587,19 @@ function CreateProjectModal(_ref13) {
     className: "form-group"
   }, /*#__PURE__*/React.createElement("label", {
     className: "form-label"
+  }, "Client / Engagement"), /*#__PURE__*/React.createElement("input", {
+    className: "form-input",
+    placeholder: "e.g. Acme Corp",
+    value: clientName,
+    onChange: function onChange(e) {
+      return setClientName(e.target.value);
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "form-hint"
+  }, "Optional. Groups projects by consulting engagement.")), /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label"
   }, "Tech Stack"), /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
@@ -1582,26 +1654,26 @@ function CreateProjectModal(_ref13) {
 function ProjectDetailPage() {
   var _useParams = useParams(),
     id = _useParams.id;
-  var _useState51 = useState(null),
-    _useState52 = _slicedToArray(_useState51, 2),
-    project = _useState52[0],
-    setProject = _useState52[1];
-  var _useState53 = useState([]),
-    _useState54 = _slicedToArray(_useState53, 2),
-    projectMembers = _useState54[0],
-    setProjectMembers = _useState54[1];
-  var _useState55 = useState({}),
-    _useState56 = _slicedToArray(_useState55, 2),
-    projectStats = _useState56[0],
-    setProjectStats = _useState56[1];
-  var _useState57 = useState(true),
+  var _useState57 = useState(null),
     _useState58 = _slicedToArray(_useState57, 2),
-    loading = _useState58[0],
-    setLoading = _useState58[1];
-  var _useState59 = useState('overview'),
+    project = _useState58[0],
+    setProject = _useState58[1];
+  var _useState59 = useState([]),
     _useState60 = _slicedToArray(_useState59, 2),
-    activeTab = _useState60[0],
-    setActiveTab = _useState60[1];
+    projectMembers = _useState60[0],
+    setProjectMembers = _useState60[1];
+  var _useState61 = useState({}),
+    _useState62 = _slicedToArray(_useState61, 2),
+    projectStats = _useState62[0],
+    setProjectStats = _useState62[1];
+  var _useState63 = useState(true),
+    _useState64 = _slicedToArray(_useState63, 2),
+    loading = _useState64[0],
+    setLoading = _useState64[1];
+  var _useState65 = useState('overview'),
+    _useState66 = _slicedToArray(_useState65, 2),
+    activeTab = _useState66[0],
+    setActiveTab = _useState66[1];
   var toast = useToast();
   var navigate = useNavigate();
   var location = useLocation();
@@ -1704,10 +1776,10 @@ function ProjectOverview(_ref15) {
     members = _ref15.members,
     stats = _ref15.stats,
     onUpdate = _ref15.onUpdate;
-  var _useState61 = useState([]),
-    _useState62 = _slicedToArray(_useState61, 2),
-    activity = _useState62[0],
-    setActivity = _useState62[1];
+  var _useState67 = useState([]),
+    _useState68 = _slicedToArray(_useState67, 2),
+    activity = _useState68[0],
+    setActivity = _useState68[1];
   var toast = useToast();
   useEffect(function () {
     var pid = project.id || project._id;
@@ -1823,26 +1895,26 @@ function ProjectOverview(_ref15) {
 
 function SRSTab(_ref16) {
   var projectId = _ref16.projectId;
-  var _useState63 = useState([]),
-    _useState64 = _slicedToArray(_useState63, 2),
-    srsList = _useState64[0],
-    setSrsList = _useState64[1];
-  var _useState65 = useState(true),
-    _useState66 = _slicedToArray(_useState65, 2),
-    loading = _useState66[0],
-    setLoading = _useState66[1];
-  var _useState67 = useState(false),
-    _useState68 = _slicedToArray(_useState67, 2),
-    showCreate = _useState68[0],
-    setShowCreate = _useState68[1];
-  var _useState69 = useState(null),
+  var _useState69 = useState([]),
     _useState70 = _slicedToArray(_useState69, 2),
-    viewSrs = _useState70[0],
-    setViewSrs = _useState70[1];
-  var _useState71 = useState(null),
+    srsList = _useState70[0],
+    setSrsList = _useState70[1];
+  var _useState71 = useState(true),
     _useState72 = _slicedToArray(_useState71, 2),
-    editSrs = _useState72[0],
-    setEditSrs = _useState72[1];
+    loading = _useState72[0],
+    setLoading = _useState72[1];
+  var _useState73 = useState(false),
+    _useState74 = _slicedToArray(_useState73, 2),
+    showCreate = _useState74[0],
+    setShowCreate = _useState74[1];
+  var _useState75 = useState(null),
+    _useState76 = _slicedToArray(_useState75, 2),
+    viewSrs = _useState76[0],
+    setViewSrs = _useState76[1];
+  var _useState77 = useState(null),
+    _useState78 = _slicedToArray(_useState77, 2),
+    editSrs = _useState78[0],
+    setEditSrs = _useState78[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -1939,15 +2011,15 @@ function SRSEditor(_ref17) {
     projectId = _ref17.projectId,
     onBack = _ref17.onBack;
   var toast = useToast();
-  var _useState73 = useState(!!srsId),
-    _useState74 = _slicedToArray(_useState73, 2),
-    loading = _useState74[0],
-    setLoading = _useState74[1];
-  var _useState75 = useState(false),
-    _useState76 = _slicedToArray(_useState75, 2),
-    saving = _useState76[0],
-    setSaving = _useState76[1];
-  var _useState77 = useState({
+  var _useState79 = useState(!!srsId),
+    _useState80 = _slicedToArray(_useState79, 2),
+    loading = _useState80[0],
+    setLoading = _useState80[1];
+  var _useState81 = useState(false),
+    _useState82 = _slicedToArray(_useState81, 2),
+    saving = _useState82[0],
+    setSaving = _useState82[1];
+  var _useState83 = useState({
       title: '',
       project_id: projectId,
       introduction: '',
@@ -1980,9 +2052,9 @@ function SRSEditor(_ref17) {
         condition: ''
       }]
     }),
-    _useState78 = _slicedToArray(_useState77, 2),
-    form = _useState78[0],
-    setForm = _useState78[1];
+    _useState84 = _slicedToArray(_useState83, 2),
+    form = _useState84[0],
+    setForm = _useState84[1];
   useEffect(function () {
     if (srsId) {
       api.get('/srs/' + srsId).then(function (d) {
@@ -2564,14 +2636,14 @@ function SRSViewer(_ref19) {
   var srsId = _ref19.srsId,
     onBack = _ref19.onBack,
     onEdit = _ref19.onEdit;
-  var _useState79 = useState(null),
-    _useState80 = _slicedToArray(_useState79, 2),
-    srs = _useState80[0],
-    setSrs = _useState80[1];
-  var _useState81 = useState(true),
-    _useState82 = _slicedToArray(_useState81, 2),
-    loading = _useState82[0],
-    setLoading = _useState82[1];
+  var _useState85 = useState(null),
+    _useState86 = _slicedToArray(_useState85, 2),
+    srs = _useState86[0],
+    setSrs = _useState86[1];
+  var _useState87 = useState(true),
+    _useState88 = _slicedToArray(_useState87, 2),
+    loading = _useState88[0],
+    setLoading = _useState88[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/srs/' + srsId).then(function (d) {
@@ -2687,14 +2759,14 @@ function AssessmentComparison(_ref20) {
   var id1 = _ref20.id1,
     id2 = _ref20.id2,
     onBack = _ref20.onBack;
-  var _useState83 = useState(null),
-    _useState84 = _slicedToArray(_useState83, 2),
-    data = _useState84[0],
-    setData = _useState84[1];
-  var _useState85 = useState(true),
-    _useState86 = _slicedToArray(_useState85, 2),
-    loading = _useState86[0],
-    setLoading = _useState86[1];
+  var _useState89 = useState(null),
+    _useState90 = _slicedToArray(_useState89, 2),
+    data = _useState90[0],
+    setData = _useState90[1];
+  var _useState91 = useState(true),
+    _useState92 = _slicedToArray(_useState91, 2),
+    loading = _useState92[0],
+    setLoading = _useState92[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/assessments/compare/' + id1 + '/' + id2).then(function (d) {
@@ -2866,34 +2938,34 @@ function AssessmentComparison(_ref20) {
 }
 function AssessmentsTab(_ref21) {
   var projectId = _ref21.projectId;
-  var _useState87 = useState([]),
-    _useState88 = _slicedToArray(_useState87, 2),
-    assessments = _useState88[0],
-    setAssessments = _useState88[1];
-  var _useState89 = useState(true),
-    _useState90 = _slicedToArray(_useState89, 2),
-    loading = _useState90[0],
-    setLoading = _useState90[1];
-  var _useState91 = useState(false),
-    _useState92 = _slicedToArray(_useState91, 2),
-    showCreate = _useState92[0],
-    setShowCreate = _useState92[1];
-  var _useState93 = useState(null),
+  var _useState93 = useState([]),
     _useState94 = _slicedToArray(_useState93, 2),
-    viewId = _useState94[0],
-    setViewId = _useState94[1];
-  var _useState95 = useState(null),
+    assessments = _useState94[0],
+    setAssessments = _useState94[1];
+  var _useState95 = useState(true),
     _useState96 = _slicedToArray(_useState95, 2),
-    summary = _useState96[0],
-    setSummary = _useState96[1];
-  var _useState97 = useState(null),
+    loading = _useState96[0],
+    setLoading = _useState96[1];
+  var _useState97 = useState(false),
     _useState98 = _slicedToArray(_useState97, 2),
-    compareIds = _useState98[0],
-    setCompareIds = _useState98[1];
-  var _useState99 = useState([]),
+    showCreate = _useState98[0],
+    setShowCreate = _useState98[1];
+  var _useState99 = useState(null),
     _useState100 = _slicedToArray(_useState99, 2),
-    selectedForCompare = _useState100[0],
-    setSelectedForCompare = _useState100[1];
+    viewId = _useState100[0],
+    setViewId = _useState100[1];
+  var _useState101 = useState(null),
+    _useState102 = _slicedToArray(_useState101, 2),
+    summary = _useState102[0],
+    setSummary = _useState102[1];
+  var _useState103 = useState(null),
+    _useState104 = _slicedToArray(_useState103, 2),
+    compareIds = _useState104[0],
+    setCompareIds = _useState104[1];
+  var _useState105 = useState([]),
+    _useState106 = _slicedToArray(_useState105, 2),
+    selectedForCompare = _useState106[0],
+    setSelectedForCompare = _useState106[1];
   var toast = useToast();
   var toggleCompare = function toggleCompare(id) {
     setSelectedForCompare(function (prev) {
@@ -3071,18 +3143,18 @@ function AssessmentsTab(_ref21) {
 function CreateAssessment(_ref22) {
   var projectId = _ref22.projectId,
     onBack = _ref22.onBack;
-  var _useState101 = useState('code_quality'),
-    _useState102 = _slicedToArray(_useState101, 2),
-    type = _useState102[0],
-    setType = _useState102[1];
-  var _useState103 = useState(''),
-    _useState104 = _slicedToArray(_useState103, 2),
-    title = _useState104[0],
-    setTitle = _useState104[1];
-  var _useState105 = useState(false),
-    _useState106 = _slicedToArray(_useState105, 2),
-    saving = _useState106[0],
-    setSaving = _useState106[1];
+  var _useState107 = useState('code_quality'),
+    _useState108 = _slicedToArray(_useState107, 2),
+    type = _useState108[0],
+    setType = _useState108[1];
+  var _useState109 = useState(''),
+    _useState110 = _slicedToArray(_useState109, 2),
+    title = _useState110[0],
+    setTitle = _useState110[1];
+  var _useState111 = useState(false),
+    _useState112 = _slicedToArray(_useState111, 2),
+    saving = _useState112[0],
+    setSaving = _useState112[1];
   var toast = useToast();
   var handleCreate = /*#__PURE__*/function () {
     var _ref23 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9() {
@@ -3196,54 +3268,54 @@ function CreateAssessment(_ref22) {
 function AssessmentDetail(_ref24) {
   var assessmentId = _ref24.assessmentId,
     onBack = _ref24.onBack;
-  var _useState107 = useState(null),
-    _useState108 = _slicedToArray(_useState107, 2),
-    assessment = _useState108[0],
-    setAssessment = _useState108[1];
-  var _useState109 = useState(true),
-    _useState110 = _slicedToArray(_useState109, 2),
-    loading = _useState110[0],
-    setLoading = _useState110[1];
-  var _useState111 = useState(false),
-    _useState112 = _slicedToArray(_useState111, 2),
-    editing = _useState112[0],
-    setEditing = _useState112[1];
-  var _useState113 = useState([]),
+  var _useState113 = useState(null),
     _useState114 = _slicedToArray(_useState113, 2),
-    criteria = _useState114[0],
-    setCriteria = _useState114[1];
-  var _useState115 = useState([]),
+    assessment = _useState114[0],
+    setAssessment = _useState114[1];
+  var _useState115 = useState(true),
     _useState116 = _slicedToArray(_useState115, 2),
-    findings = _useState116[0],
-    setFindings = _useState116[1];
-  var _useState117 = useState([]),
+    loading = _useState116[0],
+    setLoading = _useState116[1];
+  var _useState117 = useState(false),
     _useState118 = _slicedToArray(_useState117, 2),
-    recommendations = _useState118[0],
-    setRecommendations = _useState118[1];
+    editing = _useState118[0],
+    setEditing = _useState118[1];
   var _useState119 = useState([]),
     _useState120 = _slicedToArray(_useState119, 2),
-    blockers = _useState120[0],
-    setBlockers = _useState120[1];
-  var _useState121 = useState(''),
+    criteria = _useState120[0],
+    setCriteria = _useState120[1];
+  var _useState121 = useState([]),
     _useState122 = _slicedToArray(_useState121, 2),
-    newFinding = _useState122[0],
-    setNewFinding = _useState122[1];
-  var _useState123 = useState('medium'),
+    findings = _useState122[0],
+    setFindings = _useState122[1];
+  var _useState123 = useState([]),
     _useState124 = _slicedToArray(_useState123, 2),
-    newFindingSeverity = _useState124[0],
-    setNewFindingSeverity = _useState124[1];
-  var _useState125 = useState(''),
+    recommendations = _useState124[0],
+    setRecommendations = _useState124[1];
+  var _useState125 = useState([]),
     _useState126 = _slicedToArray(_useState125, 2),
-    newRec = _useState126[0],
-    setNewRec = _useState126[1];
+    blockers = _useState126[0],
+    setBlockers = _useState126[1];
   var _useState127 = useState(''),
     _useState128 = _slicedToArray(_useState127, 2),
-    newBlocker = _useState128[0],
-    setNewBlocker = _useState128[1];
-  var _useState129 = useState(false),
+    newFinding = _useState128[0],
+    setNewFinding = _useState128[1];
+  var _useState129 = useState('medium'),
     _useState130 = _slicedToArray(_useState129, 2),
-    saving = _useState130[0],
-    setSaving = _useState130[1];
+    newFindingSeverity = _useState130[0],
+    setNewFindingSeverity = _useState130[1];
+  var _useState131 = useState(''),
+    _useState132 = _slicedToArray(_useState131, 2),
+    newRec = _useState132[0],
+    setNewRec = _useState132[1];
+  var _useState133 = useState(''),
+    _useState134 = _slicedToArray(_useState133, 2),
+    newBlocker = _useState134[0],
+    setNewBlocker = _useState134[1];
+  var _useState135 = useState(false),
+    _useState136 = _slicedToArray(_useState135, 2),
+    saving = _useState136[0],
+    setSaving = _useState136[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/assessments/' + assessmentId).then(function (d) {
@@ -3712,42 +3784,42 @@ function AssessmentDetail(_ref24) {
 
 function TasksTab(_ref27) {
   var projectId = _ref27.projectId;
-  var _useState131 = useState('board'),
-    _useState132 = _slicedToArray(_useState131, 2),
-    view = _useState132[0],
-    setView = _useState132[1];
-  var _useState133 = useState('all'),
-    _useState134 = _slicedToArray(_useState133, 2),
-    division = _useState134[0],
-    setDivision = _useState134[1];
-  var _useState135 = useState([]),
-    _useState136 = _slicedToArray(_useState135, 2),
-    tasks = _useState136[0],
-    setTasks = _useState136[1];
-  var _useState137 = useState(null),
+  var _useState137 = useState('board'),
     _useState138 = _slicedToArray(_useState137, 2),
-    boardData = _useState138[0],
-    setBoardData = _useState138[1];
-  var _useState139 = useState(true),
+    view = _useState138[0],
+    setView = _useState138[1];
+  var _useState139 = useState('all'),
     _useState140 = _slicedToArray(_useState139, 2),
-    loading = _useState140[0],
-    setLoading = _useState140[1];
-  var _useState141 = useState(false),
+    division = _useState140[0],
+    setDivision = _useState140[1];
+  var _useState141 = useState([]),
     _useState142 = _slicedToArray(_useState141, 2),
-    showCreate = _useState142[0],
-    setShowCreate = _useState142[1];
+    tasks = _useState142[0],
+    setTasks = _useState142[1];
   var _useState143 = useState(null),
     _useState144 = _slicedToArray(_useState143, 2),
-    viewTask = _useState144[0],
-    setViewTask = _useState144[1];
-  var _useState145 = useState(''),
+    boardData = _useState144[0],
+    setBoardData = _useState144[1];
+  var _useState145 = useState(true),
     _useState146 = _slicedToArray(_useState145, 2),
-    statusFilter = _useState146[0],
-    setStatusFilter = _useState146[1];
-  var _useState147 = useState([]),
+    loading = _useState146[0],
+    setLoading = _useState146[1];
+  var _useState147 = useState(false),
     _useState148 = _slicedToArray(_useState147, 2),
-    users = _useState148[0],
-    setUsers = _useState148[1];
+    showCreate = _useState148[0],
+    setShowCreate = _useState148[1];
+  var _useState149 = useState(null),
+    _useState150 = _slicedToArray(_useState149, 2),
+    viewTask = _useState150[0],
+    setViewTask = _useState150[1];
+  var _useState151 = useState(''),
+    _useState152 = _slicedToArray(_useState151, 2),
+    statusFilter = _useState152[0],
+    setStatusFilter = _useState152[1];
+  var _useState153 = useState([]),
+    _useState154 = _slicedToArray(_useState153, 2),
+    users = _useState154[0],
+    setUsers = _useState154[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -3980,7 +4052,7 @@ function CreateTaskModal(_ref29) {
     users = _ref29.users,
     onClose = _ref29.onClose,
     onCreated = _ref29.onCreated;
-  var _useState149 = useState({
+  var _useState155 = useState({
       project_id: projectId,
       title: '',
       description: '',
@@ -3989,13 +4061,13 @@ function CreateTaskModal(_ref29) {
       assigned_to: '',
       due_date: ''
     }),
-    _useState150 = _slicedToArray(_useState149, 2),
-    form = _useState150[0],
-    setForm = _useState150[1];
-  var _useState151 = useState(false),
-    _useState152 = _slicedToArray(_useState151, 2),
-    saving = _useState152[0],
-    setSaving = _useState152[1];
+    _useState156 = _slicedToArray(_useState155, 2),
+    form = _useState156[0],
+    setForm = _useState156[1];
+  var _useState157 = useState(false),
+    _useState158 = _slicedToArray(_useState157, 2),
+    saving = _useState158[0],
+    setSaving = _useState158[1];
   var toast = useToast();
   var set = function set(k, v) {
     return setForm(function (prev) {
@@ -4151,34 +4223,34 @@ function TaskDetailModal(_ref31) {
   var taskId = _ref31.taskId,
     users = _ref31.users,
     onClose = _ref31.onClose;
-  var _useState153 = useState(null),
-    _useState154 = _slicedToArray(_useState153, 2),
-    task = _useState154[0],
-    setTask = _useState154[1];
-  var _useState155 = useState([]),
-    _useState156 = _slicedToArray(_useState155, 2),
-    comments = _useState156[0],
-    setComments = _useState156[1];
-  var _useState157 = useState(true),
-    _useState158 = _slicedToArray(_useState157, 2),
-    loading = _useState158[0],
-    setLoading = _useState158[1];
-  var _useState159 = useState(''),
+  var _useState159 = useState(null),
     _useState160 = _slicedToArray(_useState159, 2),
-    newComment = _useState160[0],
-    setNewComment = _useState160[1];
-  var _useState161 = useState(false),
+    task = _useState160[0],
+    setTask = _useState160[1];
+  var _useState161 = useState([]),
     _useState162 = _slicedToArray(_useState161, 2),
-    posting = _useState162[0],
-    setPosting = _useState162[1];
-  var _useState163 = useState(false),
+    comments = _useState162[0],
+    setComments = _useState162[1];
+  var _useState163 = useState(true),
     _useState164 = _slicedToArray(_useState163, 2),
-    editing = _useState164[0],
-    setEditing = _useState164[1];
-  var _useState165 = useState({}),
+    loading = _useState164[0],
+    setLoading = _useState164[1];
+  var _useState165 = useState(''),
     _useState166 = _slicedToArray(_useState165, 2),
-    editForm = _useState166[0],
-    setEditForm = _useState166[1];
+    newComment = _useState166[0],
+    setNewComment = _useState166[1];
+  var _useState167 = useState(false),
+    _useState168 = _slicedToArray(_useState167, 2),
+    posting = _useState168[0],
+    setPosting = _useState168[1];
+  var _useState169 = useState(false),
+    _useState170 = _slicedToArray(_useState169, 2),
+    editing = _useState170[0],
+    setEditing = _useState170[1];
+  var _useState171 = useState({}),
+    _useState172 = _slicedToArray(_useState171, 2),
+    editForm = _useState172[0],
+    setEditForm = _useState172[1];
   var toast = useToast();
   useEffect(function () {
     Promise.all([api.get('/tasks/' + taskId)["catch"](function () {
@@ -4472,30 +4544,30 @@ function TaskDetailModal(_ref31) {
 
 function KnowledgeTab(_ref36) {
   var projectId = _ref36.projectId;
-  var _useState167 = useState([]),
-    _useState168 = _slicedToArray(_useState167, 2),
-    files = _useState168[0],
-    setFiles = _useState168[1];
-  var _useState169 = useState(true),
-    _useState170 = _slicedToArray(_useState169, 2),
-    loading = _useState170[0],
-    setLoading = _useState170[1];
-  var _useState171 = useState(''),
-    _useState172 = _slicedToArray(_useState171, 2),
-    category = _useState172[0],
-    setCategory = _useState172[1];
-  var _useState173 = useState(false),
+  var _useState173 = useState([]),
     _useState174 = _slicedToArray(_useState173, 2),
-    showUpload = _useState174[0],
-    setShowUpload = _useState174[1];
-  var _useState175 = useState(false),
+    files = _useState174[0],
+    setFiles = _useState174[1];
+  var _useState175 = useState(true),
     _useState176 = _slicedToArray(_useState175, 2),
-    showInline = _useState176[0],
-    setShowInline = _useState176[1];
-  var _useState177 = useState(null),
+    loading = _useState176[0],
+    setLoading = _useState176[1];
+  var _useState177 = useState(''),
     _useState178 = _slicedToArray(_useState177, 2),
-    viewFile = _useState178[0],
-    setViewFile = _useState178[1];
+    category = _useState178[0],
+    setCategory = _useState178[1];
+  var _useState179 = useState(false),
+    _useState180 = _slicedToArray(_useState179, 2),
+    showUpload = _useState180[0],
+    setShowUpload = _useState180[1];
+  var _useState181 = useState(false),
+    _useState182 = _slicedToArray(_useState181, 2),
+    showInline = _useState182[0],
+    setShowInline = _useState182[1];
+  var _useState183 = useState(null),
+    _useState184 = _slicedToArray(_useState183, 2),
+    viewFile = _useState184[0],
+    setViewFile = _useState184[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -4616,26 +4688,26 @@ function UploadFileModal(_ref37) {
   var projectId = _ref37.projectId,
     onClose = _ref37.onClose,
     onDone = _ref37.onDone;
-  var _useState179 = useState(null),
-    _useState180 = _slicedToArray(_useState179, 2),
-    file = _useState180[0],
-    setFile = _useState180[1];
-  var _useState181 = useState('reference'),
-    _useState182 = _slicedToArray(_useState181, 2),
-    cat = _useState182[0],
-    setCat = _useState182[1];
-  var _useState183 = useState(''),
-    _useState184 = _slicedToArray(_useState183, 2),
-    tags = _useState184[0],
-    setTags = _useState184[1];
-  var _useState185 = useState(false),
+  var _useState185 = useState(null),
     _useState186 = _slicedToArray(_useState185, 2),
-    dragOver = _useState186[0],
-    setDragOver = _useState186[1];
-  var _useState187 = useState(false),
+    file = _useState186[0],
+    setFile = _useState186[1];
+  var _useState187 = useState('reference'),
     _useState188 = _slicedToArray(_useState187, 2),
-    uploading = _useState188[0],
-    setUploading = _useState188[1];
+    cat = _useState188[0],
+    setCat = _useState188[1];
+  var _useState189 = useState(''),
+    _useState190 = _slicedToArray(_useState189, 2),
+    tags = _useState190[0],
+    setTags = _useState190[1];
+  var _useState191 = useState(false),
+    _useState192 = _slicedToArray(_useState191, 2),
+    dragOver = _useState192[0],
+    setDragOver = _useState192[1];
+  var _useState193 = useState(false),
+    _useState194 = _slicedToArray(_useState193, 2),
+    uploading = _useState194[0],
+    setUploading = _useState194[1];
   var fileRef = useRef();
   var toast = useToast();
   var handleDrop = function handleDrop(e) {
@@ -4759,30 +4831,30 @@ function InlineCreateModal(_ref39) {
   var projectId = _ref39.projectId,
     onClose = _ref39.onClose,
     onDone = _ref39.onDone;
-  var _useState189 = useState(''),
-    _useState190 = _slicedToArray(_useState189, 2),
-    name = _useState190[0],
-    setName = _useState190[1];
-  var _useState191 = useState(''),
-    _useState192 = _slicedToArray(_useState191, 2),
-    content = _useState192[0],
-    setContent = _useState192[1];
-  var _useState193 = useState('guideline'),
-    _useState194 = _slicedToArray(_useState193, 2),
-    cat = _useState194[0],
-    setCat = _useState194[1];
   var _useState195 = useState(''),
     _useState196 = _slicedToArray(_useState195, 2),
-    tags = _useState196[0],
-    setTags = _useState196[1];
-  var _useState197 = useState(false),
+    name = _useState196[0],
+    setName = _useState196[1];
+  var _useState197 = useState(''),
     _useState198 = _slicedToArray(_useState197, 2),
-    previewMode = _useState198[0],
-    setPreviewMode = _useState198[1];
-  var _useState199 = useState(false),
+    content = _useState198[0],
+    setContent = _useState198[1];
+  var _useState199 = useState('guideline'),
     _useState200 = _slicedToArray(_useState199, 2),
-    saving = _useState200[0],
-    setSaving = _useState200[1];
+    cat = _useState200[0],
+    setCat = _useState200[1];
+  var _useState201 = useState(''),
+    _useState202 = _slicedToArray(_useState201, 2),
+    tags = _useState202[0],
+    setTags = _useState202[1];
+  var _useState203 = useState(false),
+    _useState204 = _slicedToArray(_useState203, 2),
+    previewMode = _useState204[0],
+    setPreviewMode = _useState204[1];
+  var _useState205 = useState(false),
+    _useState206 = _slicedToArray(_useState205, 2),
+    saving = _useState206[0],
+    setSaving = _useState206[1];
   var toast = useToast();
   var handleSave = /*#__PURE__*/function () {
     var _ref40 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15() {
@@ -4935,26 +5007,26 @@ function KnowledgeViewer(_ref41) {
   var fileId = _ref41.fileId,
     projectId = _ref41.projectId,
     onBack = _ref41.onBack;
-  var _useState201 = useState(null),
-    _useState202 = _slicedToArray(_useState201, 2),
-    file = _useState202[0],
-    setFile = _useState202[1];
-  var _useState203 = useState(true),
-    _useState204 = _slicedToArray(_useState203, 2),
-    loading = _useState204[0],
-    setLoading = _useState204[1];
-  var _useState205 = useState(false),
-    _useState206 = _slicedToArray(_useState205, 2),
-    editing = _useState206[0],
-    setEditing = _useState206[1];
-  var _useState207 = useState(''),
+  var _useState207 = useState(null),
     _useState208 = _slicedToArray(_useState207, 2),
-    editContent = _useState208[0],
-    setEditContent = _useState208[1];
-  var _useState209 = useState(false),
+    file = _useState208[0],
+    setFile = _useState208[1];
+  var _useState209 = useState(true),
     _useState210 = _slicedToArray(_useState209, 2),
-    saving = _useState210[0],
-    setSaving = _useState210[1];
+    loading = _useState210[0],
+    setLoading = _useState210[1];
+  var _useState211 = useState(false),
+    _useState212 = _slicedToArray(_useState211, 2),
+    editing = _useState212[0],
+    setEditing = _useState212[1];
+  var _useState213 = useState(''),
+    _useState214 = _slicedToArray(_useState213, 2),
+    editContent = _useState214[0],
+    setEditContent = _useState214[1];
+  var _useState215 = useState(false),
+    _useState216 = _slicedToArray(_useState215, 2),
+    saving = _useState216[0],
+    setSaving = _useState216[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/knowledge/' + fileId).then(function (d) {
@@ -5120,22 +5192,22 @@ function KnowledgeViewer(_ref41) {
 
 function CoachingTab(_ref44) {
   var projectId = _ref44.projectId;
-  var _useState211 = useState([]),
-    _useState212 = _slicedToArray(_useState211, 2),
-    sessions = _useState212[0],
-    setSessions = _useState212[1];
-  var _useState213 = useState(true),
-    _useState214 = _slicedToArray(_useState213, 2),
-    loading = _useState214[0],
-    setLoading = _useState214[1];
-  var _useState215 = useState(false),
-    _useState216 = _slicedToArray(_useState215, 2),
-    showCreate = _useState216[0],
-    setShowCreate = _useState216[1];
-  var _useState217 = useState(null),
+  var _useState217 = useState([]),
     _useState218 = _slicedToArray(_useState217, 2),
-    viewSession = _useState218[0],
-    setViewSession = _useState218[1];
+    sessions = _useState218[0],
+    setSessions = _useState218[1];
+  var _useState219 = useState(true),
+    _useState220 = _slicedToArray(_useState219, 2),
+    loading = _useState220[0],
+    setLoading = _useState220[1];
+  var _useState221 = useState(false),
+    _useState222 = _slicedToArray(_useState221, 2),
+    showCreate = _useState222[0],
+    setShowCreate = _useState222[1];
+  var _useState223 = useState(null),
+    _useState224 = _slicedToArray(_useState223, 2),
+    viewSession = _useState224[0],
+    setViewSession = _useState224[1];
   var toast = useToast();
   var load = function load() {
     setLoading(true);
@@ -5210,18 +5282,18 @@ function CreateCoachingModal(_ref45) {
   var projectId = _ref45.projectId,
     onClose = _ref45.onClose,
     onDone = _ref45.onDone;
-  var _useState219 = useState(''),
-    _useState220 = _slicedToArray(_useState219, 2),
-    title = _useState220[0],
-    setTitle = _useState220[1];
-  var _useState221 = useState(''),
-    _useState222 = _slicedToArray(_useState221, 2),
-    description = _useState222[0],
-    setDescription = _useState222[1];
-  var _useState223 = useState(false),
-    _useState224 = _slicedToArray(_useState223, 2),
-    saving = _useState224[0],
-    setSaving = _useState224[1];
+  var _useState225 = useState(''),
+    _useState226 = _slicedToArray(_useState225, 2),
+    title = _useState226[0],
+    setTitle = _useState226[1];
+  var _useState227 = useState(''),
+    _useState228 = _slicedToArray(_useState227, 2),
+    description = _useState228[0],
+    setDescription = _useState228[1];
+  var _useState229 = useState(false),
+    _useState230 = _slicedToArray(_useState229, 2),
+    saving = _useState230[0],
+    setSaving = _useState230[1];
   var toast = useToast();
   var handleCreate = /*#__PURE__*/function () {
     var _ref46 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18() {
@@ -5305,30 +5377,30 @@ function CreateCoachingModal(_ref45) {
 function CoachingDetail(_ref47) {
   var sessionId = _ref47.sessionId,
     onBack = _ref47.onBack;
-  var _useState225 = useState(null),
-    _useState226 = _slicedToArray(_useState225, 2),
-    session = _useState226[0],
-    setSession = _useState226[1];
-  var _useState227 = useState(true),
-    _useState228 = _slicedToArray(_useState227, 2),
-    loading = _useState228[0],
-    setLoading = _useState228[1];
-  var _useState229 = useState([]),
-    _useState230 = _slicedToArray(_useState229, 2),
-    actionItems = _useState230[0],
-    setActionItems = _useState230[1];
-  var _useState231 = useState(''),
+  var _useState231 = useState(null),
     _useState232 = _slicedToArray(_useState231, 2),
-    newAction = _useState232[0],
-    setNewAction = _useState232[1];
-  var _useState233 = useState(''),
+    session = _useState232[0],
+    setSession = _useState232[1];
+  var _useState233 = useState(true),
     _useState234 = _slicedToArray(_useState233, 2),
-    notes = _useState234[0],
-    setNotes = _useState234[1];
-  var _useState235 = useState(false),
+    loading = _useState234[0],
+    setLoading = _useState234[1];
+  var _useState235 = useState([]),
     _useState236 = _slicedToArray(_useState235, 2),
-    saving = _useState236[0],
-    setSaving = _useState236[1];
+    actionItems = _useState236[0],
+    setActionItems = _useState236[1];
+  var _useState237 = useState(''),
+    _useState238 = _slicedToArray(_useState237, 2),
+    newAction = _useState238[0],
+    setNewAction = _useState238[1];
+  var _useState239 = useState(''),
+    _useState240 = _slicedToArray(_useState239, 2),
+    notes = _useState240[0],
+    setNotes = _useState240[1];
+  var _useState241 = useState(false),
+    _useState242 = _slicedToArray(_useState241, 2),
+    saving = _useState242[0],
+    setSaving = _useState242[1];
   var toast = useToast();
   useEffect(function () {
     api.get('/coaching/' + sessionId).then(function (d) {
@@ -5500,71 +5572,71 @@ function CoachingDetail(_ref47) {
 function GitTab(_ref49) {
   var projectId = _ref49.projectId,
     projectName = _ref49.projectName;
-  var _useState237 = useState([]),
-    _useState238 = _slicedToArray(_useState237, 2),
-    repos = _useState238[0],
-    setRepos = _useState238[1];
-  var _useState239 = useState(true),
-    _useState240 = _slicedToArray(_useState239, 2),
-    loading = _useState240[0],
-    setLoading = _useState240[1];
-  var _useState241 = useState(null),
-    _useState242 = _slicedToArray(_useState241, 2),
-    project = _useState242[0],
-    setProject = _useState242[1];
+  var _useState243 = useState([]),
+    _useState244 = _slicedToArray(_useState243, 2),
+    repos = _useState244[0],
+    setRepos = _useState244[1];
+  var _useState245 = useState(true),
+    _useState246 = _slicedToArray(_useState245, 2),
+    loading = _useState246[0],
+    setLoading = _useState246[1];
+  var _useState247 = useState(null),
+    _useState248 = _slicedToArray(_useState247, 2),
+    project = _useState248[0],
+    setProject = _useState248[1];
   var toast = useToast();
 
   // GitHub connection state
-  var _useState243 = useState(false),
-    _useState244 = _slicedToArray(_useState243, 2),
-    showConnect = _useState244[0],
-    setShowConnect = _useState244[1];
-  var _useState245 = useState(''),
-    _useState246 = _slicedToArray(_useState245, 2),
-    repoUrl = _useState246[0],
-    setRepoUrl = _useState246[1];
-  var _useState247 = useState(''),
-    _useState248 = _slicedToArray(_useState247, 2),
-    ghToken = _useState248[0],
-    setGhToken = _useState248[1];
   var _useState249 = useState(false),
     _useState250 = _slicedToArray(_useState249, 2),
-    connecting = _useState250[0],
-    setConnecting = _useState250[1];
-  var _useState251 = useState(null),
+    showConnect = _useState250[0],
+    setShowConnect = _useState250[1];
+  var _useState251 = useState(''),
     _useState252 = _slicedToArray(_useState251, 2),
-    connected = _useState252[0],
-    setConnected = _useState252[1];
+    repoUrl = _useState252[0],
+    setRepoUrl = _useState252[1];
+  var _useState253 = useState(''),
+    _useState254 = _slicedToArray(_useState253, 2),
+    ghToken = _useState254[0],
+    setGhToken = _useState254[1];
+  var _useState255 = useState(false),
+    _useState256 = _slicedToArray(_useState255, 2),
+    connecting = _useState256[0],
+    setConnecting = _useState256[1];
+  var _useState257 = useState(null),
+    _useState258 = _slicedToArray(_useState257, 2),
+    connected = _useState258[0],
+    setConnected = _useState258[1];
 
   // Analysis state
-  var _useState253 = useState(false),
-    _useState254 = _slicedToArray(_useState253, 2),
-    analyzing = _useState254[0],
-    setAnalyzing = _useState254[1];
-  var _useState255 = useState(null),
-    _useState256 = _slicedToArray(_useState255, 2),
-    analysis = _useState256[0],
-    setAnalysis = _useState256[1];
-
-  // Auto-assess state
-  var _useState257 = useState(false),
-    _useState258 = _slicedToArray(_useState257, 2),
-    autoAssessing = _useState258[0],
-    setAutoAssessing = _useState258[1];
-
-  // Generate state
   var _useState259 = useState(false),
     _useState260 = _slicedToArray(_useState259, 2),
-    showGenerate = _useState260[0],
-    setShowGenerate = _useState260[1];
-  var _useState261 = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : ''),
+    analyzing = _useState260[0],
+    setAnalyzing = _useState260[1];
+  var _useState261 = useState(null),
     _useState262 = _slicedToArray(_useState261, 2),
-    repoName = _useState262[0],
-    setRepoName = _useState262[1];
+    analysis = _useState262[0],
+    setAnalysis = _useState262[1];
+
+  // Auto-assess state
   var _useState263 = useState(false),
     _useState264 = _slicedToArray(_useState263, 2),
-    generating = _useState264[0],
-    setGenerating = _useState264[1];
+    autoAssessing = _useState264[0],
+    setAutoAssessing = _useState264[1];
+
+  // Generate state
+  var _useState265 = useState(false),
+    _useState266 = _slicedToArray(_useState265, 2),
+    showGenerate = _useState266[0],
+    setShowGenerate = _useState266[1];
+  var _useState267 = useState(projectName ? projectName.toLowerCase().replace(/\s+/g, '-') : ''),
+    _useState268 = _slicedToArray(_useState267, 2),
+    repoName = _useState268[0],
+    setRepoName = _useState268[1];
+  var _useState269 = useState(false),
+    _useState270 = _slicedToArray(_useState269, 2),
+    generating = _useState270[0],
+    setGenerating = _useState270[1];
   useEffect(function () {
     Promise.all([api.get('/git/project/' + projectId), api.get('/projects/' + projectId)]).then(function (_ref50) {
       var _ref52;
@@ -6112,19 +6184,19 @@ function SettingsPage() {
   var _useAuth6 = useAuth(),
     user = _useAuth6.user,
     updateUser = _useAuth6.updateUser;
-  var _useState265 = useState({
+  var _useState271 = useState({
       first_name: (user === null || user === void 0 ? void 0 : user.first_name) || '',
       last_name: (user === null || user === void 0 ? void 0 : user.last_name) || '',
       email: (user === null || user === void 0 ? void 0 : user.email) || '',
       division: (user === null || user === void 0 ? void 0 : user.division) || 'fullstack'
     }),
-    _useState266 = _slicedToArray(_useState265, 2),
-    form = _useState266[0],
-    setForm = _useState266[1];
-  var _useState267 = useState(false),
-    _useState268 = _slicedToArray(_useState267, 2),
-    saving = _useState268[0],
-    setSaving = _useState268[1];
+    _useState272 = _slicedToArray(_useState271, 2),
+    form = _useState272[0],
+    setForm = _useState272[1];
+  var _useState273 = useState(false),
+    _useState274 = _slicedToArray(_useState273, 2),
+    saving = _useState274[0],
+    setSaving = _useState274[1];
   var toast = useToast();
   var set = function set(k, v) {
     return setForm(function (prev) {
@@ -6266,22 +6338,22 @@ function OnboardingOverlay(_ref60) {
   var onComplete = _ref60.onComplete;
   var _useAuth7 = useAuth(),
     user = _useAuth7.user;
-  var _useState269 = useState(0),
-    _useState270 = _slicedToArray(_useState269, 2),
-    step = _useState270[0],
-    setStep = _useState270[1];
-  var _useState271 = useState([]),
-    _useState272 = _slicedToArray(_useState271, 2),
-    chatMessages = _useState272[0],
-    setChatMessages = _useState272[1];
-  var _useState273 = useState(''),
-    _useState274 = _slicedToArray(_useState273, 2),
-    input = _useState274[0],
-    setInput = _useState274[1];
-  var _useState275 = useState(false),
+  var _useState275 = useState(0),
     _useState276 = _slicedToArray(_useState275, 2),
-    typing = _useState276[0],
-    setTyping = _useState276[1];
+    step = _useState276[0],
+    setStep = _useState276[1];
+  var _useState277 = useState([]),
+    _useState278 = _slicedToArray(_useState277, 2),
+    chatMessages = _useState278[0],
+    setChatMessages = _useState278[1];
+  var _useState279 = useState(''),
+    _useState280 = _slicedToArray(_useState279, 2),
+    input = _useState280[0],
+    setInput = _useState280[1];
+  var _useState281 = useState(false),
+    _useState282 = _slicedToArray(_useState281, 2),
+    typing = _useState282[0],
+    setTyping = _useState282[1];
   var messagesEndRef = useRef(null);
   var scrollToBottom = function scrollToBottom() {
     setTimeout(function () {
@@ -6470,26 +6542,30 @@ function OnboardingOverlay(_ref60) {
 // ============================================================
 
 function CodeyChat() {
-  var _useState277 = useState(false),
-    _useState278 = _slicedToArray(_useState277, 2),
-    open = _useState278[0],
-    setOpen = _useState278[1];
-  var _useState279 = useState([]),
-    _useState280 = _slicedToArray(_useState279, 2),
-    messages = _useState280[0],
-    setMessages = _useState280[1];
-  var _useState281 = useState(''),
-    _useState282 = _slicedToArray(_useState281, 2),
-    input = _useState282[0],
-    setInput = _useState282[1];
   var _useState283 = useState(false),
     _useState284 = _slicedToArray(_useState283, 2),
-    loading = _useState284[0],
-    setLoading = _useState284[1];
-  var _useState285 = useState(null),
+    open = _useState284[0],
+    setOpen = _useState284[1];
+  var _useState285 = useState([]),
     _useState286 = _slicedToArray(_useState285, 2),
-    conversationId = _useState286[0],
-    setConversationId = _useState286[1];
+    messages = _useState286[0],
+    setMessages = _useState286[1];
+  var _useState287 = useState(''),
+    _useState288 = _slicedToArray(_useState287, 2),
+    input = _useState288[0],
+    setInput = _useState288[1];
+  var _useState289 = useState(false),
+    _useState290 = _slicedToArray(_useState289, 2),
+    loading = _useState290[0],
+    setLoading = _useState290[1];
+  var _useState291 = useState(null),
+    _useState292 = _slicedToArray(_useState291, 2),
+    conversationId = _useState292[0],
+    setConversationId = _useState292[1];
+  var _useState293 = useState('knowledge-base'),
+    _useState294 = _slicedToArray(_useState293, 2),
+    codeyMode = _useState294[0],
+    setCodeyMode = _useState294[1];
   var messagesEndRef = useRef(null);
   var textareaRef = useRef(null);
   var location = useLocation();
@@ -6510,6 +6586,11 @@ function CodeyChat() {
   useEffect(function () {
     scrollToBottom();
   }, [messages, scrollToBottom]);
+  useEffect(function () {
+    api.get('/codey/status').then(function (d) {
+      return setCodeyMode(d.mode || 'knowledge-base');
+    })["catch"](function () {});
+  }, []);
   var sendMessage = /*#__PURE__*/function () {
     var _ref61 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee25(text) {
       var msg, data, _t22;
@@ -6642,6 +6723,12 @@ function CodeyChat() {
   }, /*#__PURE__*/React.createElement("div", {
     className: "codey-welcome-avatar"
   }, "\uD83D\uDC1D"), /*#__PURE__*/React.createElement("h3", null, "Hey, I'm Codey!"), /*#__PURE__*/React.createElement("p", null, "Your AI Code Quality Coach. I can help with SRS documents, code reviews, security practices, assessments, and more."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: 'var(--text-muted)',
+      marginTop: 4
+    }
+  }, "Mode: ", codeyMode === 'ai' ? 'AI-Powered' : 'Knowledge Base'), /*#__PURE__*/React.createElement("div", {
     className: "codey-suggestions"
   }, suggestions.map(function (s, i) {
     return /*#__PURE__*/React.createElement("button", {
