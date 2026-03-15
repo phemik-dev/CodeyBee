@@ -191,8 +191,25 @@ const DIVISIONS = ['frontend', 'backend', 'deployment', 'fullstack', 'qa'];
 const TASK_STATUSES = ['backlog', 'todo', 'in_progress', 'in_review', 'done', 'blocked'];
 const STATUS_LABELS = { backlog: 'Backlog', todo: 'To Do', in_progress: 'In Progress', in_review: 'In Review', done: 'Done', blocked: 'Blocked' };
 const KB_CATEGORIES = ['skill', 'rule', 'guideline', 'template', 'reference', 'coaching'];
-const ASSESSMENT_TYPES = ['code_quality', 'security', 'performance', 'architecture', 'compliance', 'readiness', 'ai_readiness', 'ai_evaluation'];
-const ASSESSMENT_LABELS = { code_quality: 'Code Quality', security: 'Security', performance: 'Performance', architecture: 'Architecture', compliance: 'Compliance', readiness: 'Readiness', ai_readiness: 'AI Readiness', ai_evaluation: 'AI Evaluation' };
+const ASSESSMENT_TYPES = ['code_quality', 'security', 'performance', 'architecture', 'compliance', 'readiness', 'ai_readiness', 'ai_evaluation', 'automated'];
+const ASSESSMENT_LABELS = { code_quality: 'Code Quality', security: 'Security', performance: 'Performance', architecture: 'Architecture', compliance: 'Compliance', readiness: 'Readiness', ai_readiness: 'AI Readiness', ai_evaluation: 'AI Evaluation', automated: 'Auto Quality' };
+
+// Belt system configuration
+const BELT_CONFIG = {
+  black:  { min: 80, label: 'Black Belt',  icon: '\uD83E\uDD4B', title: 'Master',       color: '#e6edf3' },
+  brown:  { min: 60, label: 'Brown Belt',  icon: '\uD83D\uDFE4', title: 'Expert',       color: '#a0522d' },
+  green:  { min: 40, label: 'Green Belt',  icon: '\uD83D\uDFE2', title: 'Practitioner', color: '#3fb950' },
+  yellow: { min: 20, label: 'Yellow Belt', icon: '\uD83D\uDFE1', title: 'Apprentice',   color: '#d29922' },
+  white:  { min: 0,  label: 'White Belt',  icon: '\u26AA',       title: 'Beginner',     color: '#8b949e' },
+};
+
+function getBeltForScore(score) {
+  if (score >= 80) return { key: 'black', ...BELT_CONFIG.black };
+  if (score >= 60) return { key: 'brown', ...BELT_CONFIG.brown };
+  if (score >= 40) return { key: 'green', ...BELT_CONFIG.green };
+  if (score >= 20) return { key: 'yellow', ...BELT_CONFIG.yellow };
+  return { key: 'white', ...BELT_CONFIG.white };
+}
 
 // Simple markdown renderer
 function renderMarkdown(text) {
@@ -1603,6 +1620,9 @@ function AssessmentsTab({ projectId }) {
   const [summary, setSummary] = useState(null);
   const [compareIds, setCompareIds] = useState(null);
   const [selectedForCompare, setSelectedForCompare] = useState([]);
+  const [autoAnalyzing, setAutoAnalyzing] = useState(false);
+  const [autoResult, setAutoResult] = useState(null);
+  const [showAutoDetail, setShowAutoDetail] = useState(false);
   const toast = useToast();
 
   const toggleCompare = (id) => {
@@ -1617,14 +1637,33 @@ function AssessmentsTab({ projectId }) {
     setLoading(true);
     api.get('/assessments/project/' + projectId).then(d => setAssessments(d.assessments || [])).catch(e => toast(e.message, 'error')).finally(() => setLoading(false));
     api.get('/assessments/project/' + projectId + '/summary').then(d => setSummary(d.summary)).catch(() => {});
+    // Load latest auto quality score
+    api.get('/quality/project/' + projectId + '/score').then(d => {
+      if (d.score !== null) setAutoResult(d);
+    }).catch(() => {});
   };
 
   useEffect(load, [projectId]);
+
+  const runAutoAssess = async () => {
+    setAutoAnalyzing(true);
+    try {
+      const data = await api.post('/quality/analyze', { project_id: projectId });
+      setAutoResult({ score: data.result.score, belt: data.result.belt, criteria: data.result.checks, coachPlan: data.result.coachPlan, categories: data.result.categories });
+      toast('Auto quality assessment complete!', 'success');
+      load();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setAutoAnalyzing(false);
+    }
+  };
 
   if (loading) return <Loading />;
   if (compareIds) return <AssessmentComparison id1={compareIds[0]} id2={compareIds[1]} onBack={() => { setCompareIds(null); setSelectedForCompare([]); }} />;
   if (viewId) return <AssessmentDetail assessmentId={viewId} onBack={() => { setViewId(null); load(); }} />;
   if (showCreate) return <CreateAssessment projectId={projectId} onBack={() => { setShowCreate(false); load(); }} />;
+  if (showAutoDetail && autoResult) return <AutoQualityDetail result={autoResult} onBack={() => setShowAutoDetail(false)} />;
 
   return (
     <div>
@@ -1634,9 +1673,32 @@ function AssessmentsTab({ projectId }) {
           {selectedForCompare.length === 2 && (
             <button className="btn btn-secondary btn-sm" onClick={() => setCompareIds(selectedForCompare)}>Compare Selected</button>
           )}
+          <button className="btn btn-sm" style={{background:'linear-gradient(135deg,#6366f1,#8b5cf6)',color:'#fff',border:'none'}} onClick={runAutoAssess} disabled={autoAnalyzing}>
+            {autoAnalyzing ? 'Analyzing...' : '\u2699 Auto-Assess'}
+          </button>
           <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>+ New Assessment</button>
         </div>
       </div>
+
+      {autoResult && autoResult.belt && (
+        <div className="card mb-4" style={{background:'linear-gradient(135deg,rgba(99,102,241,0.08),rgba(139,92,246,0.08))',border:'1px solid rgba(99,102,241,0.2)',cursor:'pointer'}} onClick={() => setShowAutoDetail(true)}>
+          <div className="card-body" style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'16px 20px'}}>
+            <div style={{display:'flex',alignItems:'center',gap:16}}>
+              <span style={{fontSize:32}}>{autoResult.belt.icon}</span>
+              <div>
+                <div style={{fontWeight:700,fontSize:18,color:autoResult.belt.color}}>{autoResult.belt.label} — {Math.round(autoResult.score)}%</div>
+                <div style={{fontSize:13,color:'var(--text-muted)'}}>Automated Quality Grade · {autoResult.belt.title}</div>
+              </div>
+            </div>
+            <div style={{display:'flex',alignItems:'center',gap:12}}>
+              <div style={{textAlign:'right',fontSize:13,color:'var(--text-muted)'}}>
+                {autoResult.criteria ? `${autoResult.criteria.filter(c => c.pass).length}/${autoResult.criteria.length} checks passed` : ''}
+              </div>
+              <span style={{color:'var(--text-muted)',fontSize:18}}>&rsaquo;</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {summary && (
         <div className="assessment-health-dashboard mb-4">
@@ -1680,15 +1742,27 @@ function AssessmentsTab({ projectId }) {
             <tbody>
               {assessments.map(a => {
                 const score = a.overall_score || a.score || 0;
+                const isAuto = a.type === 'automated';
+                const belt = isAuto ? getBeltForScore(score) : null;
                 return (
-                  <tr key={a.id || a._id}>
+                  <tr key={a.id || a._id} style={isAuto ? {background:'rgba(99,102,241,0.04)'} : undefined}>
                     <td style={{width:30}}>
                       <input type="checkbox" checked={selectedForCompare.includes(a.id)} onChange={() => toggleCompare(a.id)} />
                     </td>
-                    <td style={{fontWeight:500,cursor:'pointer'}} onClick={() => setViewId(a.id || a._id)}>{a.title}</td>
-                    <td><span className="badge badge-info">{ASSESSMENT_LABELS[a.type] || a.type}</span></td>
+                    <td style={{fontWeight:500,cursor:'pointer'}} onClick={() => setViewId(a.id || a._id)}>
+                      {isAuto && belt ? <span style={{marginRight:6}}>{belt.icon}</span> : null}
+                      {a.title}
+                    </td>
+                    <td>
+                      {isAuto ? (
+                        <span className="badge" style={{background:'linear-gradient(135deg,#6366f1,#8b5cf6)',color:'#fff'}}>Auto Quality</span>
+                      ) : (
+                        <span className="badge badge-info">{ASSESSMENT_LABELS[a.type] || a.type}</span>
+                      )}
+                    </td>
                     <td>
                       <span style={{fontWeight:600,color: score >= 70 ? 'var(--success)' : score >= 50 ? 'var(--warning)' : 'var(--danger)'}}>{score}%</span>
+                      {isAuto && belt ? <span style={{fontSize:11,marginLeft:4,color:belt.color}}>{belt.label}</span> : null}
                     </td>
                     <td><span className={`badge badge-${statusBadgeClass(a.status)}`}>{(a.status || 'draft').replace(/_/g, ' ')}</span></td>
                     <td className="text-muted text-sm">{formatDate(a.created_at)}</td>
@@ -1698,6 +1772,98 @@ function AssessmentsTab({ projectId }) {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AutoQualityDetail({ result, onBack }) {
+  const checks = result.criteria || [];
+  const categories = {};
+  checks.forEach(c => {
+    if (!categories[c.category]) categories[c.category] = [];
+    categories[c.category].push(c);
+  });
+  const coachPlan = result.coachPlan || {};
+
+  return (
+    <div>
+      <a style={{color:'var(--text-muted)',cursor:'pointer',fontSize:14}} onClick={onBack}>&larr; Back to Assessments</a>
+      <div style={{display:'flex',alignItems:'center',gap:16,marginTop:12,marginBottom:24}}>
+        <span style={{fontSize:48}}>{result.belt.icon}</span>
+        <div>
+          <h2 style={{fontFamily:'var(--font-heading)',fontSize:24,margin:0,color:result.belt.color}}>{result.belt.label}</h2>
+          <div style={{fontSize:14,color:'var(--text-muted)'}}>{result.belt.title} — {Math.round(result.score)}% quality score</div>
+        </div>
+      </div>
+
+      {Object.entries(categories).map(([cat, catChecks]) => {
+        const passed = catChecks.filter(c => c.pass).length;
+        return (
+          <div key={cat} className="card mb-4">
+            <div className="card-body">
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
+                <h4 style={{margin:0,fontFamily:'var(--font-heading)',fontSize:15}}>{cat}</h4>
+                <span style={{fontSize:13,fontWeight:600,color: passed === catChecks.length ? 'var(--success)' : passed > 0 ? 'var(--warning)' : 'var(--danger)'}}>
+                  {passed}/{catChecks.length} passed
+                </span>
+              </div>
+              {catChecks.map(c => (
+                <div key={c.name} style={{display:'flex',alignItems:'flex-start',gap:10,padding:'8px 0',borderBottom:'1px solid var(--border)'}}>
+                  <span style={{fontSize:16,marginTop:2}}>{c.pass ? '\u2705' : '\u274C'}</span>
+                  <div style={{flex:1}}>
+                    <div style={{fontWeight:500,fontSize:14}}>{c.what || c.name}</div>
+                    <div style={{fontSize:12,color:'var(--text-muted)',marginTop:2}}>{c.detail}</div>
+                    {!c.pass && c.how && (
+                      <div style={{fontSize:12,color:'#6366f1',marginTop:4,fontStyle:'italic'}}>Fix: {c.how}</div>
+                    )}
+                  </div>
+                  <span className="badge" style={{fontSize:11,background: c.pass ? 'var(--success)' : 'var(--border)',color: c.pass ? '#fff' : 'var(--text-muted)'}}>{c.weight}pt</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+
+      {coachPlan && (coachPlan.quickWins || coachPlan.highImpact) && (
+        <div className="card mb-4">
+          <div className="card-body">
+            <h4 style={{fontFamily:'var(--font-heading)',fontSize:15,marginBottom:12}}>Coach Plan</h4>
+            {coachPlan.quickWins && coachPlan.quickWins.length > 0 && (
+              <div style={{marginBottom:16}}>
+                <div style={{fontWeight:600,fontSize:13,color:'var(--success)',marginBottom:8}}>Quick Wins</div>
+                {coachPlan.quickWins.map((q, i) => (
+                  <div key={i} style={{fontSize:13,padding:'4px 0',display:'flex',gap:8}}>
+                    <span style={{color:'var(--success)'}}>&#x25B6;</span>
+                    <span><strong>[{q.category}]</strong> {q.action}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {coachPlan.highImpact && coachPlan.highImpact.length > 0 && (
+              <div style={{marginBottom:16}}>
+                <div style={{fontWeight:600,fontSize:13,color:'var(--warning)',marginBottom:8}}>High Impact</div>
+                {coachPlan.highImpact.map((h, i) => (
+                  <div key={i} style={{fontSize:13,padding:'4px 0',display:'flex',gap:8}}>
+                    <span style={{color:'var(--warning)'}}>&#x25B6;</span>
+                    <span><strong>[{h.category}]</strong> {h.action} ({h.impact}pt)</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {coachPlan.trainingPlan && coachPlan.trainingPlan.length > 0 && (
+              <div>
+                <div style={{fontWeight:600,fontSize:13,color:'#6366f1',marginBottom:8}}>Training Focus</div>
+                {coachPlan.trainingPlan.map((t, i) => (
+                  <div key={i} style={{fontSize:13,padding:'4px 0'}}>
+                    <strong>{t.category}</strong> ({t.score}%) — Focus on: {t.focus.join(', ')}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

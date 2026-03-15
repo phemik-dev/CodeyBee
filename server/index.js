@@ -22,6 +22,7 @@ const gitRoutes = require('./routes/git');
 const userRoutes = require('./routes/users');
 const codeyRoutes = require('./routes/codey');
 const githubRoutes = require('./routes/github');
+const qualityRoutes = require('./routes/quality');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -71,6 +72,7 @@ app.use('/api/git', gitRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/codey', codeyRoutes);
 app.use('/api/github', githubRoutes);
+app.use('/api/quality', qualityRoutes);
 
 // Health check
 app.get('/api/health', async (req, res) => {
@@ -149,6 +151,15 @@ const initDatabase = async () => {
       END $$;
     `);
     console.log('GitHub OAuth columns migration applied');
+
+    // Migration: add 'automated' to assessment_type enum
+    try {
+      await pool.query("ALTER TYPE assessment_type ADD VALUE IF NOT EXISTS 'automated'");
+      console.log('Assessment type automated enum migration applied');
+    } catch (enumErr) {
+      // Value may already exist, safe to ignore
+      console.log('Assessment type enum note:', enumErr.message);
+    }
   } catch (err) {
     console.error('Database initialization error:', err);
     process.exit(1);
