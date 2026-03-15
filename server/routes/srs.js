@@ -5,6 +5,7 @@ const { query, getClient } = require('../db');
 const { authenticate, requireProjectMembership } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { buildUpdateQuery } = require('../utils');
+const { NotFoundError } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -141,7 +142,7 @@ router.get('/:id', authenticate, [param('id').isUUID()], validate, async (req, r
       [req.params.id]
     );
 
-    if (result.rows.length === 0) return res.status(404).json({ error: 'SRS document not found' });
+    if (result.rows.length === 0) throw new NotFoundError('SRS document');
 
     const revisions = await query(
       "SELECT r.*, u.first_name || ' ' || u.last_name as changed_by_name FROM srs_revisions r LEFT JOIN users u ON r.changed_by = u.id WHERE r.srs_id = $1 ORDER BY r.created_at DESC",
@@ -174,7 +175,7 @@ router.put(
       const current = await client.query('SELECT * FROM srs_documents WHERE id = $1', [req.params.id]);
       if (current.rows.length === 0) {
         await client.query('ROLLBACK');
-        return res.status(404).json({ error: 'SRS document not found' });
+        throw new NotFoundError('SRS document');
       }
 
       const doc = current.rows[0];
@@ -265,7 +266,7 @@ router.put(
 router.get('/:id/export', authenticate, [param('id').isUUID()], validate, async (req, res) => {
   try {
     const result = await query('SELECT * FROM srs_documents WHERE id = $1', [req.params.id]);
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
+    if (result.rows.length === 0) throw new NotFoundError('SRS document');
 
     const doc = result.rows[0];
     const exportDoc = {

@@ -5,8 +5,9 @@ const path = require('path');
 const fs = require('fs').promises;
 const { body, param } = require('express-validator');
 const { query } = require('../db');
-const { authenticate, requireProjectMembership } = require('../middleware/auth');
+const { authenticate, authorize, requireProjectMembership } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
+const { NotFoundError } = require('../utils/errors');
 const sanitizeHtml = require('sanitize-html');
 const { marked } = require('marked');
 
@@ -179,7 +180,7 @@ router.get('/:id', authenticate, [param('id').isUUID()], validate, async (req, r
       [req.params.id]
     );
 
-    if (result.rows.length === 0) return res.status(404).json({ error: 'File not found' });
+    if (result.rows.length === 0) throw new NotFoundError('File');
 
     const file = result.rows[0];
     file.rendered_html = sanitizeHtml(marked(file.content || ''), {
@@ -235,7 +236,7 @@ router.put(
         values
       );
 
-      if (result.rows.length === 0) return res.status(404).json({ error: 'File not found' });
+      if (result.rows.length === 0) throw new NotFoundError('File');
 
       // Update filesystem copy if content changed
       if (content !== undefined) {
@@ -251,11 +252,11 @@ router.put(
   }
 );
 
-// Delete knowledge file
-router.delete('/:id', authenticate, [param('id').isUUID()], validate, async (req, res) => {
+// Delete knowledge file — admin/lead only
+router.delete('/:id', authenticate, authorize('admin', 'lead'), [param('id').isUUID()], validate, async (req, res) => {
   try {
     const result = await query('DELETE FROM knowledge_files WHERE id = $1 RETURNING filename', [req.params.id]);
-    if (result.rows.length === 0) return res.status(404).json({ error: 'File not found' });
+    if (result.rows.length === 0) throw new NotFoundError('File');
 
     // Remove from filesystem
     const filepath = path.join(process.env.UPLOAD_DIR || './uploads', 'knowledge', result.rows[0].filename);

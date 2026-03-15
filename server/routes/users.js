@@ -7,8 +7,8 @@ const { validate } = require('../middleware/validate');
 
 const router = express.Router();
 
-// List all users (for assignment dropdowns, etc.)
-router.get('/', authenticate, async (req, res) => {
+// List all users (for assignment dropdowns, etc.) — admin/lead only
+router.get('/', authenticate, authorize('admin', 'lead'), async (req, res) => {
   try {
     const { division } = req.query;
     let where = 'WHERE is_active = true';

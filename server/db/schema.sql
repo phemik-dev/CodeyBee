@@ -9,7 +9,7 @@ CREATE TYPE division_type AS ENUM ('frontend', 'backend', 'deployment', 'fullsta
 CREATE TYPE project_status AS ENUM ('draft', 'planning', 'active', 'review', 'completed', 'archived');
 CREATE TYPE srs_status AS ENUM ('draft', 'in_review', 'approved', 'revision_needed', 'final');
 CREATE TYPE task_status AS ENUM ('backlog', 'todo', 'in_progress', 'in_review', 'done', 'blocked');
-CREATE TYPE assessment_type AS ENUM ('code_quality', 'security', 'performance', 'architecture', 'compliance', 'readiness', 'automated');
+CREATE TYPE assessment_type AS ENUM ('code_quality', 'security', 'performance', 'architecture', 'compliance', 'readiness', 'automated', 'ai_readiness', 'ai_evaluation');
 CREATE TYPE knowledge_category AS ENUM ('skill', 'rule', 'guideline', 'template', 'reference', 'coaching');
 CREATE TYPE coaching_status AS ENUM ('scheduled', 'in_progress', 'completed', 'action_required');
 

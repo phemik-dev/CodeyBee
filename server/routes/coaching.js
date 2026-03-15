@@ -5,6 +5,7 @@ const { query } = require('../db');
 const { authenticate, requireProjectMembership } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { buildUpdateQuery } = require('../utils');
+const { NotFoundError } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -122,7 +123,7 @@ router.get('/:id', authenticate, [param('id').isUUID()], validate, async (req, r
     `,
       [req.params.id]
     );
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Session not found' });
+    if (result.rows.length === 0) throw new NotFoundError('Session');
     res.json({ session: result.rows[0] });
   } catch (err) {
     logger.error({ err }, 'Get coaching error');
@@ -169,7 +170,7 @@ router.put(
 
       const result = await query(updateQuery.text, updateQuery.values);
 
-      if (result.rows.length === 0) return res.status(404).json({ error: 'Session not found' });
+      if (result.rows.length === 0) throw new NotFoundError('Session');
       res.json({ session: result.rows[0] });
     } catch (err) {
       logger.error({ err }, 'Update coaching error');

@@ -6,3 +6,4 @@ repos/
 *.log
 deploys/
 public/sites/
+research/*.pdf

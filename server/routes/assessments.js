@@ -1,9 +1,10 @@
 const express = require('express');
 const logger = require('../utils/logger');
 const { body, param } = require('express-validator');
-const { authenticate, requireProjectMembership } = require('../middleware/auth');
+const { authenticate, authorize, requireProjectMembership } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const assessmentService = require('../services/assessmentService');
+const { NotFoundError } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -82,7 +83,7 @@ router.post(
 router.get('/:id', authenticate, [param('id').isUUID()], validate, async (req, res) => {
   try {
     const assessment = await assessmentService.getById(req.params.id);
-    if (!assessment) return res.status(404).json({ error: 'Assessment not found' });
+    if (!assessment) throw new NotFoundError('Assessment');
     res.json({ assessment });
   } catch (err) {
     logger.error({ err }, 'Get assessment error');
@@ -115,7 +116,7 @@ router.put(
       });
 
       if (result && result.empty) return res.status(400).json({ error: 'No fields to update' });
-      if (!result) return res.status(404).json({ error: 'Assessment not found' });
+      if (!result) throw new NotFoundError('Assessment');
       res.json({ assessment: result });
     } catch (err) {
       logger.error({ err }, 'Update assessment error');
@@ -124,11 +125,11 @@ router.put(
   }
 );
 
-// Delete assessment
-router.delete('/:id', authenticate, [param('id').isUUID()], validate, async (req, res) => {
+// Delete assessment — admin/lead only
+router.delete('/:id', authenticate, authorize('admin', 'lead'), [param('id').isUUID()], validate, async (req, res) => {
   try {
     const deleted = await assessmentService.deleteById(req.params.id);
-    if (!deleted) return res.status(404).json({ error: 'Assessment not found' });
+    if (!deleted) throw new NotFoundError('Assessment');
     res.json({ message: 'Assessment deleted' });
   } catch (err) {
     logger.error({ err }, 'Delete assessment error');
@@ -176,7 +177,7 @@ router.get(
 router.get('/:id/report', authenticate, [param('id').isUUID()], validate, async (req, res) => {
   try {
     const data = await assessmentService.getReport(req.params.id, ASSESSMENT_TEMPLATES);
-    if (!data) return res.status(404).json({ error: 'Assessment not found' });
+    if (!data) throw new NotFoundError('Assessment');
     res.json(data);
   } catch (err) {
     logger.error({ err }, 'Assessment report error');
@@ -190,7 +191,7 @@ router.get('/:id/export/pdf', authenticate, [param('id').isUUID()], validate, as
     const AssessmentPDFReport = require('../services/pdfReport');
 
     const assessment = await assessmentService.getForPdfExport(req.params.id);
-    if (!assessment) return res.status(404).json({ error: 'Assessment not found' });
+    if (!assessment) throw new NotFoundError('Assessment');
 
     const template = ASSESSMENT_TEMPLATES[assessment.type];
     const project = { name: assessment.project_name, description: assessment.project_description };
@@ -219,7 +220,7 @@ router.get(
   async (req, res) => {
     try {
       const data = await assessmentService.compare(req.params.id1, req.params.id2);
-      if (!data) return res.status(404).json({ error: 'One or both assessments not found' });
+      if (!data) throw new NotFoundError('One or both assessments');
       res.json(data);
     } catch (err) {
       logger.error({ err }, 'Compare assessments error');

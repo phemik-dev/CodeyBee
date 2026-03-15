@@ -5,6 +5,7 @@ const { query } = require('../db');
 const { authenticate, requireProjectMembership } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { buildUpdateQuery } = require('../utils');
+const { NotFoundError } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -88,7 +89,7 @@ router.get('/:id', authenticate, [param('id').isUUID()], validate, async (req, r
     `,
       [req.params.id]
     );
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Task not found' });
+    if (result.rows.length === 0) throw new NotFoundError('Task');
     res.json({ task: result.rows[0] });
   } catch (err) {
     logger.error({ err }, 'Get task error');
@@ -183,7 +184,7 @@ router.put(
 
       const result = await query(updateQuery.text, updateQuery.values);
 
-      if (result.rows.length === 0) return res.status(404).json({ error: 'Task not found' });
+      if (result.rows.length === 0) throw new NotFoundError('Task');
 
       const task = result.rows[0];
       await query(

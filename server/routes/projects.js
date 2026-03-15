@@ -4,6 +4,7 @@ const { body, param } = require('express-validator');
 const { authenticate, authorize, requireProjectMembership } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const projectService = require('../services/projectService');
+const { NotFoundError } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -52,7 +53,7 @@ router.post(
 router.get('/:id', authenticate, [param('id').isUUID()], validate, requireProjectMembership, async (req, res) => {
   try {
     const data = await projectService.getById(req.params.id);
-    if (!data) return res.status(404).json({ error: 'Project not found' });
+    if (!data) throw new NotFoundError('Project');
     res.json(data);
   } catch (err) {
     logger.error({ err }, 'Get project error');

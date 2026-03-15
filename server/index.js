@@ -262,12 +262,14 @@ const initDatabase = async () => {
     `);
     logger.info('Deployments table migration applied');
 
-    // Migration: add 'automated' to assessment_type enum
+    // Migration: add missing values to assessment_type enum
     try {
       await pool.query("ALTER TYPE assessment_type ADD VALUE IF NOT EXISTS 'automated'");
-      logger.info('Assessment type automated enum migration applied');
+      await pool.query("ALTER TYPE assessment_type ADD VALUE IF NOT EXISTS 'ai_readiness'");
+      await pool.query("ALTER TYPE assessment_type ADD VALUE IF NOT EXISTS 'ai_evaluation'");
+      logger.info('Assessment type enum migration applied');
     } catch (enumErr) {
-      // Value may already exist, safe to ignore
+      // Values may already exist, safe to ignore
       logger.debug({ msg: enumErr.message }, 'Assessment type enum note');
     }
   } catch (err) {
