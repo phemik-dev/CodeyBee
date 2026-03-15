@@ -1063,6 +1063,7 @@ function ProjectDetailPage() {
     { key: 'knowledge', label: 'Knowledge' },
     { key: 'coaching', label: 'Coaching' },
     { key: 'git', label: 'Git' },
+    { key: 'deploy', label: 'Deploy' },
   ];
 
   return (
@@ -1090,6 +1091,7 @@ function ProjectDetailPage() {
       {activeTab === 'knowledge' && <KnowledgeTab projectId={id} />}
       {activeTab === 'coaching' && <CoachingTab projectId={id} />}
       {activeTab === 'git' && <GitTab projectId={id} projectName={project.name} />}
+      {activeTab === 'deploy' && <DeployTab projectId={id} project={project} />}
     </div>
   );
 }
@@ -3179,6 +3181,255 @@ function GitTab({ projectId, projectName }) {
             <input className="form-input" placeholder="my-project" value={repoName} onChange={e => setRepoName(e.target.value)} />
             <div className="form-hint">Alphanumeric with hyphens and underscores only</div>
           </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ============================================================
+// Deploy Tab
+// ============================================================
+
+function DeployTab({ projectId, project }) {
+  const [deployStatus, setDeployStatus] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [deploying, setDeploying] = useState(false);
+  const [pulling, setPulling] = useState(false);
+  const [rollingBack, setRollingBack] = useState(false);
+  const [undeploying, setUndeploying] = useState(false);
+  const [showLog, setShowLog] = useState(null);
+  const [showConfirmUndeploy, setShowConfirmUndeploy] = useState(false);
+  const toast = useToast();
+
+  const loadStatus = () => {
+    api.get('/deploy/' + projectId + '/status')
+      .then(d => setDeployStatus(d))
+      .catch(e => toast(e.message, 'error'))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => { loadStatus(); }, [projectId]);
+
+  const handleDeploy = async () => {
+    if (!project.repository_url) return toast('Connect a GitHub repository first (Git tab)', 'warning');
+    setDeploying(true);
+    try {
+      const repoName = project.repository_url.split('/').slice(-2).join('/');
+      const result = await api.post('/deploy', {
+        project_id: projectId,
+        repo_url: project.repository_url,
+        repo_name: repoName,
+        is_private: true,
+      });
+      if (result.status === 'failed') {
+        toast('Deployment failed: ' + (result.error || 'Unknown error'), 'error');
+        setShowLog(result.log ? result.log.join('\n') : null);
+      } else {
+        toast('Deployed successfully!', 'success');
+      }
+      loadStatus();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setDeploying(false);
+    }
+  };
+
+  const handlePull = async () => {
+    setPulling(true);
+    try {
+      const result = await api.post('/deploy/' + projectId + '/pull');
+      toast('Pulled latest changes!', 'success');
+      if (result.log) setShowLog(result.log.join('\n'));
+      loadStatus();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setPulling(false);
+    }
+  };
+
+  const handleRollback = async () => {
+    setRollingBack(true);
+    try {
+      const result = await api.post('/deploy/' + projectId + '/rollback');
+      toast('Rolled back successfully!', 'success');
+      if (result.log) setShowLog(result.log.join('\n'));
+      loadStatus();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setRollingBack(false);
+    }
+  };
+
+  const handleUndeploy = async () => {
+    setUndeploying(true);
+    try {
+      await api.post('/deploy/' + projectId + '/undeploy');
+      toast('Site undeployed', 'success');
+      setShowConfirmUndeploy(false);
+      loadStatus();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setUndeploying(false);
+    }
+  };
+
+  if (loading) return React.createElement(Loading);
+
+  const statusColors = {
+    deployed: 'var(--success)',
+    in_progress: 'var(--warning)',
+    failed: 'var(--danger)',
+    rolled_back: 'var(--warning)',
+    undeployed: 'var(--text-muted)',
+    not_deployed: 'var(--text-muted)',
+    pending: 'var(--info)',
+  };
+
+  const isDeployed = deployStatus && deployStatus.deployed;
+
+  return (
+    <div>
+      {/* Deploy Status Card */}
+      <div className="card mb-4">
+        <div className="card-header">
+          <div className="flex-between">
+            <h3 style={{fontFamily:'var(--font-heading)',fontSize:16}}>Deployment</h3>
+            <span className="badge" style={{background: statusColors[deployStatus?.status] || 'var(--text-muted)', color: '#fff', padding: '4px 12px', borderRadius: 12, fontSize: 12, fontWeight: 600, textTransform: 'uppercase'}}>
+              {(deployStatus?.status || 'not_deployed').replace(/_/g, ' ')}
+            </span>
+          </div>
+        </div>
+        <div className="card-body">
+          {isDeployed ? (
+            <div>
+              {/* Status Info */}
+              <div className="health-cards" style={{marginBottom:16}}>
+                <div className="health-card">
+                  <div className="health-metric" style={{fontSize:14,wordBreak:'break-all'}}>
+                    <a href={deployStatus.url} target="_blank" rel="noopener noreferrer" style={{color:'var(--primary)'}}>{deployStatus.url}</a>
+                  </div>
+                  <div className="health-label">Deploy URL</div>
+                </div>
+                <div className="health-card">
+                  <div className="health-metric">{deployStatus.git_branch || '-'}</div>
+                  <div className="health-label">Branch</div>
+                </div>
+                <div className="health-card">
+                  <div className="health-metric" style={{fontSize:12}}>{deployStatus.git_last_commit || '-'}</div>
+                  <div className="health-label">Last Commit</div>
+                </div>
+                <div className="health-card">
+                  <div className="health-metric">{deployStatus.project_type || '-'}</div>
+                  <div className="health-label">Type</div>
+                </div>
+                <div className="health-card">
+                  <div className="health-metric">{deployStatus.file_count || 0}</div>
+                  <div className="health-label">Files</div>
+                </div>
+                <div className="health-card">
+                  <div className="health-metric">{deployStatus.disk_size || '-'}</div>
+                  <div className="health-label">Disk Size</div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                <button className="btn btn-primary" onClick={handlePull} disabled={pulling}>
+                  {pulling ? 'Pulling...' : 'Pull Latest'}
+                </button>
+                <button className="btn btn-secondary" onClick={handleRollback} disabled={rollingBack}>
+                  {rollingBack ? 'Rolling back...' : 'Rollback'}
+                </button>
+                <button className="btn btn-primary" onClick={handleDeploy} disabled={deploying}>
+                  {deploying ? 'Redeploying...' : 'Redeploy'}
+                </button>
+                <button className="btn" style={{background:'var(--danger)',color:'#fff',border:'none'}} onClick={() => setShowConfirmUndeploy(true)} disabled={undeploying}>
+                  Undeploy
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="empty-state" style={{padding:'24px 0'}}>
+              <span className="empty-state-icon" style={{fontSize:32}}>&#128640;</span>
+              <h3 style={{fontSize:15}}>Not Deployed</h3>
+              <p style={{fontSize:13}}>
+                {project.repository_url
+                  ? 'Click Deploy to clone, build, and publish this project.'
+                  : 'Connect a GitHub repository in the Git tab first, then deploy.'}
+              </p>
+              <button className="btn btn-primary" onClick={handleDeploy} disabled={deploying || !project.repository_url}>
+                {deploying ? 'Deploying...' : 'Deploy Now'}
+              </button>
+              {deploying && <p style={{fontSize:12,color:'var(--text-muted)',marginTop:8}}>This may take a minute for npm install/build...</p>}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Deploy History */}
+      {deployStatus && deployStatus.history && deployStatus.history.length > 0 && (
+        <div className="card mb-4">
+          <div className="card-header">
+            <h3 style={{fontFamily:'var(--font-heading)',fontSize:16}}>Deploy History</h3>
+          </div>
+          <div className="card-body" style={{padding:0}}>
+            <table className="table" style={{width:'100%',borderCollapse:'collapse'}}>
+              <thead>
+                <tr>
+                  <th style={{padding:'8px 12px',textAlign:'left',fontSize:12,fontWeight:600,borderBottom:'1px solid var(--border)'}}>Status</th>
+                  <th style={{padding:'8px 12px',textAlign:'left',fontSize:12,fontWeight:600,borderBottom:'1px solid var(--border)'}}>URL</th>
+                  <th style={{padding:'8px 12px',textAlign:'left',fontSize:12,fontWeight:600,borderBottom:'1px solid var(--border)'}}>Created</th>
+                  <th style={{padding:'8px 12px',textAlign:'left',fontSize:12,fontWeight:600,borderBottom:'1px solid var(--border)'}}>Completed</th>
+                  <th style={{padding:'8px 12px',textAlign:'left',fontSize:12,fontWeight:600,borderBottom:'1px solid var(--border)'}}>Log</th>
+                </tr>
+              </thead>
+              <tbody>
+                {deployStatus.history.map((h, i) => (
+                  <tr key={h.id || i}>
+                    <td style={{padding:'8px 12px',fontSize:12,borderBottom:'1px solid var(--border)'}}>
+                      <span style={{color: statusColors[h.status] || 'var(--text-muted)', fontWeight:600, textTransform:'uppercase'}}>{h.status}</span>
+                    </td>
+                    <td style={{padding:'8px 12px',fontSize:12,borderBottom:'1px solid var(--border)'}}>
+                      {h.deploy_url ? <a href={h.deploy_url} target="_blank" rel="noopener noreferrer">{h.deploy_url}</a> : '-'}
+                    </td>
+                    <td style={{padding:'8px 12px',fontSize:12,borderBottom:'1px solid var(--border)'}}>{h.created_at ? new Date(h.created_at).toLocaleString() : '-'}</td>
+                    <td style={{padding:'8px 12px',fontSize:12,borderBottom:'1px solid var(--border)'}}>{h.completed_at ? new Date(h.completed_at).toLocaleString() : '-'}</td>
+                    <td style={{padding:'8px 12px',fontSize:12,borderBottom:'1px solid var(--border)'}}>
+                      {h.log ? <button className="btn btn-secondary btn-sm" onClick={() => setShowLog(h.log)}>View Log</button> : '-'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Log Viewer Modal */}
+      {showLog && (
+        <Modal title="Deploy Log" onClose={() => setShowLog(null)} footer={
+          <button className="btn btn-secondary" onClick={() => setShowLog(null)}>Close</button>
+        }>
+          <pre style={{background:'var(--dark)',color:'var(--light)',padding:16,borderRadius:8,fontSize:12,maxHeight:400,overflow:'auto',whiteSpace:'pre-wrap',wordBreak:'break-word'}}>{showLog}</pre>
+        </Modal>
+      )}
+
+      {/* Confirm Undeploy Modal */}
+      {showConfirmUndeploy && (
+        <Modal title="Confirm Undeploy" onClose={() => setShowConfirmUndeploy(false)} footer={
+          <div style={{display:'flex',gap:8}}>
+            <button className="btn btn-secondary" onClick={() => setShowConfirmUndeploy(false)}>Cancel</button>
+            <button className="btn" style={{background:'var(--danger)',color:'#fff',border:'none'}} onClick={handleUndeploy} disabled={undeploying}>
+              {undeploying ? 'Undeploying...' : 'Yes, Undeploy'}
+            </button>
+          </div>
+        }>
+          <p>Are you sure you want to undeploy this site? The symlink will be removed and the site will no longer be accessible. The source files will remain on disk.</p>
         </Modal>
       )}
     </div>

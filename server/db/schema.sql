@@ -244,6 +244,18 @@ CREATE TABLE codey_messages (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Deployments
+CREATE TABLE deployments (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    project_id UUID REFERENCES projects(id) ON DELETE CASCADE,
+    status TEXT DEFAULT 'pending',
+    deploy_path TEXT,
+    deploy_url TEXT,
+    log TEXT,
+    created_at TIMESTAMP DEFAULT NOW(),
+    completed_at TIMESTAMP
+);
+
 -- Indexes for performance
 CREATE INDEX idx_projects_status ON projects(status);
 CREATE INDEX idx_projects_created_by ON projects(created_by);
@@ -266,6 +278,7 @@ CREATE INDEX idx_codey_conv_user ON codey_conversations(user_id);
 CREATE INDEX idx_codey_conv_updated ON codey_conversations(updated_at);
 CREATE INDEX idx_codey_msg_conv ON codey_messages(conversation_id);
 CREATE INDEX idx_codey_msg_created ON codey_messages(created_at);
+CREATE INDEX idx_deployments_project ON deployments(project_id);
 
 -- Updated_at trigger function
 CREATE OR REPLACE FUNCTION update_updated_at()

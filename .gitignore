@@ -4,3 +4,5 @@ node_modules/
 uploads/
 repos/
 *.log
+deploys/
+public/sites/

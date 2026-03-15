@@ -23,6 +23,7 @@ const userRoutes = require('./routes/users');
 const codeyRoutes = require('./routes/codey');
 const githubRoutes = require('./routes/github');
 const qualityRoutes = require('./routes/quality');
+const deployRoutes = require('./routes/deploy');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -73,6 +74,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/codey', codeyRoutes);
 app.use('/api/github', githubRoutes);
 app.use('/api/quality', qualityRoutes);
+app.use('/api/deploy', deployRoutes);
 
 // Health check
 app.get('/api/health', async (req, res) => {
@@ -81,6 +83,55 @@ app.get('/api/health', async (req, res) => {
     res.json({ status: 'healthy', timestamp: new Date().toISOString(), version: '1.0.0' });
   } catch (err) {
     res.status(503).json({ status: 'unhealthy', error: 'Database connection failed' });
+  }
+});
+
+// Webhook endpoint — no auth, uses HMAC signature
+app.post('/webhook/github', express.json(), async (req, res) => {
+  const signature = req.headers['x-hub-signature-256'] || '';
+  const event = req.headers['x-github-event'] || '';
+
+  // Get webhook secret from settings
+  const secretResult = await pool.query("SELECT value FROM settings WHERE key = 'webhook_secret'");
+  const webhookSecret = secretResult.rows[0]?.value;
+  if (!webhookSecret) return res.status(500).json({ error: 'Webhook secret not configured' });
+
+  // Verify HMAC
+  const crypto = require('crypto');
+  const expected = 'sha256=' + crypto.createHmac('sha256', webhookSecret).update(JSON.stringify(req.body)).digest('hex');
+  if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) {
+    return res.status(403).json({ error: 'Invalid signature' });
+  }
+
+  if (event === 'push') {
+    const repoFullName = req.body.repository?.full_name;
+    // Find project by repo URL
+    const projectResult = await pool.query(
+      "SELECT * FROM projects WHERE repository_url LIKE $1",
+      [`%${repoFullName}%`]
+    );
+    if (projectResult.rows.length) {
+      const project = projectResult.rows[0];
+      const Deployer = require('./services/deployer');
+      const deployer = new Deployer(pool);
+      try {
+        const result = await deployer.pullLatest(project.id);
+        // Log it
+        await pool.query(
+          "INSERT INTO activity_log (project_id, action, entity_type, entity_id, details) VALUES ($1, 'webhook_deploy', 'project', $1, $2)",
+          [project.id, JSON.stringify({ commits: req.body.commits?.length || 0, pusher: req.body.pusher?.name })]
+        );
+        res.json({ status: 'deployed', repo: repoFullName });
+      } catch (e) {
+        res.status(500).json({ status: 'failed', error: e.message });
+      }
+    } else {
+      res.json({ status: 'skipped', reason: 'Repo not connected to any project' });
+    }
+  } else if (event === 'ping') {
+    res.json({ status: 'pong' });
+  } else {
+    res.json({ status: 'ignored', event });
   }
 });
 
@@ -181,6 +232,22 @@ const initDatabase = async () => {
       );
     `);
     console.log('Codey conversations migration applied');
+
+    // Migration: add deployments table
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS deployments (
+          id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+          project_id UUID REFERENCES projects(id) ON DELETE CASCADE,
+          status TEXT DEFAULT 'pending',
+          deploy_path TEXT,
+          deploy_url TEXT,
+          log TEXT,
+          created_at TIMESTAMP DEFAULT NOW(),
+          completed_at TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_deployments_project ON deployments(project_id);
+    `);
+    console.log('Deployments table migration applied');
 
     // Migration: add 'automated' to assessment_type enum
     try {
