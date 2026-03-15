@@ -22,17 +22,14 @@ afterAll(async () => {
 describe('Tasks API', () => {
   describe('POST /api/tasks', () => {
     test('creates task with all fields', async () => {
-      const res = await request(app)
-        .post('/api/tasks')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          project_id: testProject.id,
-          title: 'Test Task Creation',
-          description: 'A comprehensive test task',
-          division: 'backend',
-          priority: 2,
-          assigned_to: testUser.id,
-        });
+      const res = await request(app).post('/api/tasks').set('Authorization', `Bearer ${token}`).send({
+        project_id: testProject.id,
+        title: 'Test Task Creation',
+        description: 'A comprehensive test task',
+        division: 'backend',
+        priority: 2,
+        assigned_to: testUser.id,
+      });
 
       expect(res.status).toBe(201);
       expect(res.body.task).toBeDefined();
@@ -55,19 +52,14 @@ describe('Tasks API', () => {
 
   describe('GET /api/tasks/:id', () => {
     test('returns single task', async () => {
-      const createRes = await request(app)
-        .post('/api/tasks')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          project_id: testProject.id,
-          title: 'Get Single Task Test',
-          division: 'frontend',
-        });
+      const createRes = await request(app).post('/api/tasks').set('Authorization', `Bearer ${token}`).send({
+        project_id: testProject.id,
+        title: 'Get Single Task Test',
+        division: 'frontend',
+      });
 
       const taskId = createRes.body.task.id;
-      const res = await request(app)
-        .get(`/api/tasks/${taskId}`)
-        .set('Authorization', `Bearer ${token}`);
+      const res = await request(app).get(`/api/tasks/${taskId}`).set('Authorization', `Bearer ${token}`);
 
       expect(res.status).toBe(200);
       expect(res.body.task).toBeDefined();
@@ -77,14 +69,11 @@ describe('Tasks API', () => {
 
   describe('PUT /api/tasks/:id', () => {
     test('updates task status', async () => {
-      const createRes = await request(app)
-        .post('/api/tasks')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          project_id: testProject.id,
-          title: 'Update Status Test',
-          division: 'qa',
-        });
+      const createRes = await request(app).post('/api/tasks').set('Authorization', `Bearer ${token}`).send({
+        project_id: testProject.id,
+        title: 'Update Status Test',
+        division: 'qa',
+      });
 
       const taskId = createRes.body.task.id;
       const res = await request(app)
@@ -97,14 +86,11 @@ describe('Tasks API', () => {
     });
 
     test('sets completed_at when status is done', async () => {
-      const createRes = await request(app)
-        .post('/api/tasks')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          project_id: testProject.id,
-          title: 'Completed At Test',
-          division: 'deployment',
-        });
+      const createRes = await request(app).post('/api/tasks').set('Authorization', `Bearer ${token}`).send({
+        project_id: testProject.id,
+        title: 'Completed At Test',
+        division: 'deployment',
+      });
 
       const taskId = createRes.body.task.id;
       const res = await request(app)
@@ -123,14 +109,11 @@ describe('Tasks API', () => {
     let taskId;
 
     beforeAll(async () => {
-      const createRes = await request(app)
-        .post('/api/tasks')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          project_id: testProject.id,
-          title: 'Task for Comment Tests',
-          division: 'fullstack',
-        });
+      const createRes = await request(app).post('/api/tasks').set('Authorization', `Bearer ${token}`).send({
+        project_id: testProject.id,
+        title: 'Task for Comment Tests',
+        division: 'fullstack',
+      });
       taskId = createRes.body.task.id;
     });
 
@@ -146,9 +129,7 @@ describe('Tasks API', () => {
     });
 
     test('GET /api/tasks/:id/comments - returns comments', async () => {
-      const res = await request(app)
-        .get(`/api/tasks/${taskId}/comments`)
-        .set('Authorization', `Bearer ${token}`);
+      const res = await request(app).get(`/api/tasks/${taskId}/comments`).set('Authorization', `Bearer ${token}`);
 
       expect(res.status).toBe(200);
       expect(res.body.comments).toBeDefined();

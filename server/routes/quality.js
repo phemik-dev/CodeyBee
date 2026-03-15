@@ -1,4 +1,5 @@
 const express = require('express');
+const logger = require('../utils/logger');
 const { query } = require('../db');
 const { authenticate, requireProjectMembership } = require('../middleware/auth');
 const { analyzeRepo, BELTS, CHECKS } = require('../services/qualityAnalyzer');
@@ -43,7 +44,10 @@ router.post('/analyze', authenticate, async (req, res) => {
     }
 
     if (!repoOwner || !repoName) {
-      return res.status(400).json({ error: 'Repository owner and name are required. Provide owner/repo or connect a GitHub repository to the project.' });
+      return res.status(400).json({
+        error:
+          'Repository owner and name are required. Provide owner/repo or connect a GitHub repository to the project.',
+      });
     }
 
     if (!githubToken) {
@@ -62,30 +66,42 @@ router.post('/analyze', authenticate, async (req, res) => {
         [
           projectId,
           `Auto Quality Assessment — ${result.belt.label} (${result.score}%)`,
-          `Automated quality analysis of ${repoOwner}/${repoName}. Belt: ${result.belt.label} (${result.score}%). ${result.checks.filter(c => c.pass).length}/${result.checks.length} checks passed.`,
-          JSON.stringify(result.checks.map(c => ({
-            name: c.name,
-            category: c.category,
-            weight: c.weight,
-            score: c.pass ? 100 : 0,
-            pass: c.pass,
-            detail: c.detail,
-            what: c.what,
-            why: c.why,
-            how: c.how,
-          }))),
+          `Automated quality analysis of ${repoOwner}/${repoName}. Belt: ${result.belt.label} (${result.score}%). ${result.checks.filter((c) => c.pass).length}/${result.checks.length} checks passed.`,
+          JSON.stringify(
+            result.checks.map((c) => ({
+              name: c.name,
+              category: c.category,
+              weight: c.weight,
+              score: c.pass ? 100 : 0,
+              pass: c.pass,
+              detail: c.detail,
+              what: c.what,
+              why: c.why,
+              how: c.how,
+            }))
+          ),
           result.score,
           100,
           60,
           result.score >= 60,
-          JSON.stringify(result.checks.filter(c => !c.pass).map(c => ({
-            severity: c.weight >= 4 ? 'high' : c.weight >= 2 ? 'medium' : 'low',
-            description: `${c.what}: ${c.detail}`,
-            category: c.category,
-          }))),
+          JSON.stringify(
+            result.checks
+              .filter((c) => !c.pass)
+              .map((c) => ({
+                severity: c.weight >= 4 ? 'high' : c.weight >= 2 ? 'medium' : 'low',
+                description: `${c.what}: ${c.detail}`,
+                category: c.category,
+              }))
+          ),
           JSON.stringify([
-            ...result.coachPlan.quickWins.map(q => ({ priority: 'quick_win', description: `[${q.category}] ${q.action}` })),
-            ...result.coachPlan.highImpact.map(h => ({ priority: 'high_impact', description: `[${h.category}] ${h.action}` })),
+            ...result.coachPlan.quickWins.map((q) => ({
+              priority: 'quick_win',
+              description: `[${q.category}] ${q.action}`,
+            })),
+            ...result.coachPlan.highImpact.map((h) => ({
+              priority: 'high_impact',
+              description: `[${h.category}] ${h.action}`,
+            })),
           ]),
           req.user.id,
         ]
@@ -96,14 +112,17 @@ router.post('/analyze', authenticate, async (req, res) => {
 
     res.json({ result });
   } catch (err) {
-    console.error('Quality analysis error:', err);
+    logger.error({ err }, 'Quality analysis error');
     res.status(500).json({ error: err.message || 'Quality analysis failed' });
   }
 });
 
 // GET /api/quality/belts — Return belt system configuration
 router.get('/belts', (req, res) => {
-  res.json({ belts: BELTS, checks: CHECKS.map(c => ({ name: c.name, category: c.category, weight: c.weight, what: c.what })) });
+  res.json({
+    belts: BELTS,
+    checks: CHECKS.map((c) => ({ name: c.name, category: c.category, weight: c.weight, what: c.what })),
+  });
 });
 
 // GET /api/quality/project/:projectId/score — Get latest automated score for a project
@@ -139,7 +158,7 @@ router.get('/project/:projectId/score', authenticate, async (req, res) => {
       analyzedAt: assessment.created_at,
     });
   } catch (err) {
-    console.error('Error fetching quality score:', err);
+    logger.error({ err }, 'Error fetching quality score');
     res.status(500).json({ error: 'Failed to fetch quality score' });
   }
 });

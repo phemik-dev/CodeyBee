@@ -13,15 +13,15 @@ class GitHubService {
         path,
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${this.token}`,
+          Authorization: `Bearer ${this.token}`,
           'User-Agent': 'CodeyBee/1.0',
-          'Accept': 'application/vnd.github.v3+json',
+          Accept: 'application/vnd.github.v3+json',
         },
       };
 
       const req = https.request(options, (res) => {
         let data = '';
-        res.on('data', chunk => data += chunk);
+        res.on('data', (chunk) => (data += chunk));
         res.on('end', () => {
           try {
             const parsed = JSON.parse(data);
@@ -36,7 +36,10 @@ class GitHubService {
         });
       });
       req.on('error', reject);
-      req.setTimeout(15000, () => { req.destroy(); reject(new Error('GitHub API timeout')); });
+      req.setTimeout(15000, () => {
+        req.destroy();
+        reject(new Error('GitHub API timeout'));
+      });
       req.end();
     });
   }

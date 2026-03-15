@@ -8,6 +8,7 @@ const cookieParser = require('cookie-parser');
 const path = require('path');
 const fs = require('fs');
 
+const logger = require('./utils/logger');
 const { pool } = require('./db');
 
 // Route imports
@@ -42,13 +43,13 @@ const apiLimiter = rateLimit({
   max: 500,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Too many requests, please try again later' }
+  message: { error: 'Too many requests, please try again later' },
 });
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
-  message: { error: 'Too many authentication attempts' }
+  message: { error: 'Too many authentication attempts' },
 });
 
 app.use('/api/', apiLimiter);
@@ -98,7 +99,8 @@ app.post('/webhook/github', express.json(), async (req, res) => {
 
   // Verify HMAC
   const crypto = require('crypto');
-  const expected = 'sha256=' + crypto.createHmac('sha256', webhookSecret).update(JSON.stringify(req.body)).digest('hex');
+  const expected =
+    'sha256=' + crypto.createHmac('sha256', webhookSecret).update(JSON.stringify(req.body)).digest('hex');
   if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) {
     return res.status(403).json({ error: 'Invalid signature' });
   }
@@ -106,10 +108,9 @@ app.post('/webhook/github', express.json(), async (req, res) => {
   if (event === 'push') {
     const repoFullName = req.body.repository?.full_name;
     // Find project by repo URL
-    const projectResult = await pool.query(
-      "SELECT * FROM projects WHERE repository_url LIKE $1",
-      [`%${repoFullName}%`]
-    );
+    const projectResult = await pool.query('SELECT * FROM projects WHERE repository_url LIKE $1', [
+      `%${repoFullName}%`,
+    ]);
     if (projectResult.rows.length) {
       const project = projectResult.rows[0];
       const Deployer = require('./services/deployer');
@@ -137,21 +138,29 @@ app.post('/webhook/github', express.json(), async (req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error('Unhandled error:', err);
+  // Handle operational errors (AppError instances)
+  if (err.isOperational) {
+    return res.status(err.statusCode).json({
+      error: err.message,
+      code: err.code,
+      ...(err.details ? { details: err.details } : {}),
+    });
+  }
 
+  // Handle known Express/middleware errors
   if (err.type === 'entity.too.large') {
-    return res.status(413).json({ error: 'Request payload too large' });
+    return res.status(413).json({ error: 'Request payload too large', code: 'PAYLOAD_TOO_LARGE' });
   }
-
   if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(413).json({ error: 'File too large' });
+    return res.status(413).json({ error: 'File too large', code: 'FILE_TOO_LARGE' });
   }
-
   if (err.message && err.message.includes('Only .md')) {
-    return res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: err.message, code: 'INVALID_FILE_TYPE' });
   }
 
-  res.status(500).json({ error: 'Internal server error' });
+  // Unexpected errors - log full details, return generic message
+  logger.error({ err }, 'Unhandled error');
+  res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
 });
 
 // Initialize database and start server
@@ -163,20 +172,17 @@ const initDatabase = async () => {
     );
 
     if (!tableCheck.rows[0].exists) {
-      console.log('Initializing database schema...');
+      logger.info('Initializing database schema...');
       const schemaPath = path.join(__dirname, 'db', 'schema.sql');
       const schema = fs.readFileSync(schemaPath, 'utf-8');
       await pool.query(schema);
-      console.log('Database schema initialized successfully');
+      logger.info('Database schema initialized successfully');
 
       // Create proper admin user with bcrypt hash
       const bcrypt = require('bcryptjs');
       const adminPassword = await bcrypt.hash('CodeyBee@2024!', 12);
-      await pool.query(
-        "UPDATE users SET password_hash = $1 WHERE email = 'admin@aibizhive.com'",
-        [adminPassword]
-      );
-      console.log('Admin user initialized');
+      await pool.query("UPDATE users SET password_hash = $1 WHERE email = 'admin@aibizhive.com'", [adminPassword]);
+      logger.info('Admin user initialized');
     } else {
       // Ensure admin user has proper password hash
       const bcrypt = require('bcryptjs');
@@ -184,9 +190,9 @@ const initDatabase = async () => {
       if (adminCheck.rows.length > 0 && adminCheck.rows[0].password_hash.includes('placeholder')) {
         const adminPassword = await bcrypt.hash('CodeyBee@2024!', 12);
         await pool.query("UPDATE users SET password_hash = $1 WHERE email = 'admin@aibizhive.com'", [adminPassword]);
-        console.log('Admin password hash updated');
+        logger.info('Admin password hash updated');
       }
-      console.log('Database already initialized');
+      logger.info('Database already initialized');
     }
 
     // Migration: add GitHub OAuth columns (safe to re-run)
@@ -201,7 +207,7 @@ const initDatabase = async () => {
         RAISE NOTICE 'GitHub columns migration note: %', SQLERRM;
       END $$;
     `);
-    console.log('GitHub OAuth columns migration applied');
+    logger.info('GitHub OAuth columns migration applied');
 
     // Migration: add settings table for API key storage
     await pool.query(`
@@ -211,7 +217,7 @@ const initDatabase = async () => {
           updated_at TIMESTAMPTZ DEFAULT NOW()
       );
     `);
-    console.log('Settings table migration applied');
+    logger.info('Settings table migration applied');
 
     // Migration: add codey_conversations and codey_messages tables
     await pool.query(`
@@ -231,7 +237,7 @@ const initDatabase = async () => {
           created_at TIMESTAMPTZ DEFAULT NOW()
       );
     `);
-    console.log('Codey conversations migration applied');
+    logger.info('Codey conversations migration applied');
 
     // Migration: add deployments table
     await pool.query(`
@@ -247,26 +253,28 @@ const initDatabase = async () => {
       );
       CREATE INDEX IF NOT EXISTS idx_deployments_project ON deployments(project_id);
     `);
-    console.log('Deployments table migration applied');
+    logger.info('Deployments table migration applied');
 
     // Migration: add 'automated' to assessment_type enum
     try {
       await pool.query("ALTER TYPE assessment_type ADD VALUE IF NOT EXISTS 'automated'");
-      console.log('Assessment type automated enum migration applied');
+      logger.info('Assessment type automated enum migration applied');
     } catch (enumErr) {
       // Value may already exist, safe to ignore
-      console.log('Assessment type enum note:', enumErr.message);
+      logger.debug({ msg: enumErr.message }, 'Assessment type enum note');
     }
   } catch (err) {
-    console.error('Database initialization error:', err);
-    process.exit(1);
+    logger.fatal({ err }, 'Database initialization failed');
+    if (process.env.NODE_ENV !== 'test') {
+      process.exit(1);
+    }
   }
 };
 
 initDatabase().then(() => {
   if (process.env.NODE_ENV !== 'test') {
     app.listen(PORT, '127.0.0.1', () => {
-      console.log(`CodeyBee API server running on port ${PORT}`);
+      logger.info({ port: PORT }, 'CodeyBee API server started');
     });
   }
 });

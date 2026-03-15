@@ -40,11 +40,9 @@ async function createTestUser(overrides = {}) {
 }
 
 function getAuthToken(user) {
-  return jwt.sign(
-    { userId: user.id },
-    process.env.JWT_SECRET || 'test_jwt_secret_for_testing_only',
-    { expiresIn: '1h' }
-  );
+  return jwt.sign({ userId: user.id }, process.env.JWT_SECRET || 'test_jwt_secret_for_testing_only', {
+    expiresIn: '1h',
+  });
 }
 
 async function createTestProject(userId) {
@@ -56,10 +54,11 @@ async function createTestProject(userId) {
   const project = result.rows[0];
   testProjectIds.push(project.id);
   // Add creator as member
-  await query(
-    'INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, $3)',
-    [project.id, userId, 'owner']
-  );
+  await query('INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, $3)', [
+    project.id,
+    userId,
+    'owner',
+  ]);
   return project;
 }
 
@@ -67,7 +66,9 @@ async function cleanup() {
   // Clean up in reverse dependency order
   for (const pid of testProjectIds) {
     await query('DELETE FROM activity_log WHERE project_id = $1', [pid]).catch(() => {});
-    await query('DELETE FROM task_comments WHERE task_id IN (SELECT id FROM tasks WHERE project_id = $1)', [pid]).catch(() => {});
+    await query('DELETE FROM task_comments WHERE task_id IN (SELECT id FROM tasks WHERE project_id = $1)', [pid]).catch(
+      () => {}
+    );
     await query('DELETE FROM tasks WHERE project_id = $1', [pid]).catch(() => {});
     await query('DELETE FROM assessments WHERE project_id = $1', [pid]).catch(() => {});
     await query('DELETE FROM srs_documents WHERE project_id = $1', [pid]).catch(() => {});
@@ -78,7 +79,10 @@ async function cleanup() {
     await query('DELETE FROM projects WHERE id = $1', [pid]).catch(() => {});
   }
   for (const uid of testUserIds) {
-    await query('DELETE FROM chat_messages WHERE conversation_id IN (SELECT id FROM chat_conversations WHERE user_id = $1)', [uid]).catch(() => {});
+    await query(
+      'DELETE FROM chat_messages WHERE conversation_id IN (SELECT id FROM chat_conversations WHERE user_id = $1)',
+      [uid]
+    ).catch(() => {});
     await query('DELETE FROM chat_conversations WHERE user_id = $1', [uid]).catch(() => {});
     await query('DELETE FROM activity_log WHERE user_id = $1', [uid]).catch(() => {});
     await query('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});

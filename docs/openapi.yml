@@ -1,0 +1,391 @@
+openapi: 3.0.3
+info:
+  title: CodeyBee API
+  description: Code quality and project governance platform API
+  version: 1.1.0
+  contact:
+    name: AI BizHive
+    url: https://aibizhive.com
+
+servers:
+  - url: /api
+    description: API base path
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+
+    Project:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [draft, planning, active, review, completed, archived]
+        client_name:
+          type: string
+        repository_url:
+          type: string
+        tech_stack:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+
+    Assessment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [code_quality, security, performance, architecture, compliance, readiness, ai_readiness, ai_evaluation]
+        title:
+          type: string
+        overall_score:
+          type: number
+        passed:
+          type: boolean
+        criteria:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              score:
+                type: number
+              weight:
+                type: number
+              description:
+                type: string
+              guidance:
+                type: array
+                items:
+                  type: string
+        findings:
+          type: array
+        recommendations:
+          type: array
+        blockers:
+          type: array
+
+paths:
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, first_name, last_name, division]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                division:
+                  type: string
+                  enum: [frontend, backend, deployment, fullstack, qa]
+      responses:
+        '201':
+          description: User created
+        '409':
+          description: Email already registered
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Login successful
+        '401':
+          description: Invalid credentials
+
+  /auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get current user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user profile
+        '401':
+          description: Not authenticated
+
+  /projects:
+    get:
+      tags: [Projects]
+      summary: List user's projects
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: client
+          in: query
+          schema:
+            type: string
+          description: Filter by client name
+      responses:
+        '200':
+          description: List of projects
+
+    post:
+      tags: [Projects]
+      summary: Create project
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                tech_stack:
+                  type: array
+                  items:
+                    type: string
+                client_name:
+                  type: string
+      responses:
+        '201':
+          description: Project created
+
+  /assessments/templates:
+    get:
+      tags: [Assessments]
+      summary: Get assessment templates
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: All 8 assessment templates with criteria and guidance
+
+  /assessments:
+    post:
+      tags: [Assessments]
+      summary: Create assessment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_id, type, title]
+              properties:
+                project_id:
+                  type: string
+                  format: uuid
+                type:
+                  type: string
+                  enum: [code_quality, security, performance, architecture, compliance, readiness, ai_readiness, ai_evaluation]
+                title:
+                  type: string
+                use_template:
+                  type: boolean
+                  default: true
+      responses:
+        '201':
+          description: Assessment created
+
+  /assessments/project/{projectId}/summary:
+    get:
+      tags: [Assessments]
+      summary: Project health summary
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Aggregated scores, coverage, weakest areas
+
+  /assessments/{id}/export/pdf:
+    get:
+      tags: [Assessments]
+      summary: Export assessment as PDF
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: PDF report download
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+
+  /assessments/compare/{id1}/{id2}:
+    get:
+      tags: [Assessments]
+      summary: Compare two assessments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id1
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: id2
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Side-by-side comparison with deltas
+
+  /github/connect:
+    post:
+      tags: [GitHub]
+      summary: Connect GitHub repository
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_id, repo_url, github_token]
+              properties:
+                project_id:
+                  type: string
+                  format: uuid
+                repo_url:
+                  type: string
+                github_token:
+                  type: string
+      responses:
+        '200':
+          description: Repository connected
+
+  /github/analyze:
+    post:
+      tags: [GitHub]
+      summary: Analyze connected repository
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_id, github_token]
+              properties:
+                project_id:
+                  type: string
+                  format: uuid
+                github_token:
+                  type: string
+      responses:
+        '200':
+          description: Repository analysis with per-criterion scores
+
+  /github/auto-assess:
+    post:
+      tags: [GitHub]
+      summary: Create assessments from GitHub analysis
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_id, github_token]
+              properties:
+                project_id:
+                  type: string
+                  format: uuid
+                github_token:
+                  type: string
+                types:
+                  type: array
+                  items:
+                    type: string
+                  default: [code_quality, security, architecture]
+      responses:
+        '201':
+          description: Assessments created from analysis
+
+  /health:
+    get:
+      tags: [System]
+      summary: Health check
+      responses:
+        '200':
+          description: Service healthy

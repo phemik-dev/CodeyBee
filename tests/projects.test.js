@@ -22,14 +22,12 @@ describe('Projects API', () => {
   describe('GET /api/projects', () => {
     test('returns only projects user is a member of', async () => {
       const project = await createTestProject(testUser.id);
-      const res = await request(app)
-        .get('/api/projects')
-        .set('Authorization', `Bearer ${token}`);
+      const res = await request(app).get('/api/projects').set('Authorization', `Bearer ${token}`);
 
       expect(res.status).toBe(200);
       expect(res.body.projects).toBeDefined();
       expect(Array.isArray(res.body.projects)).toBe(true);
-      const found = res.body.projects.find(p => p.id === project.id);
+      const found = res.body.projects.find((p) => p.id === project.id);
       expect(found).toBeDefined();
     });
   });
@@ -73,9 +71,7 @@ describe('Projects API', () => {
   describe('GET /api/projects/:id', () => {
     test('returns project with members and stats', async () => {
       const project = await createTestProject(testUser.id);
-      const res = await request(app)
-        .get(`/api/projects/${project.id}`)
-        .set('Authorization', `Bearer ${token}`);
+      const res = await request(app).get(`/api/projects/${project.id}`).set('Authorization', `Bearer ${token}`);
 
       expect(res.status).toBe(200);
       expect(res.body.project).toBeDefined();
@@ -90,9 +86,7 @@ describe('Projects API', () => {
       // requireProjectMembership middleware checks membership before the route handler
       // checks existence. This is arguably a security feature (prevents enumeration).
       const fakeId = '00000000-0000-0000-0000-000000000000';
-      const res = await request(app)
-        .get(`/api/projects/${fakeId}`)
-        .set('Authorization', `Bearer ${token}`);
+      const res = await request(app).get(`/api/projects/${fakeId}`).set('Authorization', `Bearer ${token}`);
 
       expect(res.status).toBe(403);
       expect(res.body.error).toBeDefined();

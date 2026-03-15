@@ -1,4 +1,5 @@
 const express = require('express');
+const logger = require('../utils/logger');
 const { param } = require('express-validator');
 const { query } = require('../db');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -12,7 +13,10 @@ router.get('/', authenticate, async (req, res) => {
     const { division } = req.query;
     let where = 'WHERE is_active = true';
     const params = [];
-    if (division) { where += ' AND division = $1'; params.push(division); }
+    if (division) {
+      where += ' AND division = $1';
+      params.push(division);
+    }
 
     const result = await query(
       `SELECT id, first_name, last_name, email, role, division FROM users ${where} ORDER BY first_name`,
@@ -20,7 +24,7 @@ router.get('/', authenticate, async (req, res) => {
     );
     res.json({ users: result.rows });
   } catch (err) {
-    console.error('List users error:', err);
+    logger.error({ err }, 'List users error');
     res.status(500).json({ error: 'Failed to fetch users' });
   }
 });
@@ -37,13 +41,17 @@ router.get('/dashboard', authenticate, async (req, res) => {
       [userId]
     );
 
-    const myTasks = await query(`
+    const myTasks = await query(
+      `
       SELECT status, COUNT(*) as count FROM tasks
       WHERE assigned_to = $1
       GROUP BY status
-    `, [userId]);
+    `,
+      [userId]
+    );
 
-    const recentActivity = await query(`
+    const recentActivity = await query(
+      `
       SELECT al.*, u.first_name || ' ' || u.last_name as user_name,
         p.name as project_name
       FROM activity_log al
@@ -51,24 +59,29 @@ router.get('/dashboard', authenticate, async (req, res) => {
       LEFT JOIN projects p ON al.project_id = p.id
       WHERE al.project_id IN (SELECT project_id FROM project_members WHERE user_id = $1)
       ORDER BY al.created_at DESC LIMIT 20
-    `, [userId]);
+    `,
+      [userId]
+    );
 
-    const upcomingCoaching = await query(`
+    const upcomingCoaching = await query(
+      `
       SELECT cs.*, p.name as project_name
       FROM coaching_sessions cs
       LEFT JOIN projects p ON cs.project_id = p.id
       WHERE (cs.user_id = $1 OR cs.coach_id = $1)
         AND cs.status IN ('scheduled', 'action_required')
       ORDER BY cs.session_date ASC NULLS LAST LIMIT 5
-    `, [userId]);
+    `,
+      [userId]
+    );
 
     res.json({
       tasks: myTasks.rows,
       recentActivity: recentActivity.rows,
-      upcomingCoaching: upcomingCoaching.rows
+      upcomingCoaching: upcomingCoaching.rows,
     });
   } catch (err) {
-    console.error('Dashboard error:', err);
+    logger.error({ err }, 'Dashboard error');
     res.status(500).json({ error: 'Failed to fetch dashboard' });
   }
 });
@@ -77,7 +90,8 @@ router.get('/dashboard', authenticate, async (req, res) => {
 router.get('/notifications', authenticate, async (req, res) => {
   try {
     const limit = Math.min(parseInt(req.query.limit) || 20, 50);
-    const result = await query(`
+    const result = await query(
+      `
       SELECT al.*, u.first_name || ' ' || u.last_name as user_name,
         p.name as project_name
       FROM activity_log al
@@ -91,11 +105,13 @@ router.get('/notifications', authenticate, async (req, res) => {
       AND al.user_id != $1
       ORDER BY al.created_at DESC
       LIMIT $2
-    `, [req.user.id, limit]);
+    `,
+      [req.user.id, limit]
+    );
 
     res.json({ notifications: result.rows });
   } catch (err) {
-    console.error('Notifications error:', err);
+    logger.error({ err }, 'Notifications error');
     res.status(500).json({ error: 'Failed to fetch notifications' });
   }
 });

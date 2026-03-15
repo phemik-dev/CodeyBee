@@ -1,4 +1,5 @@
 const express = require('express');
+const logger = require('../utils/logger');
 const router = express.Router();
 const { authenticate } = require('../middleware/auth');
 const { pool } = require('../db');
@@ -27,7 +28,7 @@ router.post('/', async (req, res) => {
     }
     res.json(result);
   } catch (err) {
-    console.error('Deploy error:', err);
+    logger.error({ err }, 'Deploy error');
     res.status(500).json({ error: err.message || 'Deployment failed' });
   }
 });
@@ -39,7 +40,7 @@ router.post('/:projectId/pull', async (req, res) => {
     const result = await deployer.pullLatest(req.params.projectId);
     res.json(result);
   } catch (err) {
-    console.error('Pull error:', err);
+    logger.error({ err }, 'Pull error');
     res.status(500).json({ error: err.message || 'Pull failed' });
   }
 });
@@ -51,7 +52,7 @@ router.post('/:projectId/rollback', async (req, res) => {
     const result = await deployer.rollback(req.params.projectId);
     res.json(result);
   } catch (err) {
-    console.error('Rollback error:', err);
+    logger.error({ err }, 'Rollback error');
     res.status(500).json({ error: err.message || 'Rollback failed' });
   }
 });
@@ -63,7 +64,7 @@ router.post('/:projectId/undeploy', async (req, res) => {
     const result = await deployer.undeploy(req.params.projectId);
     res.json(result);
   } catch (err) {
-    console.error('Undeploy error:', err);
+    logger.error({ err }, 'Undeploy error');
     res.status(500).json({ error: err.message || 'Undeploy failed' });
   }
 });
@@ -75,7 +76,7 @@ router.get('/:projectId/status', async (req, res) => {
     const result = await deployer.getDeployStatus(req.params.projectId);
     res.json(result);
   } catch (err) {
-    console.error('Deploy status error:', err);
+    logger.error({ err }, 'Deploy status error');
     res.status(500).json({ error: err.message || 'Failed to get deploy status' });
   }
 });

@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { query } = require('../db');
+const logger = require('../utils/logger');
 
 const authenticate = async (req, res, next) => {
   try {
@@ -9,7 +10,10 @@ const authenticate = async (req, res, next) => {
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const result = await query('SELECT id, email, first_name, last_name, role, division, is_active, onboarding_completed FROM users WHERE id = $1', [decoded.userId]);
+    const result = await query(
+      'SELECT id, email, first_name, last_name, role, division, is_active, onboarding_completed FROM users WHERE id = $1',
+      [decoded.userId]
+    );
 
     if (result.rows.length === 0 || !result.rows[0].is_active) {
       return res.status(401).json({ error: 'Invalid or inactive account' });
@@ -56,7 +60,7 @@ const requireProjectMembership = async (req, res, next) => {
     }
     next();
   } catch (err) {
-    console.error('Project membership check error:', err);
+    logger.error({ err }, 'Project membership check error');
     return res.status(500).json({ error: 'Authorization check failed' });
   }
 };

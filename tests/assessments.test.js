@@ -22,9 +22,7 @@ afterAll(async () => {
 describe('Assessments API', () => {
   describe('GET /api/assessments/templates', () => {
     test('returns all 8 template types', async () => {
-      const res = await request(app)
-        .get('/api/assessments/templates')
-        .set('Authorization', `Bearer ${token}`);
+      const res = await request(app).get('/api/assessments/templates').set('Authorization', `Bearer ${token}`);
 
       expect(res.status).toBe(200);
       expect(res.body.templates).toBeDefined();
@@ -43,58 +41,52 @@ describe('Assessments API', () => {
 
   describe('POST /api/assessments', () => {
     test('creates assessment with template criteria', async () => {
-      const res = await request(app)
-        .post('/api/assessments')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          project_id: testProject.id,
-          type: 'code_quality',
-          title: 'Code Quality Assessment Test',
-          use_template: true,
-        });
+      const res = await request(app).post('/api/assessments').set('Authorization', `Bearer ${token}`).send({
+        project_id: testProject.id,
+        type: 'code_quality',
+        title: 'Code Quality Assessment Test',
+        use_template: true,
+      });
 
       expect(res.status).toBe(201);
       expect(res.body.assessment).toBeDefined();
       expect(res.body.assessment.type).toBe('code_quality');
-      const criteria = typeof res.body.assessment.criteria === 'string'
-        ? JSON.parse(res.body.assessment.criteria)
-        : res.body.assessment.criteria;
+      const criteria =
+        typeof res.body.assessment.criteria === 'string'
+          ? JSON.parse(res.body.assessment.criteria)
+          : res.body.assessment.criteria;
       expect(criteria.length).toBe(8);
     });
 
     test('creates ai_readiness assessment with 10 criteria', async () => {
-      const res = await request(app)
-        .post('/api/assessments')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          project_id: testProject.id,
-          type: 'ai_readiness',
-          title: 'AI Readiness Assessment Test',
-          use_template: true,
-        });
+      const res = await request(app).post('/api/assessments').set('Authorization', `Bearer ${token}`).send({
+        project_id: testProject.id,
+        type: 'ai_readiness',
+        title: 'AI Readiness Assessment Test',
+        use_template: true,
+      });
 
       expect(res.status).toBe(201);
-      const criteria = typeof res.body.assessment.criteria === 'string'
-        ? JSON.parse(res.body.assessment.criteria)
-        : res.body.assessment.criteria;
+      const criteria =
+        typeof res.body.assessment.criteria === 'string'
+          ? JSON.parse(res.body.assessment.criteria)
+          : res.body.assessment.criteria;
       expect(criteria.length).toBe(10);
     });
 
     test('creates ai_evaluation assessment with 7 criteria', async () => {
-      const res = await request(app)
-        .post('/api/assessments')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          project_id: testProject.id,
-          type: 'ai_evaluation',
-          title: 'AI Evaluation Assessment Test',
-          use_template: true,
-        });
+      const res = await request(app).post('/api/assessments').set('Authorization', `Bearer ${token}`).send({
+        project_id: testProject.id,
+        type: 'ai_evaluation',
+        title: 'AI Evaluation Assessment Test',
+        use_template: true,
+      });
 
       expect(res.status).toBe(201);
-      const criteria = typeof res.body.assessment.criteria === 'string'
-        ? JSON.parse(res.body.assessment.criteria)
-        : res.body.assessment.criteria;
+      const criteria =
+        typeof res.body.assessment.criteria === 'string'
+          ? JSON.parse(res.body.assessment.criteria)
+          : res.body.assessment.criteria;
       expect(criteria.length).toBe(7);
     });
   });
@@ -102,20 +94,15 @@ describe('Assessments API', () => {
   describe('GET /api/assessments/:id', () => {
     test('returns assessment with criteria', async () => {
       // First create one
-      const createRes = await request(app)
-        .post('/api/assessments')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          project_id: testProject.id,
-          type: 'security',
-          title: 'Security Assessment Get Test',
-          use_template: true,
-        });
+      const createRes = await request(app).post('/api/assessments').set('Authorization', `Bearer ${token}`).send({
+        project_id: testProject.id,
+        type: 'security',
+        title: 'Security Assessment Get Test',
+        use_template: true,
+      });
 
       const id = createRes.body.assessment.id;
-      const res = await request(app)
-        .get(`/api/assessments/${id}`)
-        .set('Authorization', `Bearer ${token}`);
+      const res = await request(app).get(`/api/assessments/${id}`).set('Authorization', `Bearer ${token}`);
 
       expect(res.status).toBe(200);
       expect(res.body.assessment).toBeDefined();
@@ -129,24 +116,22 @@ describe('Assessments API', () => {
     let assessmentCriteria;
 
     beforeAll(async () => {
-      const createRes = await request(app)
-        .post('/api/assessments')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          project_id: testProject.id,
-          type: 'performance',
-          title: 'Performance Assessment Update Test',
-          use_template: true,
-        });
+      const createRes = await request(app).post('/api/assessments').set('Authorization', `Bearer ${token}`).send({
+        project_id: testProject.id,
+        type: 'performance',
+        title: 'Performance Assessment Update Test',
+        use_template: true,
+      });
       assessmentId = createRes.body.assessment.id;
-      assessmentCriteria = typeof createRes.body.assessment.criteria === 'string'
-        ? JSON.parse(createRes.body.assessment.criteria)
-        : createRes.body.assessment.criteria;
+      assessmentCriteria =
+        typeof createRes.body.assessment.criteria === 'string'
+          ? JSON.parse(createRes.body.assessment.criteria)
+          : createRes.body.assessment.criteria;
     });
 
     test('updates scores and calculates weighted overall', async () => {
       // Set all criteria to score 80
-      const scoredCriteria = assessmentCriteria.map(c => ({ ...c, score: 80 }));
+      const scoredCriteria = assessmentCriteria.map((c) => ({ ...c, score: 80 }));
       const res = await request(app)
         .put(`/api/assessments/${assessmentId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -162,7 +147,7 @@ describe('Assessments API', () => {
 
     test('correctly determines pass/fail at 70 threshold', async () => {
       // Set all criteria to score 60 (below 70 threshold)
-      const failCriteria = assessmentCriteria.map(c => ({ ...c, score: 60 }));
+      const failCriteria = assessmentCriteria.map((c) => ({ ...c, score: 60 }));
       const res = await request(app)
         .put(`/api/assessments/${assessmentId}`)
         .set('Authorization', `Bearer ${token}`)
@@ -185,17 +170,20 @@ describe('Assessments API', () => {
         });
 
       expect(res.status).toBe(200);
-      const findings = typeof res.body.assessment.findings === 'string'
-        ? JSON.parse(res.body.assessment.findings)
-        : res.body.assessment.findings;
+      const findings =
+        typeof res.body.assessment.findings === 'string'
+          ? JSON.parse(res.body.assessment.findings)
+          : res.body.assessment.findings;
       expect(findings).toHaveLength(2);
-      const recommendations = typeof res.body.assessment.recommendations === 'string'
-        ? JSON.parse(res.body.assessment.recommendations)
-        : res.body.assessment.recommendations;
+      const recommendations =
+        typeof res.body.assessment.recommendations === 'string'
+          ? JSON.parse(res.body.assessment.recommendations)
+          : res.body.assessment.recommendations;
       expect(recommendations).toHaveLength(1);
-      const blockers = typeof res.body.assessment.blockers === 'string'
-        ? JSON.parse(res.body.assessment.blockers)
-        : res.body.assessment.blockers;
+      const blockers =
+        typeof res.body.assessment.blockers === 'string'
+          ? JSON.parse(res.body.assessment.blockers)
+          : res.body.assessment.blockers;
       expect(blockers).toHaveLength(1);
     });
   });
