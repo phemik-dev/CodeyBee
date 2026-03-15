@@ -143,8 +143,46 @@ router.post(
 
       const branchProtection = await gh.getBranchProtection(parsed.owner, parsed.repo, defaultBranch);
 
+      // Fetch key file contents for deeper analysis
+      const eslintFiles = ['.eslintrc.json', '.eslintrc.js', '.eslintrc', 'eslint.config.js'];
+      const routeFiles = tree.tree
+        ? tree.tree
+            .filter((f) => f.path.includes('/routes/') && f.path.endsWith('.js'))
+            .slice(0, 5)
+            .map((f) => f.path)
+        : [];
+      const middlewareFiles = tree.tree
+        ? tree.tree
+            .filter((f) => f.path.includes('/middleware/') && f.path.endsWith('.js'))
+            .slice(0, 3)
+            .map((f) => f.path)
+        : [];
+      const errorFiles = tree.tree
+        ? tree.tree
+            .filter((f) => /errors?\.(js|ts)$/.test(f.path) && !f.path.includes('node_modules'))
+            .slice(0, 2)
+            .map((f) => f.path)
+        : [];
+      const filesToFetch = [...eslintFiles, ...routeFiles, ...middlewareFiles, ...errorFiles].slice(0, 12);
+
+      const fileContents = {};
+      await Promise.all(
+        filesToFetch.map(async (filePath) => {
+          const content = await gh.getFileContent(parsed.owner, parsed.repo, filePath);
+          if (content) fileContents[filePath] = content;
+        })
+      );
+
       // Run analysis
-      const analyzer = new RepoAnalyzer(repoData, tree, languages, packageJson, branches, branchProtection);
+      const analyzer = new RepoAnalyzer(
+        repoData,
+        tree,
+        languages,
+        packageJson,
+        branches,
+        branchProtection,
+        fileContents
+      );
       const analysis = analyzer.analyzeAll();
 
       // Log the analysis
@@ -209,7 +247,46 @@ router.post(
       }
 
       const branchProtection = await gh.getBranchProtection(parsed.owner, parsed.repo, defaultBranch);
-      const analyzer = new RepoAnalyzer(repoData, tree, languages, packageJson, branches, branchProtection);
+
+      // Fetch key file contents for deeper analysis
+      const eslintFiles = ['.eslintrc.json', '.eslintrc.js', '.eslintrc', 'eslint.config.js'];
+      const routeFiles = tree.tree
+        ? tree.tree
+            .filter((f) => f.path.includes('/routes/') && f.path.endsWith('.js'))
+            .slice(0, 5)
+            .map((f) => f.path)
+        : [];
+      const middlewareFiles = tree.tree
+        ? tree.tree
+            .filter((f) => f.path.includes('/middleware/') && f.path.endsWith('.js'))
+            .slice(0, 3)
+            .map((f) => f.path)
+        : [];
+      const errorFiles = tree.tree
+        ? tree.tree
+            .filter((f) => /errors?\.(js|ts)$/.test(f.path) && !f.path.includes('node_modules'))
+            .slice(0, 2)
+            .map((f) => f.path)
+        : [];
+      const filesToFetch = [...eslintFiles, ...routeFiles, ...middlewareFiles, ...errorFiles].slice(0, 12);
+
+      const fileContents = {};
+      await Promise.all(
+        filesToFetch.map(async (filePath) => {
+          const content = await gh.getFileContent(parsed.owner, parsed.repo, filePath);
+          if (content) fileContents[filePath] = content;
+        })
+      );
+
+      const analyzer = new RepoAnalyzer(
+        repoData,
+        tree,
+        languages,
+        packageJson,
+        branches,
+        branchProtection,
+        fileContents
+      );
       const analysis = analyzer.analyzeAll();
 
       // Import assessment templates

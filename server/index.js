@@ -9,7 +9,10 @@ const path = require('path');
 const fs = require('fs');
 
 const logger = require('./utils/logger');
+const { initMonitoring } = require('./utils/monitoring');
 const { pool } = require('./db');
+
+initMonitoring();
 
 // Route imports
 const authRoutes = require('./routes/auth');

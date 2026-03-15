@@ -1,5 +1,5 @@
 class RepoAnalyzer {
-  constructor(repoData, tree, languages, packageJson, branches, branchProtection) {
+  constructor(repoData, tree, languages, packageJson, branches, branchProtection, fileContents) {
     this.repo = repoData;
     this.tree = tree;
     this.files = tree && tree.tree ? tree.tree.map((f) => f.path) : [];
@@ -7,6 +7,7 @@ class RepoAnalyzer {
     this.packageJson = packageJson;
     this.branches = branches || [];
     this.branchProtection = branchProtection;
+    this.fileContents = fileContents || {};
   }
 
   // Check if files matching a pattern exist
@@ -27,6 +28,444 @@ class RepoAnalyzer {
         return f === p || f.endsWith('/' + p) || f.includes(p);
       })
     ).length;
+  }
+
+  // Search file contents for a pattern, returns true if found in any file
+  searchFileContents(pattern) {
+    if (!this.fileContents || Object.keys(this.fileContents).length === 0) return false;
+    const regex = pattern instanceof RegExp ? pattern : new RegExp(pattern);
+    for (const [, content] of Object.entries(this.fileContents)) {
+      if (content && regex.test(content)) return true;
+    }
+    return false;
+  }
+
+  // Count total matches of a pattern across all file contents
+  countFileContentMatches(pattern) {
+    if (!this.fileContents || Object.keys(this.fileContents).length === 0) return 0;
+    const regex = pattern instanceof RegExp ? pattern : new RegExp(pattern, 'g');
+    let count = 0;
+    for (const [, content] of Object.entries(this.fileContents)) {
+      if (content) {
+        const matches = content.match(regex);
+        if (matches) count += matches.length;
+      }
+    }
+    return count;
+  }
+
+  // Search file contents filtered by path pattern
+  searchFileContentsByPath(pathPattern, contentPattern) {
+    if (!this.fileContents || Object.keys(this.fileContents).length === 0) return false;
+    const pathRegex = pathPattern instanceof RegExp ? pathPattern : new RegExp(pathPattern);
+    const contentRegex = contentPattern instanceof RegExp ? contentPattern : new RegExp(contentPattern);
+    for (const [path, content] of Object.entries(this.fileContents)) {
+      if (pathRegex.test(path) && content && contentRegex.test(content)) return true;
+    }
+    return false;
+  }
+
+  // Check if file contents are available for deep analysis
+  hasFileContents() {
+    return this.fileContents && Object.keys(this.fileContents).length > 0;
+  }
+
+  analyzeErrorHandling() {
+    if (!this.hasFileContents()) {
+      return { name: 'Error Handling', score: 0, evidence: ['Requires manual code review'], auto: false };
+    }
+
+    let score = 0;
+    const evidence = [];
+
+    // Custom error classes
+    const hasCustomErrors = this.searchFileContents(/class\s+\w+Error\s+extends\s+(Error|BaseError)/);
+    if (hasCustomErrors) {
+      score += 30;
+      evidence.push('Custom error classes found');
+    }
+
+    // Centralized error handler (Express error middleware pattern)
+    const hasErrorMiddleware =
+      this.searchFileContents(/(?:err|error)\s*,\s*req\s*,\s*res\s*,\s*next/) ||
+      this.searchFileContents(/app\.use\s*\([^)]*err/);
+    // Also check file tree for error handler files
+    const hasErrorHandlerFile = this.hasFiles([
+      'middleware/error*',
+      'middleware/errorHandler*',
+      'src/middleware/error*',
+      'server/middleware/error*',
+    ]);
+    if (hasErrorMiddleware || hasErrorHandlerFile) {
+      score += 30;
+      evidence.push('Centralized error handling middleware detected');
+    }
+
+    // Try-catch in route/service files
+    const tryCatchCount = this.countFileContentMatches(/try\s*\{/g);
+    if (tryCatchCount > 0) {
+      score += 20;
+      evidence.push(`${tryCatchCount} try-catch block(s) found in analyzed files`);
+    }
+
+    // React error boundaries
+    const hasErrorBoundary = this.searchFileContents(/componentDidCatch/) || this.searchFileContents(/ErrorBoundary/);
+    if (hasErrorBoundary) {
+      score += 20;
+      evidence.push('React error boundary detected');
+    }
+
+    // If no React, give partial credit for non-frontend projects
+    const isReactProject =
+      this.packageJson &&
+      this.packageJson.dependencies &&
+      (this.packageJson.dependencies.react || this.packageJson.dependencies['next']);
+    if (!isReactProject && !hasErrorBoundary && score > 0) {
+      // Redistribute the 20 points for error boundary to other areas
+      score += 10;
+      evidence.push('Non-React project (error boundary N/A, partial credit)');
+    }
+
+    if (score === 0) {
+      evidence.push('No error handling patterns detected in analyzed files');
+    }
+
+    return { name: 'Error Handling', score: Math.min(score, 100), evidence, auto: true };
+  }
+
+  analyzeDRYPrinciple() {
+    let score = 0;
+    const evidence = [];
+
+    // Check for utility/helper directories in the file tree
+    const hasUtils = this.hasFiles(['utils/*', 'src/utils/*', 'server/utils/*', 'lib/utils/*']);
+    const hasHelpers = this.hasFiles(['helpers/*', 'src/helpers/*', 'server/helpers/*', 'lib/helpers/*']);
+    const hasSharedLib = this.hasFiles(['lib/shared/*', 'shared/*', 'common/*', 'src/common/*']);
+    if (hasUtils || hasHelpers || hasSharedLib) {
+      score += 40;
+      const dirs = [hasUtils && 'utils/', hasHelpers && 'helpers/', hasSharedLib && 'shared/lib/'].filter(Boolean);
+      evidence.push(`Shared utility directories: ${dirs.join(', ')}`);
+    }
+
+    // Barrel exports (index.js in utility dirs)
+    const hasBarrelExports =
+      this.files.some((f) => /utils\/index\.(js|ts)$/.test(f)) ||
+      this.files.some((f) => /helpers\/index\.(js|ts)$/.test(f));
+    if (hasBarrelExports) {
+      score += 20;
+      evidence.push('Barrel exports found in utility directories');
+    }
+
+    // Shared middleware
+    const middlewareFiles = this.files.filter(
+      (f) => f.includes('/middleware/') && /\.(js|ts)$/.test(f) && !f.includes('node_modules')
+    );
+    if (middlewareFiles.length > 0) {
+      score += 20;
+      evidence.push(`${middlewareFiles.length} shared middleware file(s)`);
+    }
+
+    // Check for duplicate patterns in file contents if available
+    if (this.hasFileContents()) {
+      // Look for shared requires/imports (sign of reuse)
+      const hasSharedImports =
+        this.searchFileContents(/require\s*\(\s*['"]\.\.\/utils\//) ||
+        this.searchFileContents(/require\s*\(\s*['"]\.\.\/helpers\//) ||
+        this.searchFileContents(/from\s+['"]\.\.\/utils\//) ||
+        this.searchFileContents(/from\s+['"]\.\.\/helpers\//);
+      if (hasSharedImports) {
+        score += 20;
+        evidence.push('Shared utilities actively imported across files');
+      } else if (score < 80) {
+        evidence.push('No shared utility imports detected in analyzed files');
+      }
+    } else if (score < 80) {
+      // Give default points if no file contents but good structure
+      if (score >= 40) {
+        score += 10;
+        evidence.push('Utility directory structure suggests code reuse');
+      }
+    }
+
+    if (score === 0) {
+      evidence.push('No utility/helper directories or shared code patterns detected');
+    }
+
+    // auto: true if we found structural evidence (dirs) even without file contents
+    const hasStructuralEvidence = hasUtils || hasHelpers || hasSharedLib || middlewareFiles.length > 0;
+    return {
+      name: 'DRY Principle',
+      score: Math.min(score, 100),
+      evidence,
+      auto: hasStructuralEvidence || this.hasFileContents(),
+    };
+  }
+
+  analyzeComplexity() {
+    let score = 0;
+    const evidence = [];
+    let hasDeepAnalysis = false;
+
+    // Check eslint config for complexity rule (file content analysis)
+    if (this.hasFileContents()) {
+      hasDeepAnalysis = true;
+      const hasComplexityRule =
+        this.searchFileContents(/["']complexity["']/) || this.searchFileContents(/complexity\s*:/);
+      if (hasComplexityRule) {
+        score += 40;
+        evidence.push('ESLint complexity rule configured');
+      }
+    }
+
+    // Check file sizes via tree (GitHub tree includes size for blobs)
+    const sourceFiles =
+      this.tree && this.tree.tree
+        ? this.tree.tree.filter(
+            (f) =>
+              f.type === 'blob' &&
+              /\.(js|ts|jsx|tsx|py|rb|go|java|rs)$/.test(f.path) &&
+              !f.path.includes('node_modules') &&
+              !f.path.includes('vendor') &&
+              !f.path.includes('.min.') &&
+              !f.path.includes('bundle')
+          )
+        : [];
+
+    // GitHub tree size is in bytes; 500 lines ~ 15KB average
+    const largeFiles = sourceFiles.filter((f) => f.size && f.size > 15000);
+    if (sourceFiles.length > 0) {
+      hasDeepAnalysis = true;
+      if (largeFiles.length === 0) {
+        score += 30;
+        evidence.push(`All ${sourceFiles.length} source files are under ~500 lines`);
+      } else {
+        const penalty = Math.min(largeFiles.length * 5, 30);
+        score += Math.max(30 - penalty, 0);
+        evidence.push(
+          `${largeFiles.length} source file(s) exceed ~500 lines: ${largeFiles
+            .slice(0, 3)
+            .map((f) => f.path)
+            .join(', ')}${largeFiles.length > 3 ? '...' : ''}`
+        );
+      }
+    }
+
+    // Code quality tool config
+    const hasQualityTool = this.hasFiles([
+      '.sonarcloud.properties',
+      'sonar-project.properties',
+      '.codeclimate.yml',
+      '.codebeat.yml',
+      'codecov.yml',
+      '.codecov.yml',
+    ]);
+    if (hasQualityTool) {
+      hasDeepAnalysis = true;
+      score += 30;
+      evidence.push('Code quality/complexity analysis tool configured');
+    }
+
+    if (!hasDeepAnalysis) {
+      return {
+        name: 'Complexity',
+        score: 0,
+        evidence: ['Requires manual code review or static analysis'],
+        auto: false,
+      };
+    }
+
+    if (score === 0) {
+      evidence.push('No complexity management practices detected');
+    }
+
+    return { name: 'Complexity', score: Math.min(score, 100), evidence, auto: true };
+  }
+
+  analyzeInputValidation() {
+    let score = 0;
+    const evidence = [];
+
+    // Check for validation libraries in dependencies
+    const deps = this.packageJson
+      ? { ...(this.packageJson.dependencies || {}), ...(this.packageJson.devDependencies || {}) }
+      : {};
+    const validationLibs = ['express-validator', 'joi', 'zod', 'yup', 'class-validator', 'ajv', 'superstruct'];
+    const foundLibs = validationLibs.filter((lib) => deps[lib]);
+
+    if (foundLibs.length > 0) {
+      score += 40;
+      evidence.push(`Validation library: ${foundLibs.join(', ')}`);
+    }
+
+    // Check file contents for validation patterns
+    if (this.hasFileContents()) {
+      const hasValidationPatterns =
+        this.searchFileContents(/\.(isUUID|isEmail|isInt|isFloat|notEmpty|isLength|trim)\s*\(/) ||
+        this.searchFileContents(/body\s*\(\s*['"]/) ||
+        this.searchFileContents(/param\s*\(\s*['"]/) ||
+        this.searchFileContents(/query\s*\(\s*['"]/) ||
+        this.searchFileContents(/\.validate\s*\(/) ||
+        this.searchFileContents(/\.parse\s*\(/) ||
+        this.searchFileContents(/Joi\.\w+/) ||
+        this.searchFileContents(/z\.\w+\(\)/);
+
+      if (hasValidationPatterns) {
+        score += 40;
+        evidence.push('Validation patterns found in route/service files');
+      }
+
+      // Validation middleware
+      const hasValidationMiddleware =
+        this.searchFileContents(/validate\s*\]/) ||
+        this.searchFileContents(/validationResult\s*\(/) ||
+        this.searchFileContentsByPath(/middleware/, /valid/i);
+
+      if (hasValidationMiddleware) {
+        score += 20;
+        evidence.push('Validation middleware in use');
+      }
+    } else {
+      // Without file contents, check for validation middleware files in tree
+      const hasValidateMiddleware = this.hasFiles([
+        'middleware/validate*',
+        'src/middleware/validate*',
+        'server/middleware/validate*',
+      ]);
+      if (hasValidateMiddleware) {
+        score += 20;
+        evidence.push('Validation middleware file found');
+      }
+    }
+
+    if (score === 0) {
+      evidence.push('No input validation patterns detected');
+    }
+
+    const hasEvidence = foundLibs.length > 0 || this.hasFileContents();
+    return { name: 'Input Validation', score: Math.min(score, 100), evidence, auto: hasEvidence };
+  }
+
+  analyzeAuthorization() {
+    let score = 0;
+    const evidence = [];
+    let hasEvidence = false;
+
+    // Check for auth middleware files in tree
+    const hasAuthMiddleware = this.hasFiles([
+      'middleware/auth*',
+      'src/middleware/auth*',
+      'server/middleware/auth*',
+      'middleware/permission*',
+      'middleware/role*',
+    ]);
+    if (hasAuthMiddleware) {
+      score += 30;
+      evidence.push('Auth middleware file(s) found');
+      hasEvidence = true;
+    }
+
+    if (this.hasFileContents()) {
+      hasEvidence = true;
+
+      // Role-based authorization patterns
+      const hasRBAC =
+        this.searchFileContents(/requireRole|checkRole|authorize\s*\(|hasRole/) ||
+        this.searchFileContents(/req\.user\.role/) ||
+        this.searchFileContents(/roles?\.(includes|has|indexOf)/) ||
+        this.searchFileContents(/isAdmin|isOwner|isMember/);
+      if (hasRBAC) {
+        score += 30;
+        evidence.push('Role-based authorization patterns detected');
+      }
+
+      // Resource-level authorization
+      const hasResourceAuth =
+        this.searchFileContents(/requireProjectMembership|checkOwnership|checkPermission/) ||
+        this.searchFileContents(/belongsTo|canAccess|isAuthorized/) ||
+        this.searchFileContents(/req\.user\.id\s*===|req\.user\.id\s*!==/) ||
+        this.searchFileContents(/\.user_id\s*===\s*req\.user/);
+      if (hasResourceAuth) {
+        score += 40;
+        evidence.push('Resource-level authorization checks detected');
+      }
+    } else {
+      // Without file contents, check dependencies for clues
+      const deps = this.packageJson ? this.packageJson.dependencies || {} : {};
+      const hasACL = deps.casl || deps['accesscontrol'] || deps['acl'] || deps['casbin'];
+      if (hasACL) {
+        score += 30;
+        evidence.push('Authorization library in dependencies');
+        hasEvidence = true;
+      }
+    }
+
+    if (score === 0) {
+      evidence.push('No authorization patterns detected');
+    }
+
+    return { name: 'Authorization', score: Math.min(score, 100), evidence, auto: hasEvidence };
+  }
+
+  analyzeDesignPatterns() {
+    let score = 0;
+    const evidence = [];
+
+    // Service layer
+    const serviceFiles = this.files.filter(
+      (f) => f.includes('/services/') && /\.(js|ts)$/.test(f) && !f.includes('node_modules')
+    );
+    if (serviceFiles.length > 0) {
+      score += 30;
+      evidence.push(`Service layer: ${serviceFiles.length} service file(s)`);
+    }
+
+    // Middleware pattern
+    const middlewareFiles = this.files.filter(
+      (f) => f.includes('/middleware/') && /\.(js|ts)$/.test(f) && !f.includes('node_modules')
+    );
+    if (middlewareFiles.length > 0) {
+      score += 20;
+      evidence.push(`Middleware pattern: ${middlewareFiles.length} middleware file(s)`);
+    }
+
+    // Custom error classes (check tree for error files + file contents)
+    const hasErrorFiles = this.hasFiles([
+      'utils/errors*',
+      'src/utils/errors*',
+      'server/utils/errors*',
+      'lib/errors*',
+      'src/errors*',
+      'exceptions/*',
+      'src/exceptions/*',
+    ]);
+    let hasCustomErrors = hasErrorFiles;
+    if (this.hasFileContents()) {
+      hasCustomErrors = hasCustomErrors || this.searchFileContents(/class\s+\w+Error\s+extends\s+(Error|BaseError)/);
+    }
+    if (hasCustomErrors) {
+      score += 25;
+      evidence.push('Custom error hierarchy found');
+    }
+
+    // Utility extraction
+    const utilFiles = this.files.filter(
+      (f) =>
+        (f.includes('/utils/') || f.includes('/helpers/') || f.includes('/lib/')) &&
+        /\.(js|ts)$/.test(f) &&
+        !f.includes('node_modules')
+    );
+    if (utilFiles.length > 0) {
+      score += 25;
+      evidence.push(`Utility extraction: ${utilFiles.length} util/helper file(s)`);
+    }
+
+    if (score === 0) {
+      evidence.push('No recognizable design patterns detected');
+    }
+
+    // This can always be auto-scored since it's based on file tree structure
+    const hasStructure = serviceFiles.length > 0 || middlewareFiles.length > 0 || utilFiles.length > 0;
+    return { name: 'Design Patterns', score: Math.min(score, 100), evidence, auto: hasStructure };
   }
 
   analyzeCodeQuality() {
@@ -87,8 +526,8 @@ class RepoAnalyzer {
       auto: true,
     });
 
-    // Error Handling - hard to detect from tree alone, mark for manual review
-    results.push({ name: 'Error Handling', score: 0, evidence: ['Requires manual code review'], auto: false });
+    // Error Handling - enhanced with file content analysis
+    results.push(this.analyzeErrorHandling());
 
     // Testing Coverage
     const testFiles = this.countFiles(['test*', 'spec*', '__tests__*', '*.test.*', '*.spec.*', 'tests/*', 'spec/*']);
@@ -153,8 +592,8 @@ class RepoAnalyzer {
     if (!hasReadme) docEvidence.push('No README found');
     results.push({ name: 'Documentation', score: Math.min(docScore, 100), evidence: docEvidence, auto: true });
 
-    // DRY Principle - cannot detect from file tree, mark for manual
-    results.push({ name: 'DRY Principle', score: 0, evidence: ['Requires manual code review'], auto: false });
+    // DRY Principle - enhanced with file content analysis
+    results.push(this.analyzeDRYPrinciple());
 
     // Naming Conventions - check for consistent file naming
     const jsFiles = this.files.filter((f) => /\.(js|ts|jsx|tsx)$/.test(f) && !f.includes('node_modules'));
@@ -179,13 +618,8 @@ class RepoAnalyzer {
       auto: true,
     });
 
-    // Complexity - cannot detect from tree, mark for manual
-    results.push({
-      name: 'Complexity',
-      score: 0,
-      evidence: ['Requires manual code review or static analysis'],
-      auto: false,
-    });
+    // Complexity - enhanced with file content and tree analysis
+    results.push(this.analyzeComplexity());
 
     return results;
   }
@@ -193,8 +627,8 @@ class RepoAnalyzer {
   analyzeSecurity() {
     const results = [];
 
-    // Input Validation
-    results.push({ name: 'Input Validation', score: 0, evidence: ['Requires manual code review'], auto: false });
+    // Input Validation - enhanced
+    results.push(this.analyzeInputValidation());
 
     // Authentication
     const hasAuth =
@@ -213,8 +647,8 @@ class RepoAnalyzer {
       auto: !!hasAuth,
     });
 
-    // Authorization
-    results.push({ name: 'Authorization', score: 0, evidence: ['Requires manual code review'], auto: false });
+    // Authorization - enhanced
+    results.push(this.analyzeAuthorization());
 
     // Data Protection
     const hasEnvExample = this.hasFiles(['.env.example', '.env.sample', '.env.template']);
@@ -332,8 +766,8 @@ class RepoAnalyzer {
   analyzeArchitecture() {
     const results = [];
 
-    // Design Patterns - manual
-    results.push({ name: 'Design Patterns', score: 0, evidence: ['Requires manual code review'], auto: false });
+    // Design Patterns - enhanced
+    results.push(this.analyzeDesignPatterns());
 
     // Separation of Concerns
     const hasSrcDir = this.hasFiles(['src/*']);
