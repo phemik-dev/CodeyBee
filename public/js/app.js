@@ -3010,7 +3010,14 @@ function AssessmentDetail(_ref23) {
     onClick: function onClick() {
       return setEditing(true);
     }
-  }, "Edit Scores"), /*#__PURE__*/React.createElement("button", {
+  }, "Edit Scores"), /*#__PURE__*/React.createElement("a", {
+    href: '/api/assessments/' + assessmentId + '/export/pdf',
+    className: "btn btn-secondary btn-sm",
+    target: "_blank",
+    style: {
+      textDecoration: 'none'
+    }
+  }, "Export PDF"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-ghost btn-sm",
     style: {
       color: 'var(--danger)'

@@ -1506,6 +1506,7 @@ function AssessmentDetail({ assessmentId, onBack }) {
             <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save'}</button></>
           ) : (
             <><button className="btn btn-primary btn-sm" onClick={() => setEditing(true)}>Edit Scores</button>
+            <a href={'/api/assessments/' + assessmentId + '/export/pdf'} className="btn btn-secondary btn-sm" target="_blank" style={{textDecoration:'none'}}>Export PDF</a>
             <button className="btn btn-ghost btn-sm" style={{color:'var(--danger)'}} onClick={async () => {
               if (confirm('Delete this assessment? This cannot be undone.')) {
                 try {

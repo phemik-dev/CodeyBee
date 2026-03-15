@@ -873,5 +873,40 @@ router.get('/:id/report', authenticate, [param('id').isUUID()], validate, async 
   }
 });
 
+// Export assessment as PDF
+router.get('/:id/export/pdf', authenticate, [param('id').isUUID()], validate, async (req, res) => {
+  try {
+    const AssessmentPDFReport = require('../services/pdfReport');
+
+    const result = await query(`
+      SELECT a.*, u.first_name || ' ' || u.last_name as assessor_name,
+        p.name as project_name, p.description as project_description
+      FROM assessments a
+      LEFT JOIN users u ON a.assessed_by = u.id
+      LEFT JOIN projects p ON a.project_id = p.id
+      WHERE a.id = $1
+    `, [req.params.id]);
+
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Assessment not found' });
+
+    const assessment = result.rows[0];
+    const template = ASSESSMENT_TEMPLATES[assessment.type];
+    const project = { name: assessment.project_name, description: assessment.project_description };
+
+    const report = new AssessmentPDFReport(assessment, project, template);
+    const doc = report.generate();
+
+    const filename = `${(assessment.title || 'assessment').replace(/[^a-zA-Z0-9]/g, '_')}_report.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+
+    doc.pipe(res);
+    doc.end();
+  } catch (err) {
+    console.error('PDF export error:', err);
+    res.status(500).json({ error: 'Failed to generate PDF report' });
+  }
+});
+
 router.ASSESSMENT_TEMPLATES = ASSESSMENT_TEMPLATES;
 module.exports = router;
